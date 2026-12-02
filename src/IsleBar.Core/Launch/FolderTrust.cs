@@ -126,4 +126,52 @@ public static class FolderTrust
             return false;
         }
     }
+
+    /// <summary>
+    /// Antigravity CLI: trusted folders are a list in <c>~/.gemini/antigravity-cli/settings.json</c> (<c>trustedWorkspaces</c>, paths as
+    /// written, seen on PC 12-02 after answering its question once). Like the others, only when agy has run before (the file exists)
+    /// and only adding — the other keys stay. True if newly recorded.
+    /// </summary>
+    public static bool EnsureAntigravity(string settingsPath, string folder)
+    {
+        try
+        {
+            if (!File.Exists(settingsPath) || JsonNode.Parse(File.ReadAllText(settingsPath)) is not JsonObject root)
+            {
+                return false;
+            }
+
+            var full = Path.GetFullPath(folder).TrimEnd('\\');
+            if (root["trustedWorkspaces"] is not JsonArray list)
+            {
+                if (root["trustedWorkspaces"] is not null)
+                {
+                    return false;   // not a list: a shape we don't know — leave it
+                }
+
+                list = new JsonArray();
+                root["trustedWorkspaces"] = list;
+            }
+
+            if (list.Any(n => n is JsonValue v && v.TryGetValue<string>(out var p)
+                              && string.Equals(p.TrimEnd('\\'), full, StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+
+            list.Add((JsonNode)full);
+            var temp = settingsPath + ".islebar.tmp";
+            File.WriteAllText(temp, root.ToJsonString(new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            }), new System.Text.UTF8Encoding(false));
+            File.Move(temp, settingsPath, overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return false;
+        }
+    }
 }

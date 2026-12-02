@@ -13,7 +13,7 @@ param(
     [string]$IdentityName = 'ds3owl.IsleBar.Test',
     [string]$Publisher = 'CN=IsleBar Test',
     [string]$PublisherDisplayName = 'ds3owl',
-    [string]$Version = '0.1.10',
+    [string]$Version = '0.2.0',
     [switch]$Test,
     [switch]$NoNativeMode
 )

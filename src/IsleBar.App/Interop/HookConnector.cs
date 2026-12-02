@@ -18,8 +18,18 @@ internal static class HookConnector
     /// <summary>One connect/disconnect at a time: two scripts editing the same JSON at once lose one of the edits.</summary>
     private static readonly SemaphoreSlim OneAtATime = new(1, 1);
 
-    /// <summary>Whether Claude Code's or Codex's settings already call IsleBar (a Codex-only user counts too). Never throws.</summary>
-    public static bool IsConnected => Calls(ClaudeSettings) || Calls(CodexHooks);
+    /// <summary>Antigravity CLI's hooks file (12-02).</summary>
+    private static readonly string AntigravityHooks = Path.Combine(Home, ".gemini", "config", "hooks.json");
+
+    /// <summary>Whether Claude Code's, Codex's or Antigravity's settings already call IsleBar (one of them is enough). Never throws.</summary>
+    public static bool IsConnected => Calls(ClaudeSettings) || Calls(CodexHooks) || Calls(AntigravityHooks);
+
+    /// <summary>
+    /// Connected before Antigravity was installed (or chosen): its hooks are missing although the person said yes to connecting.
+    /// Choosing Antigravity then adds them, like connecting again would.
+    /// </summary>
+    public static bool MissesAntigravity
+        => IsConnected && Directory.Exists(Path.Combine(Home, ".gemini")) && !Calls(AntigravityHooks);
 
     private static bool Calls(string file)
     {

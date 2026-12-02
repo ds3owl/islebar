@@ -1,11 +1,11 @@
 {
-  "title": "IsleBar – Dynamic Island-style taskbar for Claude Code",
-  "description": "Free, open-source Windows 11 app: a live bar in your taskbar search box, Dynamic Island-style. Claude Code & Codex status and done alerts, music, timers, file search.",
-  "keywords": "dynamic island for windows, windows dynamic island, windows 11 taskbar, claude code notification windows, claude code notify when done, codex cli notification, ai agent done notification, taskbar widget windows 11, now playing taskbar, pomodoro taskbar windows",
-  "og_title": "IsleBar — a live bar in the Windows 11 taskbar",
-  "og_description": "See when Claude Code or Codex is working, needs you, or is done — right in the taskbar. Music, timers, files and downloads too. Free.",
-  "ld_description": "A live island in the Windows 11 taskbar search box: Claude Code and Codex status (working, needs you, done), music, timers, file search and downloads.",
-  "lede": "Your Windows&nbsp;11 taskbar, alive. Ask Claude Code or Codex from the search box — and see when it is working, needs you, or is done.",
+  "title": "IsleBar – Dynamic Island for Windows 11",
+  "description": "Dynamic Island for the Windows 11 taskbar: music, timers, notifications, search — and AI status. Free and open source.",
+  "keywords": "dynamic island windows 11, dynamic island for windows, windows dynamic island, windows 11 taskbar, claude code notification windows, claude code notify when done, codex cli notification, antigravity cli notification, ai agent done notification, taskbar widget windows 11, now playing taskbar, pomodoro taskbar windows",
+  "og_title": "IsleBar — Dynamic Island for Windows 11",
+  "og_description": "Dynamic Island for the Windows 11 taskbar: music, timers, notifications, search — and AI status. Free and open source.",
+  "ld_description": "Dynamic Island for the Windows 11 taskbar: music, timers, notifications, search — and AI status.",
+  "lede": "Dynamic Island for the Windows&nbsp;11 taskbar: music, timers, notifications, search — and AI status.",
   "cta_download": "Download for Windows 11",
   "cta_github": "View on GitHub",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "IsleBar film: a screenshot dropped on the bar, a long question, Claude working in a terminal, needs you, done, Codex, timers, files, downloads, notifications, music, light and dark mode",
   "works_title": "Works great with",
   "or": "or",
-  "works_agents": "ask from the bar and see working · needs you · done.",
+  "works_agents": "ask from the bar and see working · needs you · done. Another AI CLI can be added in Settings › AI.",
   "everything_note": "voidtools, free",
   "works_everything": "press Tab to search every file on your PC instantly.",
   "works_browser_name": "Any web browser",
   "works_browser": "web search results open there.",
   "works_os": "IsleBar runs on Windows 11 (x64), with the taskbar search box shown as a box or an icon.",
   "agent_title": "Know where your agent is.",
-  "agent_sub": "Working. Needs you. Done. The search box tells you — so you can look away while Claude Code or Codex works. An orange edge means it is waiting for your answer; green means it has finished.",
+  "agent_sub": "Working. Needs you. Done. The search box tells you — so you can look away while Claude Code, Codex or Antigravity works. An orange edge means it is waiting for your answer; green means it has finished.",
   "hero_alt": "Claude working, then needs you (orange), then done (green)",
   "box_title": "One box. Everything else, too.",
   "box_sub": "The pill stays where the search box always was. Only what is inside changes.",
@@ -29,7 +29,7 @@
       "media": "ask",
       "alt": "Typing a question into the taskbar",
       "title": "Ask from the taskbar.",
-      "body": "<p>Click the pill or press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, type what you want done, and press <kbd>Enter</kbd>. A terminal opens and runs Claude Code or Codex with your question.</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> bring back your last 50 questions.</li><li>Long questions get a preview above the bar; <kbd>Shift</kbd>+<kbd>Enter</kbd> opens a multi-line box.</li><li>The ⌄ button keeps your options: session, model, effort, permissions, remote control.</li></ul>"
+      "body": "<p>Click the pill or press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, type what you want done, and press <kbd>Enter</kbd>. A terminal opens and runs Claude Code, Codex or Antigravity with your question.</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> bring back your last 50 questions.</li><li>Long questions get a preview above the bar; <kbd>Shift</kbd>+<kbd>Enter</kbd> opens a multi-line box.</li><li>The ⌄ button keeps your options: session, model, effort, permissions, remote control.</li><li>The model and effort lists come from the agent itself, so new models show up without an IsleBar update.</li><li>Another AI CLI? Settings › AI › <i>Add your own…</i> — give its command, and copy the <code>islebar push</code> line into its hook to see <i>done</i>.</li></ul>"
     },
     {
       "media": "drop",
@@ -40,14 +40,14 @@
     {
       "media": "codex",
       "alt": "Codex working, then done",
-      "title": "Codex, too.",
-      "body": "<p>Codex CLI gets exactly the same <i>working · needs you · done</i>. Its mark is read from the Codex extension already on your PC — IsleBar ships no OpenAI logo.</p><ul><li><b style=\"color:var(--warn)\">Orange</b> — the agent is asking you something. Answer in the terminal and it goes back to working.</li><li><b style=\"color:var(--ok)\">Green</b> — done, with a soft chime. It stays until you look, click, or close the session.</li><li>Several sessions? The most urgent one shows, and a small dot means there is more.</li><li><b style=\"color:var(--bad)\">Red</b> — the plan's usage limit was hit (with the time it resets) or a turn stopped on an error, and why. At 90% of a usage window you get a heads-up first.</li></ul>"
+      "title": "Codex and Antigravity, too.",
+      "body": "<p>Codex CLI gets exactly the same <i>working · needs you · done</i>. Its mark is read from the Codex extension already on your PC — IsleBar ships no OpenAI logo.</p><p>Antigravity (Gemini) shows <i>working</i> and <i>done</i>. It has no hook for the moment it asks for permission, so it stays on <i>working</i> then.</p><ul><li><b style=\"color:var(--warn)\">Orange</b> — the agent is asking you something. Answer in the terminal and it goes back to working.</li><li><b style=\"color:var(--ok)\">Green</b> — done, with a soft chime. It stays until you look, click, or close the session.</li><li>Several sessions? The most urgent one shows, and a small dot means there is more.</li><li><b style=\"color:var(--bad)\">Red</b> — the plan's usage limit was hit (with the time it resets) or a turn stopped on an error, and why. At 90% of a usage window you get a heads-up first.</li></ul>"
     },
     {
       "media": "timer",
       "alt": "Type 25m to start a timer",
       "title": "Timers in two keystrokes.",
-      "body": "<p>Type <code>25m</code>, <code>90s</code> or <code>1h 30m</code> and press <kbd>Enter</kbd>. Only the digits that change roll over.</p><ul><li>Hover for pause and stop. When it ends you hear a sound and the pill turns green.</li><li>Right-click for quick timers, <b>Pomodoro</b> (25 / 5 / 15 minutes, adjustable) and a <b>Stopwatch</b>.</li></ul>"
+      "body": "<p>Type <code>25m</code>, <code>90s</code> or <code>1h 30m</code> and press <kbd>Enter</kbd>. Only the digits that change roll over.</p><ul><li>Hover for pause and stop. When it ends you hear a sound and the pill shows <i>⏱ Done</i> with a green border — for 10 seconds, a minute, or until you click (Settings › Timer).</li><li>Right-click for quick timers, <b>Pomodoro</b> (25 / 5 / 15 minutes, adjustable) and a <b>Stopwatch</b>.</li></ul>"
     },
     {
       "media": "files",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Headphones connected",
       "title": "Quiet notices.",
-      "body": "<p>Headphones, charging, internet, copied text, heavy CPU or memory, focus sessions, calendar events, microphone or camera in use — each shows for a moment, then gets out of the way. No pop-ups.</p><p>Colours mean one thing each: <b style=\"color:var(--warn)\">orange</b> when an agent needs your answer, <b style=\"color:var(--bad)\">red</b> when something needs fixing — a low battery, or an agent stopped by its usage limit or an error — and <b style=\"color:var(--ok)\">green</b> when something is done. The chime stays quiet during Do Not Disturb, and can be muted over full-screen games and videos.</p>"
+      "body": "<p>Headphones, charging, internet, copied text, heavy CPU or memory, focus sessions, calendar events, microphone or camera in use — each shows for a moment, then gets out of the way. No pop-ups.</p><p>Colours mean one thing each: <b style=\"color:var(--warn)\">orange</b> when an agent needs your answer, <b style=\"color:var(--bad)\">red</b> when something needs fixing — a low battery, or an agent stopped by its usage limit or an error — and <b style=\"color:var(--ok)\">green</b> when something is done. The chime stays quiet during Do Not Disturb, and can be muted over full-screen games and videos.</p><p>Missed one? Right-click the pill › <i>Recent notices</i> shows the last five. It can also open when the mouse rests on the pill (Settings › Notices).</p>"
     },
     {
       "media": "theme",
@@ -87,12 +87,12 @@
       "Yes — free and open source under the MIT License. Fixes, ideas and feedback are welcome on GitHub."
     ],
     [
-      "How do I get notified when Claude Code or Codex finishes on Windows?",
-      "Install IsleBar and connect Claude Code / Codex (one checkbox in setup). The bar turns orange when the agent needs your answer and green with a soft chime when it is done — no terminal-watching."
+      "How do I get notified when Claude Code, Codex or Antigravity finishes on Windows?",
+      "Install IsleBar and connect Claude Code / Codex / Antigravity (one checkbox in setup). The bar turns orange when the agent needs your answer and green with a soft chime when it is done — no terminal-watching."
     ],
     [
-      "Do I need Claude Code or Codex?",
-      "Only for the AI part — asking from the bar and seeing working · needs you · done. Music, timers, downloads and notices work without them; file search needs Everything."
+      "Do I need Claude Code, Codex or Antigravity?",
+      "Only for the AI part — asking from the bar and seeing working · needs you · done. Music, timers, downloads and notices work without them; file search needs Everything. Don't use any of them? Choose <i>None</i> in Settings › AI and the AI options go away."
     ],
     [
       "Does it send my data anywhere?",
@@ -120,5 +120,5 @@
   "help_sponsor": "Sponsor",
   "privacy": "Privacy",
   "footer_unofficial": "IsleBar is an unofficial hobby project, not affiliated with or endorsed by Microsoft, Anthropic or OpenAI.",
-  "footer_trademarks": "Windows is a trademark of Microsoft. “Claude” and “Claude Code” are trademarks of Anthropic PBC; “OpenAI” and “Codex” are trademarks of OpenAI. Logos shown in the bar are read from software already installed on the user's PC."
+  "footer_trademarks": "Windows is a trademark of Microsoft. “Claude” and “Claude Code” are trademarks of Anthropic PBC; “OpenAI” and “Codex” are trademarks of OpenAI. “Antigravity” and “Gemini” are trademarks of Google LLC. Logos shown in the bar are read from software already installed on the user's PC."
 }

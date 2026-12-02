@@ -8,6 +8,11 @@ import json, os, re, html
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
 SITE = 'https://ds3owl.github.io/islebar/'
+
+# the latest released version and its day, from the changelog: the app's version in the structured data, and the sitemap's
+# lastmod (the day the pages last changed in substance — a build date that moves with every rebuild is ignored by search engines)
+with open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8') as _f:
+    VERSION, RELEASED = re.search(r'^## (\d+\.\d+\.\d+) \((\d{4}-\d\d-\d\d)\)', _f.read(), re.M).groups()
 # code (films, i18n file), url path, html lang / hreflang, og locale, name in its own language
 LANGS = [
     ('en', '', 'en', 'en_US', 'English'),
@@ -55,6 +60,9 @@ def build(code, path, lang, locale, own_name, en):
         'applicationCategory': 'UtilitiesApplication', 'inLanguage': lang, 'description': t['ld_description'],
         'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, 'license': 'https://opensource.org/license/mit',
         'downloadUrl': 'https://github.com/ds3owl/islebar/releases/latest', 'image': SITE + 'media/og.png', 'url': SITE + path,
+        'softwareVersion': VERSION, 'dateModified': RELEASED, 'screenshot': SITE + 'media/og.png',
+        'installUrl': 'https://apps.microsoft.com/detail/9P1L4TH02NRQ',
+        'author': {'@type': 'Person', 'name': 'ds3owl', 'url': 'https://ds3owl.github.io/'},
     }, ensure_ascii=False, indent=2)
     strip = lambda s: re.sub(r'<[^>]+>', '', s)
     ld_faq = json.dumps({
@@ -96,7 +104,7 @@ if __name__ == '__main__':
     with open(os.path.join(DOCS, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n')
         for _, p, _, _, _ in LANGS:
-            f.write(f'  <url><loc>{SITE}{p}</loc>\n')
+            f.write(f'  <url><loc>{SITE}{p}</loc><lastmod>{RELEASED}</lastmod>\n')
             for _, p2, l2, _, _ in LANGS:
                 f.write(f'    <xhtml:link rel="alternate" hreflang="{l2}" href="{SITE}{p2}"/>\n')
             f.write('  </url>\n')

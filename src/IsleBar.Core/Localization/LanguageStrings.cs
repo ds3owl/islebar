@@ -239,6 +239,137 @@ public sealed class LanguageStrings
     /// <summary>Settings window: quick timer list.</summary>
     public required string QuickTimersLabel { get; init; }
 
+    /// <summary>Settings window: how long a finished timer stays on the bar (issue #6).</summary>
+    public required string TimerDoneHold { get; init; }
+
+    /// <summary>Choice of <see cref="TimerDoneHold"/>: stays until clicked.</summary>
+    public required string HoldUntilClick { get; init; }
+
+    /// <summary>Choice of <see cref="TimerDoneHold"/>: a time you type.</summary>
+    public required string HoldCustom { get; init; }
+
+    /// <summary>Unit choices beside the custom time box.</summary>
+    public required string UnitSeconds { get; init; }
+
+    public required string UnitMinutes { get; init; }
+
+    /// <summary>Agent choice "None" (issue #2): no AI, search · notices · music · timers only.</summary>
+    public required string AgentNone { get; init; }
+
+    /// <summary>Settings heading for what the arrow (⌄) menu shows (issue #3).</summary>
+    public required string ArrowSection { get; init; }
+
+    /// <summary>Settings: the arrow menu shows the AI launch options.</summary>
+    public required string ArrowAi { get; init; }
+
+    /// <summary>Settings: the arrow menu shows quick timers and Pomodoro.</summary>
+    public required string ArrowTimers { get; init; }
+
+    /// <summary>Settings (Search tab): the mouse wheel over the empty box switches modes (issue #4).</summary>
+    public required string WheelModes { get; init; }
+
+    /// <summary>Settings (Search tab): heading over the wheel row, so it doesn't read as part of the Tab order list.</summary>
+    public required string MouseSection { get; init; }
+
+    /// <summary>Settings (AI): the last entry of the agent list — add an AI command line of your own (user 12-02).</summary>
+    public required string AgentAdd { get; init; }
+
+    /// <summary>Settings (AI, added agent): its name — shown in the list, on the island and in "Ask …".</summary>
+    public required string CustomName { get; init; }
+
+    /// <summary>Settings (AI, added agent): the command line that starts it.</summary>
+    public required string CustomCommand { get; init; }
+
+    /// <summary>Settings (AI, added agent): what {prompt} in the command does. Keep "{prompt}" untranslated.</summary>
+    public required string CustomCommandHelp { get; init; }
+
+    /// <summary>Settings (AI, added agent): how a model is passed, e.g. --model {model}.</summary>
+    public required string CustomModelArgs { get; init; }
+
+    /// <summary>Settings (AI, added agent): a command printing its models, one per line.</summary>
+    public required string CustomModelsCommand { get; init; }
+
+    /// <summary>Settings (AI, added agent): above the islebar push command to copy into the tool's own hook setting.</summary>
+    public required string CustomNotify { get; init; }
+
+    /// <summary>Settings (AI, added agent): copies that command.</summary>
+    public required string CustomCopy { get; init; }
+
+    /// <summary>Settings (AI, added agent): removes it.</summary>
+    public required string CustomDelete { get; init; }
+
+    /// <summary>Launch options: the last model choice — type a model name not in the list (user 12-02).</summary>
+    public required string ModelTyped { get; init; }
+
+    /// <summary>Effort levels beyond the five in <see cref="Effort"/> — Codex and Antigravity list them (12-02).</summary>
+    public required string EffortMinimal { get; init; }
+
+    public required string EffortXHigh { get; init; }
+
+    public required string EffortUltra { get; init; }
+
+    /// <summary>The label of an effort level as an agent names it (<c>xhigh</c>…); an unknown one as it is.</summary>
+    public string EffortLabel(string level) => level switch
+    {
+        "default" => Effort.Choices[0],
+        "low" => Effort.Choices[1],
+        "medium" => Effort.Choices[2],
+        "high" => Effort.Choices[3],
+        "max" => Effort.Choices[4],
+        "minimal" => EffortMinimal,
+        "xhigh" => EffortXHigh,
+        "ultra" => EffortUltra,
+        _ => level,
+    };
+
+    /// <summary>Right-click menu item, list heading and settings heading: the last few notices (issue #5).</summary>
+    public required string RecentNotices { get; init; }
+
+    /// <summary>Settings: resting the mouse on the pill for a second opens the recent notices (issue #5).</summary>
+    public required string RecentHover { get; init; }
+
+    /// <summary>Settings: the recent notices include copied items (issue #5).</summary>
+    public required string RecentClipboard { get; init; }
+
+    /// <summary>Recent notices list with nothing in it (issue #5).</summary>
+    public required string RecentEmpty { get; init; }
+
+    /// <summary>Button under the recent notices: forget them (the Windows clipboard is not touched, issue #5).</summary>
+    public required string ClearList { get; init; }
+
+    /// <summary>Settings tab (issue #1): language, the arrow menu, advanced.</summary>
+    public required string TabGeneral { get; init; }
+
+    /// <summary>Settings tab (issue #1): the agent, launch options, working folder, connection.</summary>
+    public required string TabAi { get; init; }
+
+    /// <summary>Settings tab (issue #1): Tab order, wheel, web search engine.</summary>
+    public required string TabSearch { get; init; }
+
+    /// <summary>Settings tab (issue #1): island notices and recent notices.</summary>
+    public required string TabNotices { get; init; }
+
+    /// <summary>Settings (Appearance): heading for the border colours.</summary>
+    public required string BorderSection { get; init; }
+
+    /// <summary>Border colour row: a task or timer finished.</summary>
+    public required string BorderDone { get; init; }
+
+    /// <summary>Border colour row: an agent needs an answer.</summary>
+    public required string BorderAsk { get; init; }
+
+    /// <summary>Border colour row: a warning you must act on (low battery).</summary>
+    public required string BorderAlarm { get; init; }
+
+    /// <summary>Border colour row: files dragged over the pill.</summary>
+    public required string BorderDrop { get; init; }
+
+    /// <summary>Border colour: the default (follows the light or dark theme).</summary>
+    public required string ColorDefault { get; init; }
+
+    /// <summary>Border colour: pick your own colour (shows a colour picker).</summary>
+    public required string ColorCustom { get; init; }
+
     /// <summary>Settings window: make the real search box transparent inside Explorer (native).</summary>
     public required string NativeSearchBox { get; init; }
 

@@ -1,11 +1,11 @@
 {
-  "title": "IsleBar – Dynamic-Island-Stil für die Windows-11-Taskleiste",
-  "description": "Kostenlos & Open Source: eine Live-Leiste im Dynamic-Island-Stil in der Windows-11-Taskleiste. Claude-Code/Codex-Status, Musik, Timer, Dateisuche.",
+  "title": "IsleBar – Dynamic Island für Windows 11",
+  "description": "Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen, Suche — und KI-Status. Kostenlos und Open Source.",
   "keywords": "Dynamic Island Windows 11, Windows 11 Taskleiste anpassen, Claude Code Benachrichtigung, Codex CLI, Taskleiste Widget, Pomodoro Timer Taskleiste, Now Playing Taskleiste, kostenlose Software",
-  "og_title": "IsleBar — eine Live-Leiste für Windows 11",
-  "og_description": "Sieh direkt in der Taskleiste, ob Claude Code oder Codex arbeitet, dich braucht oder fertig ist. Dazu Musik, Timer, Dateien und Downloads. Kostenlos.",
-  "ld_description": "Eine lebendige Insel im Suchfeld der Windows-11-Taskleiste: Status von Claude Code und Codex (arbeitet, braucht dich, fertig), Musik, Timer, Dateisuche und Downloads.",
-  "lede": "Deine Windows&nbsp;11-Taskleiste, lebendig. Frag Claude Code oder Codex direkt im Suchfeld — und sieh, ob es arbeitet, dich braucht oder fertig ist.",
+  "og_title": "IsleBar — Dynamic Island für Windows 11",
+  "og_description": "Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen, Suche — und KI-Status. Kostenlos und Open Source.",
+  "ld_description": "Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen, Suche — und KI-Status.",
+  "lede": "Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen, Suche — und KI-Status.",
   "cta_download": "Für Windows 11 herunterladen",
   "cta_github": "Auf GitHub ansehen",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "IsleBar-Film: ein Screenshot auf die Leiste gezogen, eine lange Frage, Claude arbeitet im Terminal, braucht dich, fertig, Codex, Timer, Dateien, Downloads, Hinweise, Musik, heller und dunkler Modus",
   "works_title": "Passt perfekt zu",
   "or": "oder",
-  "works_agents": "frag direkt aus der Leiste und sieh: arbeitet · braucht dich · fertig.",
+  "works_agents": "frag direkt aus der Leiste und sieh: arbeitet · braucht dich · fertig. Ein anderes KI-CLI kannst du unter Einstellungen › KI hinzufügen.",
   "everything_note": "voidtools, kostenlos",
   "works_everything": "drück Tab und durchsuche sofort jede Datei auf deinem PC.",
   "works_browser_name": "Jeder Webbrowser",
   "works_browser": "dort öffnen sich die Ergebnisse der Websuche.",
   "works_os": "IsleBar läuft unter Windows 11 (x64), wenn das Suchfeld der Taskleiste als Feld oder Symbol angezeigt wird.",
   "agent_title": "Wisse, wo dein Agent steht.",
-  "agent_sub": "Arbeitet. Braucht dich. Fertig. Das Suchfeld sagt es dir — so kannst du wegschauen, während Claude Code oder Codex arbeitet. Ein orangefarbener Rand heißt: Es wartet auf deine Antwort. Grün heißt: fertig.",
+  "agent_sub": "Arbeitet. Braucht dich. Fertig. Das Suchfeld sagt es dir — so kannst du wegschauen, während Claude Code, Codex oder Antigravity arbeitet. Ein orangefarbener Rand heißt: Es wartet auf deine Antwort. Grün heißt: fertig.",
   "hero_alt": "Claude arbeitet, braucht dich (orange), dann fertig (grün)",
   "box_title": "Ein Feld. Und alles andere auch.",
   "box_sub": "Die Pille bleibt, wo das Suchfeld immer war. Nur der Inhalt ändert sich.",
@@ -29,7 +29,7 @@
       "media": "ask",
       "alt": "Eine Frage in die Taskleiste tippen",
       "title": "Frag direkt aus der Taskleiste.",
-      "body": "<p>Klick auf die Pille oder drück <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, tipp ein, was erledigt werden soll, und drück <kbd>Enter</kbd>. Ein Terminal öffnet sich und startet Claude Code oder Codex mit deiner Frage.</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> holen deine letzten 50 Fragen zurück.</li><li>Lange Fragen erscheinen als Vorschau über der Leiste; <kbd>Shift</kbd>+<kbd>Enter</kbd> öffnet ein mehrzeiliges Feld.</li><li>Der ⌄-Button merkt sich deine Optionen: Sitzung, Modell, Aufwand, Berechtigungen, Fernsteuerung.</li></ul>"
+      "body": "<p>Klick auf die Pille oder drück <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, tipp ein, was erledigt werden soll, und drück <kbd>Enter</kbd>. Ein Terminal öffnet sich und startet Claude Code, Codex oder Antigravity mit deiner Frage.</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> holen deine letzten 50 Fragen zurück.</li><li>Lange Fragen erscheinen als Vorschau über der Leiste; <kbd>Shift</kbd>+<kbd>Enter</kbd> öffnet ein mehrzeiliges Feld.</li><li>Der ⌄-Button merkt sich deine Optionen: Sitzung, Modell, Aufwand, Berechtigungen, Fernsteuerung.</li><li>Modell- und Aufwandslisten kommen vom Agenten selbst — neue Modelle erscheinen ohne IsleBar-Update.</li><li>Ein anderes KI-CLI? Einstellungen › KI › <i>Eigene hinzufügen…</i> — gib seinen Befehl an und kopier die Zeile <code>islebar push</code> in seinen Hook, dann siehst du <i>fertig</i>.</li></ul>"
     },
     {
       "media": "drop",
@@ -40,14 +40,14 @@
     {
       "media": "codex",
       "alt": "Codex arbeitet, dann fertig",
-      "title": "Codex auch.",
-      "body": "<p>Codex CLI bekommt genau dasselbe <i>arbeitet · braucht dich · fertig</i>. Das Logo wird aus der Codex-Erweiterung gelesen, die schon auf deinem PC ist — IsleBar liefert kein OpenAI-Logo mit.</p><ul><li><b style=\"color:var(--warn)\">Orange</b> — der Agent fragt dich etwas. Antworte im Terminal, und er arbeitet weiter.</li><li><b style=\"color:var(--ok)\">Grün</b> — fertig, mit einem sanften Ton. Bleibt, bis du hinschaust, klickst oder die Sitzung schließt.</li><li>Mehrere Sitzungen? Die dringendste wird angezeigt, ein kleiner Punkt zeigt, dass es noch mehr gibt.</li><li><b style=\"color:var(--bad)\">Rot</b> — das Nutzungslimit des Tarifs ist erreicht (mit Uhrzeit des Zurücksetzens) oder ein Durchlauf brach mit einem Fehler ab, samt Grund. Bei 90 % eines Zeitfensters kommt vorher ein Hinweis.</li></ul>"
+      "title": "Codex und Antigravity auch.",
+      "body": "<p>Codex CLI bekommt genau dasselbe <i>arbeitet · braucht dich · fertig</i>. Das Logo wird aus der Codex-Erweiterung gelesen, die schon auf deinem PC ist — IsleBar liefert kein OpenAI-Logo mit.</p><p>Antigravity (Gemini) zeigt <i>arbeitet</i> und <i>fertig</i>. Für den Moment, in dem es um Erlaubnis fragt, hat es keinen Hook — dann bleibt es bei <i>arbeitet</i>.</p><ul><li><b style=\"color:var(--warn)\">Orange</b> — der Agent fragt dich etwas. Antworte im Terminal, und er arbeitet weiter.</li><li><b style=\"color:var(--ok)\">Grün</b> — fertig, mit einem sanften Ton. Bleibt, bis du hinschaust, klickst oder die Sitzung schließt.</li><li>Mehrere Sitzungen? Die dringendste wird angezeigt, ein kleiner Punkt zeigt, dass es noch mehr gibt.</li><li><b style=\"color:var(--bad)\">Rot</b> — das Nutzungslimit des Tarifs ist erreicht (mit Uhrzeit des Zurücksetzens) oder ein Durchlauf brach mit einem Fehler ab, samt Grund. Bei 90 % eines Zeitfensters kommt vorher ein Hinweis.</li></ul>"
     },
     {
       "media": "timer",
       "alt": "25m tippen, um einen Timer zu starten",
       "title": "Timer mit zwei Tastendrücken.",
-      "body": "<p>Tipp <code>25m</code>, <code>90s</code> oder <code>1h 30m</code> und drück <kbd>Enter</kbd>. Nur die Ziffern, die sich ändern, rollen weiter.</p><ul><li>Mit der Maus darüber: Pause und Stopp. Am Ende ertönt ein Ton und die Pille wird grün.</li><li>Rechtsklick für Schnell-Timer, <b>Pomodoro</b> (25 / 5 / 15 Minuten, anpassbar) und eine <b>Stoppuhr</b>.</li></ul>"
+      "body": "<p>Tipp <code>25m</code>, <code>90s</code> oder <code>1h 30m</code> und drück <kbd>Enter</kbd>. Nur die Ziffern, die sich ändern, rollen weiter.</p><ul><li>Mit der Maus darüber: Pause und Stopp. Am Ende ertönt ein Ton und die Pille zeigt <i>⏱ Fertig</i> mit grünem Rand — 10 Sekunden, eine Minute oder bis du klickst (Einstellungen › Timer).</li><li>Rechtsklick für Schnell-Timer, <b>Pomodoro</b> (25 / 5 / 15 Minuten, anpassbar) und eine <b>Stoppuhr</b>.</li></ul>"
     },
     {
       "media": "files",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Kopfhörer verbunden",
       "title": "Leise Hinweise.",
-      "body": "<p>Kopfhörer, Laden, Internet, kopierter Text, hohe CPU- oder Speicherlast, Fokussitzungen, Termine, Mikrofon oder Kamera in Benutzung — alles erscheint kurz und macht dann wieder Platz. Keine Pop-ups.</p><p>Jede Farbe hat genau eine Bedeutung: <b style=\"color:var(--warn)\">Orange</b>, wenn ein Agent auf deine Antwort wartet, <b style=\"color:var(--bad)\">Rot</b>, wenn etwas zu tun ist — Akku fast leer oder ein Agent wegen Nutzungslimit oder Fehler gestoppt — und <b style=\"color:var(--ok)\">Grün</b>, wenn etwas fertig ist. Bei „Nicht stören“ bleibt der Ton aus, und bei Spielen und Videos im Vollbild lässt er sich stummschalten.</p>"
+      "body": "<p>Kopfhörer, Laden, Internet, kopierter Text, hohe CPU- oder Speicherlast, Fokussitzungen, Termine, Mikrofon oder Kamera in Benutzung — alles erscheint kurz und macht dann wieder Platz. Keine Pop-ups.</p><p>Jede Farbe hat genau eine Bedeutung: <b style=\"color:var(--warn)\">Orange</b>, wenn ein Agent auf deine Antwort wartet, <b style=\"color:var(--bad)\">Rot</b>, wenn etwas zu tun ist — Akku fast leer oder ein Agent wegen Nutzungslimit oder Fehler gestoppt — und <b style=\"color:var(--ok)\">Grün</b>, wenn etwas fertig ist. Bei „Nicht stören“ bleibt der Ton aus, und bei Spielen und Videos im Vollbild lässt er sich stummschalten.</p><p>Etwas verpasst? Rechtsklick auf die Pille › <i>Letzte Hinweise</i> zeigt die letzten fünf. Die Liste kann auch aufgehen, wenn die Maus auf der Pille ruht (Einstellungen › Hinweise).</p>"
     },
     {
       "media": "theme",
@@ -87,12 +87,12 @@
       "Ja — kostenlos und Open Source unter der MIT-Lizenz. Fixes, Ideen und Feedback sind auf GitHub jederzeit willkommen."
     ],
     [
-      "Wie werde ich unter Windows benachrichtigt, wenn Claude Code oder Codex fertig ist?",
-      "IsleBar installieren und Claude Code / Codex verbinden (ein Häkchen im Setup). Die Leiste wird orange, wenn der Agent deine Antwort braucht, und grün mit einem leisen Ton, wenn er fertig ist."
+      "Wie werde ich unter Windows benachrichtigt, wenn Claude Code, Codex oder Antigravity fertig ist?",
+      "IsleBar installieren und Claude Code / Codex / Antigravity verbinden (ein Häkchen im Setup). Die Leiste wird orange, wenn der Agent deine Antwort braucht, und grün mit einem leisen Ton, wenn er fertig ist."
     ],
     [
-      "Brauche ich Claude Code oder Codex?",
-      "Nur für den KI-Teil — Fragen aus der Leiste und die Anzeige arbeitet · braucht dich · fertig. Musik, Timer, Downloads und Hinweise funktionieren auch ohne; die Dateisuche braucht Everything."
+      "Brauche ich Claude Code, Codex oder Antigravity?",
+      "Nur für den KI-Teil — Fragen aus der Leiste und die Anzeige arbeitet · braucht dich · fertig. Musik, Timer, Downloads und Hinweise funktionieren auch ohne; die Dateisuche braucht Everything. Du nutzt keins davon? Wähle <i>Keiner</i> unter Einstellungen › KI, dann verschwinden die KI-Optionen."
     ],
     [
       "Werden meine Daten irgendwohin gesendet?",
@@ -120,5 +120,5 @@
   "help_sponsor": "Unterstützen",
   "privacy": "Datenschutz",
   "footer_unofficial": "IsleBar ist ein inoffizielles Hobbyprojekt und steht in keiner Verbindung zu Microsoft, Anthropic oder OpenAI und wird von diesen nicht unterstützt.",
-  "footer_trademarks": "Windows ist eine Marke von Microsoft. „Claude“ und „Claude Code“ sind Marken von Anthropic PBC; „OpenAI“ und „Codex“ sind Marken von OpenAI. Die in der Leiste angezeigten Logos werden aus Software gelesen, die bereits auf dem PC des Nutzers installiert ist."
+  "footer_trademarks": "Windows ist eine Marke von Microsoft. „Claude“ und „Claude Code“ sind Marken von Anthropic PBC; „OpenAI“ und „Codex“ sind Marken von OpenAI. „Antigravity“ und „Gemini“ sind Marken von Google LLC. Die in der Leiste angezeigten Logos werden aus Software gelesen, die bereits auf dem PC des Nutzers installiert ist."
 }

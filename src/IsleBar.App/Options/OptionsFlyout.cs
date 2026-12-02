@@ -10,7 +10,8 @@ using Microsoft.UI.Xaml.Media;
 namespace IsleBar.App.Options;
 
 /// <summary>
-/// Quick launch options that pop up right above the search box when ⌄ is pressed (only those pinned in settings) + gear (open settings).
+/// Quick launch options that pop up right above the search box when ⌄ is pressed (only those pinned in settings) + gear (open settings),
+/// and the timer buttons (quick timers, Pomodoro — issue #3). Settings decide which of the two groups show; with no AI only timers.
 /// Closes when clicking elsewhere or pressing Esc. Same look and position as the Python version's <c>open_fly</c>.
 /// </summary>
 internal sealed class OptionsFlyout : Window
@@ -22,7 +23,8 @@ internal sealed class OptionsFlyout : Window
     private readonly Action _openSettings;
     private bool _closing;
 
-    public OptionsFlyout(IsleBarSettings settings, LanguageStrings text, Action changed, Action openSettings)
+    public OptionsFlyout(IsleBarSettings settings, LanguageStrings text, Action changed, Action openSettings,
+        bool showAi, IReadOnlyList<(string Label, Action Start)> timers)
     {
         _settings = settings;
         _changed = changed;
@@ -37,11 +39,11 @@ internal sealed class OptionsFlyout : Window
         panel.Resources["ToggleSwitchPreContentMargin"] = 4.0;
         panel.Resources["ToggleSwitchPostContentMargin"] = 4.0;
 
-        // Header: "Launch options" + gear
+        // Header: "Launch options" + gear ("Timer" when the menu holds only timers)
         var head = new Grid();
         head.Children.Add(new TextBlock
         {
-            Text = text.Options,
+            Text = showAi ? text.Options : text.Timer,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
         });
@@ -62,10 +64,18 @@ internal sealed class OptionsFlyout : Window
         head.Children.Add(gear);
         panel.Children.Add(head);
 
-        var shown = settings.Quick.Where(k => OptionControls.IsShown(settings, k)).ToList();
-        foreach (var key in shown)
+        if (showAi)
         {
-            panel.Children.Add(OptionControls.Row(settings, text, key, compact: true, changed));
+            var shown = settings.Quick.Where(k => OptionControls.IsShown(settings, k)).ToList();
+            foreach (var key in shown)
+            {
+                panel.Children.Add(OptionControls.Row(settings, text, key, compact: true, changed));
+            }
+        }
+
+        if (timers.Count > 0)
+        {
+            panel.Children.Add(TimerRow(text, timers, labelled: showAi));
         }
 
         Content = panel;
@@ -88,6 +98,53 @@ internal sealed class OptionsFlyout : Window
         Closed += (_, _) => _closing = true;
 
         PopupPlacement.MakeToolPopup(this);
+    }
+
+    /// <summary>
+    /// Timer buttons, styled like the option buttons (compact). Beside a "Timer" label when the AI options are above it, like an
+    /// option row; on their own under the "Timer" heading otherwise. A click starts it and closes the menu. Four to a line.
+    /// </summary>
+    private FrameworkElement TimerRow(LanguageStrings text, IReadOnlyList<(string Label, Action Start)> timers, bool labelled)
+    {
+        var lines = new StackPanel { Spacing = 4, HorizontalAlignment = labelled ? HorizontalAlignment.Right : HorizontalAlignment.Left };
+        StackPanel? line = null;
+        for (var i = 0; i < timers.Count; i++)
+        {
+            if (i % 4 == 0)
+            {
+                line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, HorizontalAlignment = lines.HorizontalAlignment };
+                lines.Children.Add(line);
+            }
+
+            var (label, start) = timers[i];
+            var button = new Button
+            {
+                Content = label,
+                FontSize = 12,
+                Padding = new Thickness(7, 2, 7, 3),
+                MinWidth = 0,
+                MinHeight = 0,
+            };
+            button.Click += (_, _) =>
+            {
+                CloseQuietly();
+                start();
+            };
+            line!.Children.Add(button);
+        }
+
+        if (!labelled)
+        {
+            return lines;
+        }
+
+        var row = new Grid { ColumnSpacing = 16 };   // same as the option rows above
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.Children.Add(new TextBlock { Text = text.Timer, VerticalAlignment = VerticalAlignment.Center });
+        Grid.SetColumn(lines, 1);
+        row.Children.Add(lines);
+        return row;
     }
 
     /// <summary>Opens above the search box, centred on <paramref name="anchorX"/>, 12 above the taskbar's top edge (<paramref name="bandTop"/>).</summary>

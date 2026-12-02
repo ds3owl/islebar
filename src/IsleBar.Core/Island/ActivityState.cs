@@ -141,7 +141,7 @@ public sealed class ActivityState
 
     /// <summary>Agent name shown on the island. Claude if absent.</summary>
     [JsonIgnore]
-    public string AgentLabel => string.Equals(Agent, "codex", StringComparison.OrdinalIgnoreCase) ? "Codex" : "Claude";
+    public string AgentLabel => Launch.AgentKind.Label(Agent);
 
     /// <summary>Whether this is the "finish" stage — shown as "finishing".</summary>
     [JsonIgnore]

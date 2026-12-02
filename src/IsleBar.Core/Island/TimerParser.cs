@@ -132,6 +132,17 @@ public static partial class TimerParser
         return state.Due is { } due ? TimeSpan.FromSeconds(due - Seconds(now)) : null;
     }
 
+    /// <summary>
+    /// A plain timer (not a pomodoro, not a stopwatch, not paused) that has reached zero — the one that waits on the bar for as long
+    /// as the "after a timer ends" setting says (issue #6). Pomodoro phases move on by themselves, so they never sit finished.
+    /// </summary>
+    public static bool IsFinishedPlain(ActivityState state, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Kind == ActivityKind.Timer && !state.IsPaused && !IsStopwatch(state) && PomodoroPhase(state) is null
+               && Remaining(state, now) is { } left && left <= TimeSpan.Zero;
+    }
+
     /// <summary>Elapsed ratio 0–1 (bar). Null if the total length is unknown.</summary>
     public static double? Fraction(ActivityState state, DateTimeOffset now)
     {

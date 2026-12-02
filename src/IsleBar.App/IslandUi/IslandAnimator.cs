@@ -337,6 +337,13 @@ internal sealed class IslandAnimator
     {
         if (key == _glowKey)
         {
+            // the same thing is still lit: only a new colour (chosen in settings meanwhile) is taken, without flashing again
+            if (key is not null && _glow is Microsoft.UI.Xaml.Controls.Border lit
+                && (lit.BorderBrush as Microsoft.UI.Xaml.Media.SolidColorBrush)?.Color != color)
+            {
+                lit.BorderBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(color);
+            }
+
             return;
         }
 

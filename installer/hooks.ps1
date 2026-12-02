@@ -1,4 +1,4 @@
-﻿# Connects Claude Code (and Codex, if it's set up) to IsleBar: every hook calls `islebar.exe hook`, which updates the pill.
+﻿# Connects Claude Code (and Codex and Antigravity, if they're set up) to IsleBar: every hook calls `islebar.exe hook`, which updates the pill.
 # Run by the installer (optional task "Connect Claude Code notifications") and by the uninstaller (-Revert).
 #
 #   hooks.ps1 -Apply     add IsleBar's hooks (others are left alone; settings.json is backed up first)
@@ -9,7 +9,8 @@ param(
     [switch]$Revert,
     [string]$SettingsPath = (Join-Path $env:USERPROFILE '.claude\settings.json'),
     [string]$CodexConfig = (Join-Path ($(if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' })) 'config.toml'),
-    [string]$Exe = (Join-Path $env:LOCALAPPDATA 'IsleBar\bin\islebar.exe')
+    [string]$Exe = (Join-Path $env:LOCALAPPDATA 'IsleBar\bin\islebar.exe'),
+    [string]$GeminiHome = (Join-Path $env:USERPROFILE '.gemini')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -137,5 +138,31 @@ if (Test-Path $CodexConfig) {
         "codex: legacy notify removed"
     }
 }
+
+# ---- Antigravity CLI (agy, 12-02): its hooks live in ~/.gemini/config/hooks.json as named entries — ours is "islebar".
+# PreInvocation = a prompt was sent (working) · Stop = the turn ended (done). agy runs each command through cmd.exe, so the quoted
+# path is called as it is; the Stop hook prints {"decision":"allow"} back (islebar.exe hook does that).
+try {
+    $agyHooks = Join-Path $GeminiHome 'config\hooks.json'
+    $agyCommand = '"' + $Exe + '" hook --agent antigravity'
+    if (Test-Path $GeminiHome) {
+        $hj = if (Test-Path $agyHooks) { Get-Content $agyHooks -Raw -Encoding UTF8 | ConvertFrom-Json } else { [pscustomobject]@{} }
+        if ($null -eq $hj) { $hj = [pscustomobject]@{} }
+        if ($Apply) {
+            $handler = [pscustomobject]@{ type = 'command'; command = $agyCommand; timeout = 10 }
+            $ours = [pscustomobject]@{ PreInvocation = @($handler); Stop = @($handler) }
+            $hj | Add-Member -NotePropertyName islebar -NotePropertyValue $ours -Force
+            New-Item -ItemType Directory -Force (Split-Path $agyHooks -Parent) | Out-Null
+            Save-Json $hj $agyHooks
+            "antigravity: hooks connected"
+        }
+        elseif ($Revert -and $hj.PSObject.Properties['islebar']) {
+            $hj.PSObject.Properties.Remove('islebar')
+            if (@($hj.PSObject.Properties).Count -eq 0) { Remove-Item $agyHooks -Force } else { Save-Json $hj $agyHooks }
+            "antigravity: hooks removed"
+        }
+    }
+}
+catch { $failed = $true; "antigravity: left unchanged — $($_.Exception.Message)" }
 
 if ($failed) { exit 1 }

@@ -103,6 +103,7 @@ public sealed partial class MainWindow : Window
         _taskbar = new TaskbarHost(_hwnd);
 
         _settings = _store.Load();
+        _activities.TimerHold = ActivityStore.HoldFor(_settings.TimerDoneHold);   // issue #6
         _language = LanguageResolver.Resolve(_settings.Lang, CurrentUiLanguageId());
         _text = LanguageCatalog.For(_language);
         SystemWatch.Updater.Strings = () => _text;
@@ -168,6 +169,7 @@ public sealed partial class MainWindow : Window
         _watchdog.Start();
         StartIslandPolling();
         _ = UpdateModelAliasesAsync();
+        _ = RefreshAgentModelsAsync();
     }
 
     // ---------------- Event wiring (one place only) ----------------
@@ -285,6 +287,9 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             ShowContextMenu();
         }), handledEventsToo: true);
+        // Issue #4: the wheel over the empty box switches modes (setting, off by default). handledEventsToo — the input box's own
+        // scroller takes the wheel first.
+        Root.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(OnWheel), handledEventsToo: true);
         Root.PointerEntered += (_, _) => SetHover(true);
         Root.PointerExited += (_, _) => SetHover(false);
 
@@ -419,7 +424,7 @@ public sealed partial class MainWindow : Window
         if (_pendingTimer is not null)
         {
             _pendingTimer = null;   // Esc / clicking away = keep the running timer
-            Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent);   // SetMode below skips this when the mode is unchanged (code review 10-01)
+            Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));   // SetMode below skips this when the mode is unchanged (code review 10-01)
         }
         PaintFill();
         Entry.ContextFlyout = null;         // after typing, right click = our menu
@@ -443,6 +448,14 @@ public sealed partial class MainWindow : Window
     {
         switch (e.Key)
         {
+            // Issue #5, keyboard: the menu key or Shift+F10 in the empty box opens the bar's own menu (it has "Recent notices"),
+            // just above the pill. With text in the box they keep the box's copy/paste menu, and so does a right click.
+            case Windows.System.VirtualKey.Application when Entry.Text.Length == 0:
+            case Windows.System.VirtualKey.F10 when IsShiftDown() && Entry.Text.Length == 0:
+                e.Handled = true;
+                OpenMenuFromKeyboard();
+                break;
+
             case Windows.System.VirtualKey.Tab:
                 ToggleMode();
                 e.Handled = true;
@@ -633,7 +646,7 @@ public sealed partial class MainWindow : Window
                     ? basis + (newline ? "\n" : string.Empty) + typed[basis.Length..]
                     : opening;
             },
-            Placeholders.For(_mode, _settings.Agent),
+            Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings)),
             submit: question =>
             {
                 _composeDraft = null;
@@ -710,7 +723,21 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent);
+            Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
+        }
+
+        var question = Entry.Text.Trim();
+
+        // typing e.g. "25min" starts a timer — only when there's a unit and the whole text is a duration (so questions aren't hijacked).
+        // In every mode, not only the AI one (issue #2: with no AI, the box is file or web search); "25m" in quotes is searched instead.
+        if (TimerParser.TryParse(question, out var duration))
+        {
+            if (StartTimer(TimerParser.ToActivity(duration, DateTimeOffset.UtcNow)))
+            {
+                EndTyping();
+            }
+
+            return;
         }
 
         if (_mode == BarMode.Files)
@@ -722,19 +749,6 @@ public sealed partial class MainWindow : Window
         if (_mode == BarMode.Web)
         {
             OpenWebSearch(Entry.Text);
-            return;
-        }
-
-        var question = Entry.Text.Trim();
-
-        // typing e.g. "25min" starts a timer — only when there's a unit and the whole text is a duration (so questions aren't hijacked)
-        if (TimerParser.TryParse(question, out var duration))
-        {
-            if (StartTimer(TimerParser.ToActivity(duration, DateTimeOffset.UtcNow)))
-            {
-                EndTyping();
-            }
-
             return;
         }
 
@@ -770,8 +784,10 @@ public sealed partial class MainWindow : Window
     /// <returns>Whether the agent was started (false: the question is kept for another try).</returns>
     private bool Launch(string question)
     {
-        var profile = AgentProfiles.Get(_settings.Agent);
-        var args = profile.BuildArgs(ClaudeExecutable.Resolve(profile), question, _settings.ValuesFor(_settings.Agent)).ToList();
+        var profile = AgentProfiles.Get(_settings.Agent, _settings);
+        var values = _settings.ValuesFor(_settings.Agent);
+        var executable = ClaudeExecutable.Resolve(profile);
+        var args = profile.BuildArgs(executable, question, values, _settings.EffortLevelsFor(_settings.Agent)).ToList();   // efforts the chosen model has
         if ((args[0].EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || args[0].EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
             && File.Exists(args[0]))   // not installed at all: starting it below says so
         {
@@ -803,14 +819,18 @@ public sealed partial class MainWindow : Window
         // own trust question stays — it guards against that folder's hooks and settings (review 10-03).
         if (string.Equals(Path.GetFullPath(workDir).TrimEnd('\\'), Path.Combine(home, FolderTrust.DefaultFolderName), StringComparison.OrdinalIgnoreCase))
         {
-            if (_settings.Agent != AgentKind.Codex)
-            {
-                FolderTrust.Ensure(Path.Combine(home, ".claude.json"), workDir);
-            }
-            else
+            if (_settings.Agent == AgentKind.Codex)
             {
                 var codexHome = Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } custom ? custom : Path.Combine(home, ".codex");
                 FolderTrust.EnsureCodex(Path.Combine(codexHome, "config.toml"), workDir);
+            }
+            else if (_settings.Agent == AgentKind.Antigravity)
+            {
+                FolderTrust.EnsureAntigravity(Path.Combine(home, ".gemini", "antigravity-cli", "settings.json"), workDir);
+            }
+            else if (_settings.Agent == AgentKind.Claude)
+            {
+                FolderTrust.Ensure(Path.Combine(home, ".claude.json"), workDir);
             }
         }
 
@@ -876,11 +896,45 @@ public sealed partial class MainWindow : Window
         return true;
     }
 
+    private readonly WheelSteps _wheel = new();
+
+    /// <summary>
+    /// Issue #4: the wheel switches modes in Tab order, only over the box while it shows and is empty — not while music, a
+    /// notice or a task covers it, not with text typed, not with a menu or the compose window open, and not with one mode.
+    /// No click needed; the mode stays until typing ends, like Tab.
+    /// </summary>
+    private void OnWheel(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_settings.WheelModes || Entry.Visibility != Visibility.Visible || Entry.Text.Length > 0 || _compose is not null || _menuOpen)
+        {
+            return;
+        }
+
+        var point = e.GetCurrentPoint(Root).Properties;
+        if (point.IsHorizontalMouseWheel)
+        {
+            return;
+        }
+
+        var modes = UsableModes();
+        if (modes.Count < 2)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var step = _wheel.Add(point.MouseWheelDelta, DateTimeOffset.UtcNow);
+        if (step != 0)
+        {
+            SetMode(BarModes.Step(_mode, modes, step));
+        }
+    }
+
     /// <summary>Tab: Claude → files → web → Claude (files skipped if file search is off).</summary>
     private void ToggleMode() => SetMode(BarModes.Next(_mode, UsableModes(), filesOn: true));
 
     /// <summary>Only enabled modes, in Tab order (reflects modes removed in settings and the file-search switch).</summary>
-    private List<BarMode> UsableModes() => BarModes.Usable(ModeOrder(), _settings.Files, _settings.ModesOff);
+    private List<BarMode> UsableModes() => BarModes.Usable(ModeOrder(), _settings.Files, _settings.ModesOff, _settings.HasAgent);
 
     private List<BarMode> ModeOrder() => BarModes.Normalize(_settings.ModeOrder);
 
@@ -897,7 +951,7 @@ public sealed partial class MainWindow : Window
 
         _mode = mode;
         _history.Reset();
-        Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent);
+        Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
         UpdateLeadIcon();
         UpdateTabHint();
         OpenComposeIfOverflowing();   // the long-question preview is Claude mode's: Tab to files/web stacked it on the results (review 11-03)
@@ -969,15 +1023,25 @@ public sealed partial class MainWindow : Window
                 items.AddRange(_system.Current);   // brief notices
             }
 
+            // Issue #5: remember the notices for the recent list (copied items only while both switches are on)
+            _recent.Observe(items, _settings.NotifyClipboard && _settings.RecentClipboard);
+            _recentFlyout?.Refresh();
+            UpdateRecentHover();
+
             UpdatePrivacyDot();
             EndStaleHover();
 
-            var next = IslandSelector.Select(items);
+            var tickNow = DateTimeOffset.UtcNow;
+            var next = IslandSelector.Select(items, tickNow);   // a finished timer waits below music (issue #6)
             _snapshot = next;
             // A task finished while something else (music) holds the pill → remember it so the thick completion border still lights,
             // without taking the song off the pill (user 10-01). When the done is itself the primary, UpdateGlow handles it directly.
-            _backgroundDone = items.FirstOrDefault(i => i.Kind == ActivityKind.AgentDone && i.SourcePath is not null);
-            _backgroundDoneKey = _backgroundDone is { SourcePath: { } donePath } ? "done|" + donePath : null;
+            // A finished timer does the same since it may wait until clicked (issue #6), and comes first: it is the one with a time.
+            _backgroundDone = items.FirstOrDefault(i => i.SourcePath is not null && TimerParser.IsFinishedPlain(i, tickNow))
+                              ?? items.FirstOrDefault(i => i.Kind == ActivityKind.AgentDone && i.SourcePath is not null);
+            _backgroundDoneKey = _backgroundDone is { SourcePath: { } donePath }
+                ? (_backgroundDone.Kind == ActivityKind.Timer ? "timer|" : "done|") + donePath
+                : null;
             ExpandIfMessage(items);   // feed EVERY new message notice to the expanded card, not just the primary one (bursts dropped middles — user 09-30)
             var change = _animator.Classify(next);   // the animator decides whether it's a new item (kind/source/track)
             if (_swapping)
@@ -1420,16 +1484,15 @@ public sealed partial class MainWindow : Window
         var now = DateTimeOffset.UtcNow;
         var (key, color) = state switch
         {
-            _ when _dropHover => ("drop", _theme.Accent),   // dragging over — "drop here to send"
-            { Kind: ActivityKind.AgentDone } => ($"done|{state.SourcePath}", _theme.Ok),
-            { Kind: ActivityKind.Timer } when !state.IsPaused && TimerRemaining(state, now) <= TimeSpan.Zero
-                => ($"timer|{state.SourcePath}", _theme.Ok),
-            { Kind: ActivityKind.AgentPermission } => ($"ask|{state.SourcePath}", Attention()),
+            _ when _dropHover => ("drop", BorderDefaults.Or(_settings.BorderDrop, _theme.Accent)),   // dragging over — "drop here to send"
+            { Kind: ActivityKind.AgentDone } => ($"done|{state.SourcePath}", DoneColor),
+            { Kind: ActivityKind.Timer } when TimerParser.IsFinishedPlain(state, now) => ($"timer|{state.SourcePath}", DoneColor),
+            { Kind: ActivityKind.AgentPermission } => ($"ask|{state.SourcePath}", BorderDefaults.Or(_settings.BorderAsk, Attention())),
             // a system warning you must act on (low battery) is red — orange belongs to "an agent needs your answer" (user 10-01)
-            { Kind: ActivityKind.Notice, RunState: ActivityRunState.Error } => ($"notice|{state.SourcePath}", Alarm()),
+            { Kind: ActivityKind.Notice, RunState: ActivityRunState.Error } => ($"notice|{state.SourcePath}", BorderDefaults.Or(_settings.BorderAlarm, Alarm())),
             // Music (or another non-alert item) holds the pill but a task finished → light the same thick green border so it's
             // noticeable next to the song, without hiding it (user 10-01). The subtle 1px "glow border" style stays for looks.
-            _ when _backgroundDoneKey is { } background => (background, _theme.Ok),
+            _ when _backgroundDoneKey is { } background => (background, DoneColor),
             _ => ((string?)null, _theme.Ok),
         };
         _animator.UpdateGlow(key, color);
@@ -1557,16 +1620,10 @@ public sealed partial class MainWindow : Window
     private void ApplyRegion() => PillRegion.Apply(_taskbar.OuterWindow, _width, _height, flush: true);   // always flush — PillSurface draws the soft edge
 
     /// <summary>Orange (warning) — the Windows warning color, visible on light and dark themes.</summary>
-    private static Windows.UI.Color Attention()
-        => ThemeColors.FromSystem().Light
-            ? Windows.UI.Color.FromArgb(255, 0xC2, 0x6A, 0x00)
-            : Windows.UI.Color.FromArgb(255, 0xFC, 0xB0, 0x2F);
+    private static Windows.UI.Color Attention() => BorderDefaults.Attention();
 
     /// <summary>Red (critical) — Windows' error red, for a system warning that needs action (low battery).</summary>
-    private static Windows.UI.Color Alarm()
-        => ThemeColors.FromSystem().Light
-            ? Windows.UI.Color.FromArgb(255, 0xC4, 0x2B, 0x1C)
-            : Windows.UI.Color.FromArgb(255, 0xFF, 0x5F, 0x57);   // Windows' own dark-theme critical (FF99A4) read as pink on the pill (10-01)
+    private static Windows.UI.Color Alarm() => BorderDefaults.Alarm();
 
     private void StartMarquee()
     {
@@ -1779,6 +1836,11 @@ public sealed partial class MainWindow : Window
         }
 
         var codex = state.AgentLabel == "Codex";
+        if (state.AgentLabel != "Claude" && !codex)
+        {
+            return;   // Antigravity ships no mark of its own (agy.exe has no icon) and added agents have none — keep ✓/🔔
+        }
+
         if (codex ? CodexGlyph.Source is null : _claudeGlyph is null)
         {
             return;   // no mark on this PC → keep ✓/🔔
@@ -2105,6 +2167,14 @@ public sealed partial class MainWindow : Window
         var ring = state.Kind == ActivityKind.Timer && !_typing && !_hovering && fraction is not null
                    && TimerRemaining(state, now) > TimeSpan.Zero;   // when finished, a green border instead of the ring
         TimerRing.Visibility = ring ? Visibility.Visible : Visibility.Collapsed;
+        if (TimerParser.IsFinishedPlain(state, now))
+        {
+            // a finished timer shows only its blinking border and "done" — the full green line under it as well looked cluttered
+            // (user 11-29). Agent "done" has no fraction, so it never drew one either.
+            ProgressLine.Width = 0;
+            return;
+        }
+
         if (ring)
         {
             DrawTimerArc(fraction!.Value);
@@ -2116,10 +2186,9 @@ public sealed partial class MainWindow : Window
         }
         ProgressLine.Background = BrushOf(state.RunState switch
         {
-            ActivityRunState.Done => _theme.Ok,
+            ActivityRunState.Done => DoneColor,
             ActivityRunState.Error => _theme.Bad,
             _ when state.Kind == ActivityKind.Music && _albumTint is { } tint => tint,   // music uses the album color (09-30 design G2)
-            _ when state.Kind == ActivityKind.Timer && TimerRemaining(state, DateTimeOffset.UtcNow) <= TimeSpan.Zero => _theme.Ok,   // a finished timer is green, like the border
             _ => _theme.Accent,
         });
         // One reading per draw: read twice (width, then left), the second call compared the middle column against the value the
@@ -2244,22 +2313,26 @@ public sealed partial class MainWindow : Window
             _ => state.Direction == TransferDirection.Incoming ? "\uE896" : "\uE898",   // receive ↓ / send ↑
         },
         ActivityKind.AgentDone => "\uE73E",
+        ActivityKind.AgentWorking => "\uE895",                          // in progress — agents without a mark (Antigravity, added ones) showed the search glass (PC 12-02)
         ActivityKind.Timer => "\uE916",                                 // stopwatch
         ActivityKind.Notice => state.Glyph ?? "\uE7E7",                   // icon chosen by the notice (bell if none)
         ActivityKind.Music => state.Stage == "paused" ? "\uE769" : "\uE8D6",
         _ => "\uE721",
     };
 
+    /// <summary>"Done" green, or the colour chosen for the done border: the text and line follow the border (user 12-03).</summary>
+    private Windows.UI.Color DoneColor => BorderDefaults.Or(_settings.BorderDone, _theme.Ok);
+
     private Windows.UI.Color ForegroundFor(ActivityState state, DateTimeOffset now)
         => state.IsPaused || (state.Kind == ActivityKind.Music && state.Stage == "paused") ? _theme.Hint
-            : state.Kind == ActivityKind.Timer && TimerRemaining(state, now) <= TimeSpan.Zero ? _theme.Ok
-            : state.Kind == ActivityKind.AgentDone ? _theme.Ok
+            : state.Kind == ActivityKind.Timer && TimerRemaining(state, now) <= TimeSpan.Zero ? DoneColor
+            : state.Kind == ActivityKind.AgentDone ? DoneColor
             : state.Kind == ActivityKind.Notice ? _theme.Foreground
             : ForegroundFor(state);
 
     private Windows.UI.Color ForegroundFor(ActivityState state) => state.RunState switch
     {
-        ActivityRunState.Done => _theme.Ok,
+        ActivityRunState.Done => DoneColor,
         ActivityRunState.Error => _theme.Bad,
         _ => _theme.Foreground,
     };
@@ -2382,7 +2455,7 @@ public sealed partial class MainWindow : Window
             _preview.ApplyFonts(_language);   // Korean / Japanese / Chinese glyph shapes differ (review 10-03)
         }
 
-        Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent);
+        Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
     }
 
     /// <summary>
@@ -2454,7 +2527,7 @@ public sealed partial class MainWindow : Window
     private void OfferToConnectAgents()
     {
         var flag = Path.Combine(AppPaths.DataDirectory, "connect_offered.txt");
-        if (!AppPaths.IsPackaged || HookConnector.IsConnected || File.Exists(flag))
+        if (!AppPaths.IsPackaged || !_settings.HasAgent || HookConnector.IsConnected || File.Exists(flag))
         {
             return;
         }
@@ -2629,7 +2702,7 @@ public sealed partial class MainWindow : Window
         // While an island shows, drop ⌄ entirely — just hiding it left an empty gap (user feedback 09-30), and showing it on hover
         // pushes the album art around. Launch options are reached via the ⌄ that appears when you click the search box to type.
         // ⌄ is always visible (user feedback 09-30: with matched spacing it's fine next to the album — consistency). Clicking it opens settings even with an island.
-        var show = !_alerting;   // hide ⌄ during alerts (when the border lights up) — next to the agent mark it looks bad (user feedback 09-30)
+        var show = !_alerting && ArrowHasContent;   // hide ⌄ during alerts (when the border lights up) — next to the agent mark it looks bad (user feedback 09-30)
         ChevronButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         // When ⌄ is visible, every mode uses the same "pill edge – ⌄ – icon (album)" spacing (user feedback 09-30: align everything to ⌄).
         // Without ⌄ (music and other islands), the album sits 8 from the pill edge (user: just right as is) — measured from the slot center.
@@ -2767,7 +2840,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        _flyout = new Options.OptionsFlyout(_settings, _text, OnSettingsChanged, ShowSettings);
+        _ = RefreshAgentModelsAsync();   // at most every six hours; a new list shows the next time the menu opens
+        _flyout = new Options.OptionsFlyout(_settings, _text, OnSettingsChanged, ShowSettings, ArrowShowsAi, ArrowTimerItems());
         _flyout.Closed += (_, _) =>
         {
             _flyout = null;
@@ -2778,6 +2852,110 @@ public sealed partial class MainWindow : Window
     }
 
     private DateTimeOffset _flyoutClosedAt = DateTimeOffset.MinValue;
+
+    // ---------------- Recent notices (issue #5) ----------------
+
+    private readonly IsleBar.Core.SystemWatch.RecentNotices _recent = new();
+    private Options.RecentFlyout? _recentFlyout;
+    private DateTimeOffset? _restingSince;   // the mouse has been on the pill since
+    private bool _restShown;                 // the hover list already opened during this rest
+    private DateTimeOffset? _leftSince;      // the mouse left the pill and the hover list at
+
+    /// <summary>Opens the recent-notices list above the pill: focused from the menu, unfocused from hovering.</summary>
+    private void ShowRecent(bool hover)
+    {
+        _recentFlyout?.CloseQuietly();
+        var flyout = new Options.RecentFlyout(_recent, _text, hover);
+        _recentFlyout = flyout;
+        _leftSince = null;
+        flyout.Closed += (_, _) =>
+        {
+            if (_recentFlyout == flyout)
+            {
+                _recentFlyout = null;
+            }
+        };
+        AppFonts.Apply(flyout, _language);
+        flyout.ShowAbove(PopupAnchorX, TaskbarTop());
+    }
+
+    /// <summary>
+    /// Hover for the recent list (setting, off by default): the mouse resting on the pill for a second opens it, without focus,
+    /// once per rest and only with something to show; it closes when the mouse has been off both the pill and the list a moment.
+    /// Watched from the cursor position each tick, not pointer events — the pill's hover events miss moves that come from outside.
+    /// Not while typing, with a menu, the arrow menu or the compose window open, or with a mouse button held; typing or the menu
+    /// closes it.
+    /// </summary>
+    private void UpdateRecentHover()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var onPill = NativeMethods.GetCursorPos(out var cursor) && Inside(_taskbar.OuterWindow, cursor);
+        if (_recentFlyout is { HoverMode: true } open)
+        {
+            if (_typing || _menuOpen)
+            {
+                open.CloseQuietly();   // clicked to type or opened the menu: the list would cover the box and its results
+                return;
+            }
+
+            if (onPill || Inside(WinRT.Interop.WindowNative.GetWindowHandle(open), cursor))
+            {
+                _leftSince = null;
+            }
+            else if (_leftSince is null)
+            {
+                _leftSince = now;
+            }
+            else if (now - _leftSince > TimeSpan.FromMilliseconds(400))
+            {
+                open.CloseQuietly();
+            }
+
+            return;
+        }
+
+        if (!onPill)
+        {
+            _restingSince = null;
+            _restShown = false;
+            return;
+        }
+
+        _restingSince ??= now;
+        if (_restShown || now - _restingSince < TimeSpan.FromSeconds(1) || !_settings.RecentHover || _recent.Items.Count == 0
+            || _typing || _menuOpen || _flyout is not null || _compose is not null || _recentFlyout is not null || NativeMethods.MouseButtonDown())
+        {
+            return;
+        }
+
+        _restShown = true;
+        ShowRecent(hover: true);
+    }
+
+    private static bool Inside(IntPtr window, NativeMethods.POINT point)
+        => NativeMethods.GetWindowRect(window, out var r) && point.X >= r.Left && point.X < r.Right && point.Y >= r.Top && point.Y < r.Bottom;
+
+    /// <summary>The arrow menu shows the AI launch options: an agent is chosen and "Show AI options" is on (issues #2, #3).</summary>
+    private bool ArrowShowsAi => _settings.HasAgent && _settings.ArrowAi;
+
+    /// <summary>The arrow menu has something to show — otherwise the arrow is hidden (issue #3). Settings stay in the right-click menu.</summary>
+    private bool ArrowHasContent => ArrowShowsAi || _settings.ArrowTimers;
+
+    /// <summary>The timer buttons in the arrow menu: the quick timers from settings, then Pomodoro (issue #3) — the same as the right-click menu.</summary>
+    private List<(string Label, Action Start)> ArrowTimerItems()
+    {
+        if (!_settings.ArrowTimers)
+        {
+            return [];
+        }
+
+        var items = _settings.QuickTimers.Take(6)
+            .Select(m => (string.Format(System.Globalization.CultureInfo.InvariantCulture, _text.Minutes, m),
+                (Action)(() => StartTimer(TimerParser.ToActivity(TimeSpan.FromMinutes(m), DateTimeOffset.UtcNow)))))
+            .ToList();
+        items.Add((_text.Pomodoro, () => StartTimer(TimerParser.ToPomodoro(1, focus: true, DateTimeOffset.UtcNow, _text.Focus, _text.Break, PomodoroLengths()))));
+        return items;
+    }
 
     /// <summary>
     /// Horizontal centre of the pill: windows that open above it (options, settings, compose, preview, file results) are centred
@@ -2833,6 +3011,13 @@ public sealed partial class MainWindow : Window
     /// <summary>If any launch option differs from its default, tint ⌄ with the accent color (same as the Python version's paint_chev).</summary>
     private void PaintChevron()
     {
+        UpdateChevron();   // the arrow menu may have just been emptied or filled (issue #3)
+        if (!ArrowShowsAi)
+        {
+            ChevronButton.Foreground = BrushOf(_theme.Hint);
+            return;
+        }
+
         var now = _settings.ValuesFor(_settings.Agent);
         var plain = new LaunchOptions();
         var changed = now.Session != plain.Session || now.Model != plain.Model || now.Effort != plain.Effort
@@ -2850,24 +3035,32 @@ public sealed partial class MainWindow : Window
         {
             _settings.Models = fresh.Models;
             _settings.CodexModels = fresh.CodexModels;
+            _settings.AgentModels = fresh.AgentModels;
+            _settings.AgentEfforts = fresh.AgentEfforts;
             _settings.ModelsChecked = fresh.ModelsChecked;
         }
     }
 
     private void OnSettingsChanged()
     {
+        _activities.TimerHold = ActivityStore.HoldFor(_settings.TimerDoneHold);   // "after a timer ends" (issue #6)
+        if (!_settings.RecentClipboard || !_settings.NotifyClipboard)
+        {
+            _recent.DropClipboard();   // copied items turned off: the ones already remembered go too (issue #5)
+        }
         ApplyNativeSearchBox();
         _system?.Apply(WatchOptions());
         TakeBackgroundModelLists();
         _store.Save(_settings);
         PaintChevron();
+        RenderIsland();   // a done/needs-answer colour chosen in settings shows at once on what is lit now — border, text and line
         if (!_typing || !UsableModes().Contains(_mode))
         {
             SetMode(HomeMode());   // if the order changed or file search was turned off, go back to the default mode
         }
 
         UpdateLeadIcon();
-        Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent);
+        Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
     }
 
     private void OnLanguageChanged()
@@ -2918,7 +3111,8 @@ public sealed partial class MainWindow : Window
     {
         Root.DragOver += (_, e) =>
         {
-            if (!e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
+            if (!e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems)
+                || (!_settings.HasAgent && string.IsNullOrWhiteSpace(_settings.DropCommand)))   // no prompt to attach to (issue #2)
             {
                 return;
             }
@@ -2943,7 +3137,8 @@ public sealed partial class MainWindow : Window
         {
             _dropHover = false;
             RenderIsland();
-            if (!e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
+            if (!e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems)
+                || (!_settings.HasAgent && string.IsNullOrWhiteSpace(_settings.DropCommand)))
             {
                 return;
             }
@@ -3130,14 +3325,20 @@ public sealed partial class MainWindow : Window
             var slot = Path.GetFileNameWithoutExtension(path) + "|" + state.Due?.ToString(System.Globalization.CultureInfo.InvariantCulture);
             present.Add(slot);
             var finished = !state.IsPaused && !TimerParser.IsStopwatch(state) && TimerRemaining(state, now) <= TimeSpan.Zero;
-            if (finished && _chimed.Add(slot))
+            // A timer already waiting for its click when the bar starts (restart, update, sign-in) rang back then: ringing again on
+            // every restart while it waits "until you click" (issue #6) would be a false alarm. One that ends during start-up still rings.
+            var rangBefore = !_timerChimeSeeded && TimerRemaining(state, now) < -TimeSpan.FromSeconds(5);
+            if (finished && _chimed.Add(slot) && !rangBefore)
             {
                 PlayChime(alarm: true);
             }
         }
 
+        _timerChimeSeeded = true;
         _chimed.RemoveWhere(slot => !present.Contains(slot));   // a dismissed timer can ring again if it comes back
     }
+
+    private bool _timerChimeSeeded;
 
     private readonly HashSet<string> _chimedDone = new();   // agent-done states already sounded, so a finished task chimes once
 
@@ -3442,9 +3643,10 @@ public sealed partial class MainWindow : Window
         TabNextIcon.Glyph = ModeGlyph(next);
 
         // if next is Claude/Codex, use the same mark as the left icon (from the user's PC; glyph when there is none)
-        var mark = next == BarMode.Claude
-            ? (_settings.Agent == AgentKind.Codex ? CodexGlyph.Source : _claudeGlyph)
-            : null;
+        var mark = next != BarMode.Claude ? null
+            : _settings.Agent == AgentKind.Codex ? CodexGlyph.Source
+            : _settings.Agent == AgentKind.Claude ? _claudeGlyph
+            : null;   // Antigravity and added agents: the chat glyph
         TabNextMark.Source = mark;
         TabNextMark.Visibility = mark is null ? Visibility.Collapsed : Visibility.Visible;
         TabNextIcon.Visibility = mark is null ? Visibility.Visible : Visibility.Collapsed;
@@ -3590,6 +3792,19 @@ public sealed partial class MainWindow : Window
 
     private enum OpenRequest { Open, Reveal }
 
+    /// <summary>
+    /// Asks the chosen agent for its own models (Codex, Antigravity, an agent the person added — user 12-02) and keeps a list that
+    /// changed, in memory and in the file. Claude's aliases still come from the docs (<see cref="UpdateModelAliasesAsync"/>).
+    /// </summary>
+    private async Task RefreshAgentModelsAsync()
+    {
+        // a new list is stored by AskAsync (here and in the file); the arrow menu shows it the next time it opens
+        if (_settings.HasAgent)
+        {
+            await Options.AgentModelLists.AskAsync(_settings, _settings.Agent);
+        }
+    }
+
     private async Task UpdateModelAliasesAsync()
     {
         using var source = new HttpModelAliasSource();
@@ -3613,6 +3828,8 @@ public sealed partial class MainWindow : Window
     private const int MenuPomodoro = 13;
     private const int MenuStopwatch = 14;
     private const int MenuUpdate = 15;
+    private const int MenuSettings = 17;
+    private const int MenuRecent = 18;   // the recent notices (issue #5)
     private const int MenuNotifications = 16;   // opens the Windows notification centre   // "Download update (x.y.z)" while a newer release is out
 
     /// <summary>Timer file name — one at a time (starting a new one replaces it; same slot as typing "25min" in the input box).</summary>
@@ -3682,6 +3899,14 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private bool TryIslandAction()
     {
+        // A finished timer: the first click only says "seen" — it clears the timer and opens nothing, so a click to check the timer
+        // does not open a window by surprise; the next click works as usual (issue #6). Its border is what shows, whether the timer
+        // holds the pill or waits behind music or a short notice.
+        if (TryAcknowledgeFinishedTimer())
+        {
+            return true;
+        }
+
         if (_snapshot.IsActive && _snapshot.Primary is { Kind: ActivityKind.AgentDone })
         {
             DismissPrimary();
@@ -3689,6 +3914,34 @@ public sealed partial class MainWindow : Window
         }
 
         return TryAcknowledgeBackgroundDone();
+    }
+
+    /// <summary>Clears a finished timer whose green border is lit (issue #6). True when it did — the click then does nothing else.</summary>
+    private bool TryAcknowledgeFinishedTimer()
+    {
+        if (_glowKey is not { } key || !key.StartsWith("timer|", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var timer = _snapshot.Primary is { SourcePath: { } p } primary && TimerParser.IsFinishedPlain(primary, now) && key == "timer|" + p
+            ? primary
+            : _backgroundDone is { SourcePath: { } b } background && key == "timer|" + b ? background : null;
+        if (timer?.SourcePath is not { } path)
+        {
+            return false;
+        }
+
+        DeleteState(path, timer.UpdatedAt);
+        if (ReferenceEquals(timer, _backgroundDone))
+        {
+            _backgroundDone = null;
+            _backgroundDoneKey = null;
+        }
+
+        UpdateGlow();
+        return true;
     }
 
     /// <summary>
@@ -3747,7 +4000,28 @@ public sealed partial class MainWindow : Window
     /// <summary>While the right-click menu is open (blocks starting to type).</summary>
     private bool _menuOpen;
 
-    private void ShowContextMenu()
+    /// <summary>The bar's menu from the keyboard (issue #5). The box's own copy/paste menu would follow on the same key — it is
+    /// taken off until the key has been handled (a context request in the empty box came with the box's menu, PC 12-02).</summary>
+    private void OpenMenuFromKeyboard()
+    {
+        Entry.ContextFlyout = null;
+        try
+        {
+            ShowContextMenu(fromKeyboard: true);
+        }
+        finally
+        {
+            _ui.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (_typing)
+                {
+                    Entry.ContextFlyout = _entryMenu;
+                }
+            });
+        }
+    }
+
+    private void ShowContextMenu(bool fromKeyboard = false)
     {
         var live = _activities.Read(DateTimeOffset.UtcNow)
             .Where(a => a.SourcePath is { } path && File.Exists(path))
@@ -3778,7 +4052,9 @@ public sealed partial class MainWindow : Window
             items.Add((MenuUpdate, $"{_text.UpdateMenu} ({u.Version.ToString(3)})"));   // a newer release is out (10-01)
         }
 
+        items.Add((MenuRecent, _text.RecentNotices));   // issue #5
         items.Add((MenuNotifications, _text.AllNotifications));
+        items.Add((MenuSettings, _text.Settings));   // the arrow menu's gear may be hidden (issue #3), so settings are here too
         items.Add((MenuQuit, _text.Quit));
 
         // A window attached to the taskbar can't become the foreground window, so the menu couldn't receive clicks (measured on PC 09-29) →
@@ -3795,7 +4071,10 @@ public sealed partial class MainWindow : Window
         int chosen;
         try
         {
-            chosen = ContextMenu.Show(_taskbar.OuterWindow, items);
+            (int, int)? at = fromKeyboard && NativeMethods.GetWindowRect(_taskbar.OuterWindow, out var pill)
+                ? ((pill.Left + pill.Right) / 2, pill.Top)
+                : null;
+            chosen = ContextMenu.Show(_taskbar.OuterWindow, items, at);
         }
         finally
         {
@@ -3824,6 +4103,21 @@ public sealed partial class MainWindow : Window
         if (chosen == MenuQuit)
         {
             RequestExit(ExitCodes.UserQuit);
+        }
+        else if (chosen == MenuSettings)
+        {
+            ShowSettings();
+        }
+        else if (chosen == MenuRecent)
+        {
+            if (fromKeyboard)
+            {
+                EndTyping();   // the list takes the focus: typing would end anyway, and the pill goes back into the taskbar first
+            }
+
+            // After the menu the pill goes back into the taskbar and the focus settles a beat later — opened at once, the list
+            // was activated and then lost the focus straight away, so it closed before it was seen (PC 12-02).
+            _ui.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ShowRecent(hover: false));
         }
         else if (chosen == MenuNotifications)
         {
@@ -3934,6 +4228,7 @@ public sealed partial class MainWindow : Window
         _terminalInput.Dispose();
         CloseResults();
         _flyout?.Close();
+        _recentFlyout?.Close();
         _settingsWindow?.Close();
 
         _islandTimer?.Stop();

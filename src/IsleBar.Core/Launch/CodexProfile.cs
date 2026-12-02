@@ -1,4 +1,5 @@
 using IsleBar.Core.Configuration;
+using Models_ = IsleBar.Core.Models;
 
 namespace IsleBar.Core.Launch;
 
@@ -14,8 +15,8 @@ namespace IsleBar.Core.Launch;
 /// ① The question goes <b>last</b> (Claude puts it first — because of value-taking options). Codex takes
 ///    the form <c>codex "question"</c>, so by convention it goes last.
 /// ② Resume is a <b>subcommand</b>, so it must come right after the executable.
-/// ③ <b>Effort and remote control (rc) have no equivalent.</b> Effort is baked into the model name
-///    itself (sol/terra/luna/astra), and Codex has no remote-control feature.</para>
+/// ③ <b>Remote control (rc) has no equivalent.</b> Effort is a config override, <c>-c model_reasoning_effort=…</c>, with the
+///    levels each model lists in <c>codex debug models</c> (low…max, ultra — checked on PC 12-02; it was taken for having none).</para>
 /// </summary>
 public sealed class CodexProfile : IAgentProfile
 {
@@ -48,6 +49,10 @@ public sealed class CodexProfile : IAgentProfile
     /// </summary>
     public const string FullAutoFlag = "--approve-for-me";
 
+    /// <summary>Effort, as a one-run config override (accepted by <c>codex</c> and <c>codex resume</c> alike).</summary>
+    public const string ConfigFlag = "-c";
+    public const string EffortKey = "model_reasoning_effort";
+
     #endregion
 
     /// <summary>
@@ -69,13 +74,22 @@ public sealed class CodexProfile : IAgentProfile
 
     public IReadOnlyList<string> DefaultModels => Models;
 
-    /// <summary>There is no doc to fetch the model list from — a fixed list is used and edited in settings.</summary>
+    /// <summary>There is no doc to fetch the model list from — Codex itself is asked instead (<see cref="ModelListArgs"/>).</summary>
     public bool SupportsModelAutoUpdate => false;
 
-    /// <summary>Effort and remote control have no equivalent.</summary>
+    /// <summary>
+    /// <c>codex debug models</c> prints Codex's own model catalog (JSON, codex-cli 0.165.0 on PC 12-02) — the list above was
+    /// already missing gpt-6.1-terra, gpt-6.1-sol and gpt-6-sol by then. The list above stays as the fallback.
+    /// </summary>
+    public IReadOnlyList<string>? ModelListArgs { get; } = ["debug", "models"];
+
+    public IReadOnlyList<string> ParseModels(string output) => Models_.ModelCatalog.ParseCodex(output);
+
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> ParseEfforts(string output) => Models_.ModelCatalog.ParseCodexEfforts(output);
+
+    /// <summary>Remote control has no equivalent.</summary>
     public bool Supports(string option) => option switch
     {
-        LaunchOptionDefs.Effort => false,
         LaunchOptionDefs.Rc => false,
         _ => LaunchOptionDefs.All.Contains(option),
     };
@@ -87,6 +101,10 @@ public sealed class CodexProfile : IAgentProfile
     };
 
     public IReadOnlyList<string> BuildArgs(string executablePath, string? question, LaunchOptions options)
+        => BuildArgs(executablePath, question, options, Models_.ModelCatalog.NoEfforts);
+
+    public IReadOnlyList<string> BuildArgs(string executablePath, string? question, LaunchOptions options,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> efforts)
     {
         ArgumentException.ThrowIfNullOrEmpty(executablePath);
         ArgumentNullException.ThrowIfNull(options);
@@ -121,7 +139,12 @@ public sealed class CodexProfile : IAgentProfile
             args.Add(options.Model);
         }
 
-        // ④ effort/remote control: Supports is false — ignored even if values are set
+        // ④ effort: a level the model has (remote control: Supports is false — ignored even if set)
+        if (Models_.ModelCatalog.EffortToSend(efforts, options.Model, options.Effort) is { } effort)
+        {
+            args.Add(ConfigFlag);
+            args.Add($"{EffortKey}={effort}");
+        }
 
         // ⑤ question goes last — except for "resume" (the session picker): there the first word after it is the session id, so
         // the question was taken for one and never asked (codex resume [SESSION_ID] [PROMPT] — review 10-03). The picker opens alone.

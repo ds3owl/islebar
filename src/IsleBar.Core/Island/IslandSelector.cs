@@ -19,12 +19,20 @@ public sealed record IslandSnapshot(ActivityState? Primary, int ExtraCount)
 
 /// <summary>
 /// Picks one when several things happen at once.
-/// Priority follows the value order of <see cref="ActivityKind"/>; ties go to <b>the most recently changed</b>.
+/// Priority follows the value order of <see cref="ActivityKind"/> (a finished timer sits just below music); ties go to <b>the most recently changed</b>.
 /// (decision 09-29: instead of opening several windows, show the single most urgent one + a small dot at the end.)
 /// </summary>
 public static class IslandSelector
 {
     public static IslandSnapshot Select(IReadOnlyList<ActivityState> activities)
+        => Select(activities, DateTimeOffset.UtcNow);
+
+    /// <summary>
+    /// As <see cref="Select(IReadOnlyList{ActivityState})"/>, with a finished plain timer ranked just below music (issue #6): a timer
+    /// that may now wait until you click must not take the song off the pill — the song stays and the green border says the timer
+    /// ended. It still comes before a finished agent task and "working".
+    /// </summary>
+    public static IslandSnapshot Select(IReadOnlyList<ActivityState> activities, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(activities);
         if (activities.Count == 0)
@@ -33,25 +41,20 @@ public static class IslandSelector
         }
 
         var best = activities[0];
+        var bestRank = Rank(best, now);
         for (var i = 1; i < activities.Count; i++)
         {
-            if (IsMoreUrgent(activities[i], best))
+            var rank = Rank(activities[i], now);
+            if (rank < bestRank || (rank == bestRank && activities[i].UpdatedAt > best.UpdatedAt))   // smaller = more urgent; a tie goes to the most recent
             {
-                best = activities[i];
+                (best, bestRank) = (activities[i], rank);
             }
         }
 
         return new IslandSnapshot(best, activities.Count - 1);
     }
 
-    private static bool IsMoreUrgent(ActivityState candidate, ActivityState current)
-    {
-        var byKind = candidate.Kind.CompareTo(current.Kind);
-        if (byKind != 0)
-        {
-            return byKind < 0;                                  // smaller value = more urgent
-        }
-
-        return candidate.UpdatedAt > current.UpdatedAt;          // on a tie, the most recent
-    }
+    /// <summary>Urgency (smaller = more urgent): the <see cref="ActivityKind"/> value ×2, a finished plain timer between music and agent done.</summary>
+    private static int Rank(ActivityState state, DateTimeOffset now)
+        => TimerParser.IsFinishedPlain(state, now) ? ((int)ActivityKind.Music * 2) + 1 : (int)state.Kind * 2;
 }

@@ -50,7 +50,11 @@ internal static class ContextMenu
     private const uint TPM_RIGHTBUTTON = 0x0002;
 
     /// <summary>Items: (id, text). Null text means a separator.</summary>
-    public static int Show(IntPtr owner, IReadOnlyList<(int Id, string? Text)> items)
+    public static int Show(IntPtr owner, IReadOnlyList<(int Id, string? Text)> items) => Show(owner, items, null);
+
+    /// <summary>As above; opened from the keyboard it stands on <paramref name="at"/> (screen pixels, its bottom edge) instead
+    /// of at the mouse, which may be anywhere (issue #5).</summary>
+    public static int Show(IntPtr owner, IReadOnlyList<(int Id, string? Text)> items, (int X, int Y)? at)
     {
         FollowSystemTheme(owner);
         var menu = CreatePopupMenu();
@@ -69,6 +73,11 @@ internal static class ContextMenu
             }
 
             GetCursorPos(out var point);
+            if (at is { } spot)
+            {
+                point.X = spot.X;
+                point.Y = spot.Y;
+            }
             // For clicking outside the menu to close it, the owner window must be in front (a known rule from the Win32 docs)
             SetForegroundWindow(owner);
             return TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_BOTTOMALIGN | TPM_RIGHTBUTTON, point.X, point.Y, owner, IntPtr.Zero);

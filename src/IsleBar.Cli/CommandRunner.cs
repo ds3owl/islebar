@@ -43,7 +43,7 @@ public static class CommandRunner
                 "args" => ShowArgs(args[1..], output, error),
                 "aliases" => Aliases(args[1..], output, error),
                 "commands" => Commands(args[1..], output, error),
-                "hook" => Hook(args[1..], input ?? Utf8StandardInput()),
+                "hook" => Hook(args[1..], input ?? Utf8StandardInput(), output),
                 "statusline" => StatusLine(args[1..], input ?? Utf8StandardInput(), output),
                 _ => Unknown(args[0], error),
             };
@@ -91,9 +91,10 @@ public static class CommandRunner
         }
 
         var agent = opts.Value("agent");
-        if (agent is not null && !AgentKind.IsKnown(agent))
+        // a known agent, or the name of another one (an agent added in settings pushing its own notices — user 12-02)
+        if (agent is not null && (agent.Trim().Length == 0 || agent.Length > 24 || agent.Any(char.IsControl)))
         {
-            throw new ArgError($"--agent must be one of {string.Join(" · ", AgentKind.All)} (got: {agent}).");
+            throw new ArgError($"--agent must be one of {string.Join(" · ", AgentKind.All)} or a short name (got: {agent}).");
         }
 
         var state = new ActivityState
@@ -193,17 +194,23 @@ public static class CommandRunner
     /// Agent notification → island. Claude Code hooks pass JSON on stdin; Codex <c>notify</c> passes JSON as the last argument.
     /// <b>Never blocks the agent</b>: whatever goes wrong, it exits quietly with 0 (no output either — Claude reads hook output).
     /// </summary>
-    private static int Hook(string[] args, TextReader input)
+    private static int Hook(string[] args, TextReader input, TextWriter output)
     {
+        string? json = null;
+        var agent = AgentKind.Claude;
         try
         {
             var opts = ArgMap.Parse(args);
-            var agent = opts.Value("agent") ?? AgentKind.Claude;
+            agent = opts.Value("agent") ?? AgentKind.Claude;
             // Codex: the legacy notify passes its JSON as the last argument; lifecycle hooks pass it on stdin like Claude's
-            var action = agent == AgentKind.Codex
-                ? (opts.Rest.Count > 0 ? AgentHook.FromCodex(opts.Rest[^1]) : AgentHook.FromCodexHook(input.ReadToEnd()))
-                : AgentHook.FromClaude(input.ReadToEnd(), Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR"), SessionTitle.FromTranscript,
-                    BarLanguage);
+            json = agent == AgentKind.Codex && opts.Rest.Count > 0 ? null : input.ReadToEnd();
+            var action = agent switch
+            {
+                AgentKind.Codex => opts.Rest.Count > 0 ? AgentHook.FromCodex(opts.Rest[^1]) : AgentHook.FromCodexHook(json),
+                AgentKind.Antigravity => AgentHook.FromAntigravityHook(json, BarLanguage),
+                _ => AgentHook.FromClaude(json, Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR"), SessionTitle.FromTranscript,
+                    BarLanguage),
+            };
             if (action is null)
             {
                 return ExitOk;
@@ -236,9 +243,12 @@ public static class CommandRunner
                 }
                 // Claude Code installed with npm runs as node.exe (the native installer's is claude.exe); without its pid a closed
                 // terminal never cleared the pill (review 10-03). The first such ancestor is the agent: hooks run in a shell under it.
-                state.Pid = agent == AgentKind.Codex
-                    ? AgentProcess.FindAncestor("codex.exe")
-                    : AgentProcess.FindAncestor("claude.exe", "node.exe", "bun.exe");
+                state.Pid = agent switch
+                {
+                    AgentKind.Codex => AgentProcess.FindAncestor("codex.exe"),
+                    AgentKind.Antigravity => AgentProcess.FindAncestor("agy.exe"),   // its hooks run under cmd.exe under agy.exe (PC 12-02)
+                    _ => AgentProcess.FindAncestor("claude.exe", "node.exe", "bun.exe"),
+                };
                 store.Write(action.Id, state);
             }
             else
@@ -249,6 +259,13 @@ public static class CommandRunner
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // pass silently — whatever it is, a crash here would show the user a hook error on every turn (review 10-03)
+        }
+        finally
+        {
+            if (AgentHook.Reply(agent, json) is { } reply)
+            {
+                output.WriteLine(reply);   // Antigravity waits for a decision from its Stop hook — given even after a failure
+            }
         }
 
         return ExitOk;

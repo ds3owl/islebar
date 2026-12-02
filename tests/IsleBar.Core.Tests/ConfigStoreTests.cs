@@ -118,6 +118,22 @@ public sealed class ConfigStoreTests
     }
 
     [Fact]
+    public void Effort_levels_an_agent_listed_are_kept()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        File.WriteAllText(path, """
+        { "values": { "effort": "xhigh" }, "codex_values": { "effort": "hyper" },
+          "agent_efforts": { "codex": { "gpt-9": ["low", "hyper"] } } }
+        """);
+
+        var settings = new ConfigStore(path).Load();
+
+        Assert.Equal("xhigh", settings.Values.Effort);        // Claude's new level (claude --help, 12-02)
+        Assert.Equal("hyper", settings.CodexValues.Effort);   // a level Codex itself listed
+    }
+
+    [Fact]
     public void Known_language_code_is_kept()
     {
         using var dir = new TempDir();

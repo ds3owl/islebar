@@ -1,11 +1,11 @@
 {
-  "title": "IsleBar – Dynamic Island風 Windows 11 タスクバー",
-  "description": "Windows 11のタスクバー検索をライブバーに（ダイナミックアイランド風）。Claude Code・Codexの完了通知、再生中の曲、タイマー、ファイル検索。無料・オープンソース。",
+  "title": "IsleBar – Windows 11 のダイナミックアイランド",
+  "description": "Windows 11 タスクバーのダイナミックアイランド：音楽・タイマー・通知・検索、そして AI の状態。 無料・オープンソース。",
   "keywords": "Windows ダイナミックアイランド, Dynamic Island Windows, Claude Code 通知, Claude Code 完了 通知 Windows, Codex 通知, タスクバー カスタマイズ, Windows 11 タスクバー, タスクバー 再生中 曲, ポモドーロ タスクバー, 無料 フリーソフト",
-  "og_title": "IsleBar — Windows 11 タスクバーのライブバー",
-  "og_description": "Claude Code や Codex が作業中か、応答待ちか、完了したかをタスクバーでそのまま確認。音楽、タイマー、ファイル、ダウンロードも。無料。",
-  "ld_description": "Windows 11 のタスクバー検索ボックスに住む、生きたアイランド：Claude Code・Codex の状態（作業中、応答待ち、完了）、音楽、タイマー、ファイル検索、ダウンロード。",
-  "lede": "生きている Windows&nbsp;11 タスクバー。検索ボックスから Claude Code や Codex に頼んで — 作業中か、応答待ちか、完了したかがすぐにわかります。",
+  "og_title": "IsleBar — Windows 11 のダイナミックアイランド",
+  "og_description": "Windows 11 タスクバーのダイナミックアイランド：音楽・タイマー・通知・検索、そして AI の状態。 無料・オープンソース。",
+  "ld_description": "Windows 11 タスクバーのダイナミックアイランド：音楽・タイマー・通知・検索、そして AI の状態。",
+  "lede": "Windows&nbsp;11 タスクバーのダイナミックアイランド：音楽・タイマー・通知・検索、そして AI の状態。",
   "cta_download": "Windows 11 版をダウンロード",
   "cta_github": "GitHub で見る",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "IsleBar 紹介動画：スクリーンショットをバーにドロップ、長い質問、ターミナルで作業する Claude、応答待ち、完了、Codex、タイマー、ファイル、ダウンロード、通知、音楽、ライト・ダークモード",
   "works_title": "一緒に使うと便利なもの",
   "or": "または",
-  "works_agents": "バーから頼んで、作業中 · 応答待ち · 完了 を確認。",
+  "works_agents": "バーから頼んで、作業中 · 応答待ち · 完了 を確認。ほかの AI CLI は設定 › AI で追加できます。",
   "everything_note": "voidtools、無料",
   "works_everything": "Tab で PC 内のすべてのファイルを瞬時に検索。",
   "works_browser_name": "お好きなウェブブラウザ",
   "works_browser": "ウェブ検索の結果はそこで開きます。",
   "works_os": "IsleBar は Windows 11（x64）で、タスクバーの検索がボックスまたはアイコンとして表示されている状態で動作します。",
   "agent_title": "AI がいま何をしているか、ひと目で。",
-  "agent_sub": "作業中。応答待ち。完了。検索ボックスが教えてくれるから、Claude Code や Codex が作業している間は目を離していられます。オレンジの縁は返事を待っているしるし、緑は完了のしるしです。",
+  "agent_sub": "作業中。応答待ち。完了。検索ボックスが教えてくれるから、Claude Code・Codex・Antigravity が作業している間は目を離していられます。オレンジの縁は返事を待っているしるし、緑は完了のしるしです。",
   "hero_alt": "Claude が作業中 → 応答待ち（オレンジ） → 完了（緑）",
   "box_title": "ボックスはひとつ。ほかのことも、全部。",
   "box_sub": "バーはいつもの検索ボックスの場所にそのまま。変わるのは中身だけです。",
@@ -29,7 +29,7 @@
       "media": "ask",
       "alt": "タスクバーに質問を入力しているところ",
       "title": "タスクバーから、すぐ頼む。",
-      "body": "<p>バーをクリックするか <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> を押し、やりたいことを入力して <kbd>Enter</kbd>。ターミナルが開き、Claude Code や Codex がその内容で動き出します。</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> で直近 50 件の質問を呼び出せます。</li><li>長い質問はバーの上にプレビュー表示。<kbd>Shift</kbd>+<kbd>Enter</kbd> で複数行の入力欄が開きます。</li><li>⌄ ボタンにはセッション、モデル、思考の強さ、権限、リモートコントロールの設定をまとめておけます。</li></ul>"
+      "body": "<p>バーをクリックするか <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> を押し、やりたいことを入力して <kbd>Enter</kbd>。ターミナルが開き、Claude Code・Codex・Antigravity がその内容で動き出します。</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> で直近 50 件の質問を呼び出せます。</li><li>長い質問はバーの上にプレビュー表示。<kbd>Shift</kbd>+<kbd>Enter</kbd> で複数行の入力欄が開きます。</li><li>⌄ ボタンにはセッション、モデル、思考の強さ、権限、リモートコントロールの設定をまとめておけます。</li><li>モデルと思考の強さの一覧はエージェント自身から読み込むので、新しいモデルも IsleBar の更新なしで表示されます。</li><li>ほかの AI CLI も使えます。設定 › AI › <i>自分で追加…</i> でコマンドを入れ、<code>islebar push</code> の行をそのツールのフックにコピーすれば<i>完了</i>が表示されます。</li></ul>"
     },
     {
       "media": "drop",
@@ -40,14 +40,14 @@
     {
       "media": "codex",
       "alt": "Codex が作業中 → 完了",
-      "title": "Codex にも。",
-      "body": "<p>Codex CLI にもまったく同じ <i>作業中 · 応答待ち · 完了</i> が表示されます。マークは PC にすでに入っている Codex 拡張機能から読み込むので、IsleBar 自体は OpenAI のロゴを同梱していません。</p><ul><li><b style=\"color:var(--warn)\">オレンジ</b> — エージェントが何か質問しています。ターミナルで答えれば作業中に戻ります。</li><li><b style=\"color:var(--ok)\">緑</b> — 完了。やさしいチャイムでお知らせ。見るか、クリックするか、セッションを閉じるまで残ります。</li><li>セッションが複数あるときは、いちばん急ぎのものを表示。小さな点はほかにもあるという合図です。</li><li><b style=\"color:var(--bad)\">赤</b> — プランの利用上限に達したとき（リセット時刻つき）や、エラーで止まったとき（理由つき）。使用量が 90% を超えると先にお知らせします。</li></ul>"
+      "title": "Codex と Antigravity にも。",
+      "body": "<p>Codex CLI にもまったく同じ <i>作業中 · 応答待ち · 完了</i> が表示されます。マークは PC にすでに入っている Codex 拡張機能から読み込むので、IsleBar 自体は OpenAI のロゴを同梱していません。</p><p>Antigravity（Gemini）は<i>作業中</i>と<i>完了</i>を表示します。許可を求める瞬間を知らせるフックがないため、その間は<i>作業中</i>のままです。</p><ul><li><b style=\"color:var(--warn)\">オレンジ</b> — エージェントが何か質問しています。ターミナルで答えれば作業中に戻ります。</li><li><b style=\"color:var(--ok)\">緑</b> — 完了。やさしいチャイムでお知らせ。見るか、クリックするか、セッションを閉じるまで残ります。</li><li>セッションが複数あるときは、いちばん急ぎのものを表示。小さな点はほかにもあるという合図です。</li><li><b style=\"color:var(--bad)\">赤</b> — プランの利用上限に達したとき（リセット時刻つき）や、エラーで止まったとき（理由つき）。使用量が 90% を超えると先にお知らせします。</li></ul>"
     },
     {
       "media": "timer",
       "alt": "25m と入力してタイマーを開始",
       "title": "タイマーは、ほんの数打で。",
-      "body": "<p><code>25m</code>、<code>90s</code>、<code>1h 30m</code> と入力して <kbd>Enter</kbd>。変わる数字だけがくるりと回ります。</p><ul><li>マウスを乗せると一時停止と停止。終わると音が鳴り、バーが緑になります。</li><li>右クリックでクイックタイマー、<b>ポモドーロ</b>（25 / 5 / 15 分、変更可）、<b>ストップウォッチ</b>。</li></ul>"
+      "body": "<p><code>25m</code>、<code>90s</code>、<code>1h 30m</code> と入力して <kbd>Enter</kbd>。変わる数字だけがくるりと回ります。</p><ul><li>マウスを乗せると一時停止と停止。終わると音が鳴り、バーに<i>⏱ 完了</i>と緑の枠が表示されます — 10 秒、1 分、またはクリックするまで（設定 › タイマー）。</li><li>右クリックでクイックタイマー、<b>ポモドーロ</b>（25 / 5 / 15 分、変更可）、<b>ストップウォッチ</b>。</li></ul>"
     },
     {
       "media": "files",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "ヘッドホン接続の通知",
       "title": "静かな通知。",
-      "body": "<p>ヘッドホン、充電、インターネット、コピーしたテキスト、CPU やメモリの高負荷、集中セッション、カレンダーの予定、マイクやカメラの使用中 — どれも一瞬表示して、すっと引っ込みます。ポップアップはありません。</p><p>色の意味はひとつずつ：<b style=\"color:var(--warn)\">オレンジ</b>は AI が返答を待っているとき、<b style=\"color:var(--bad)\">赤</b>は対処が必要なとき（バッテリー残量の低下、または利用上限やエラーで AI が止まったとき）、<b style=\"color:var(--ok)\">緑</b>は何かが終わったとき。応答不可（おやすみモード）中は通知音を鳴らさず、全画面のゲームや動画でも消音にできます。</p>"
+      "body": "<p>ヘッドホン、充電、インターネット、コピーしたテキスト、CPU やメモリの高負荷、集中セッション、カレンダーの予定、マイクやカメラの使用中 — どれも一瞬表示して、すっと引っ込みます。ポップアップはありません。</p><p>色の意味はひとつずつ：<b style=\"color:var(--warn)\">オレンジ</b>は AI が返答を待っているとき、<b style=\"color:var(--bad)\">赤</b>は対処が必要なとき（バッテリー残量の低下、または利用上限やエラーで AI が止まったとき）、<b style=\"color:var(--ok)\">緑</b>は何かが終わったとき。応答不可（おやすみモード）中は通知音を鳴らさず、全画面のゲームや動画でも消音にできます。</p><p>見逃したら、バーを右クリック › <i>最近の通知</i>で直近 5 件をもう一度見られます。マウスを乗せたときに開くようにもできます（設定 › 通知）。</p>"
     },
     {
       "media": "theme",
@@ -87,12 +87,12 @@
       "はい — MIT ライセンスの無料オープンソースです。修正、アイデア、フィードバックは GitHub でいつでも歓迎します。"
     ],
     [
-      "Windows で Claude Code や Codex の完了通知を受け取れますか？",
-      "はい。IsleBar をインストールして Claude Code / Codex の連携（セットアップのチェック1つ）をオンにすると、返答が必要なときはオレンジの枠、完了すると緑の枠と通知音でお知らせします。"
+      "Windows で Claude Code・Codex・Antigravity の完了通知を受け取れますか？",
+      "はい。IsleBar をインストールして Claude Code / Codex / Antigravity の連携（セットアップのチェック1つ）をオンにすると、返答が必要なときはオレンジの枠、完了すると緑の枠と通知音でお知らせします。"
     ],
     [
-      "Claude Code や Codex は必須ですか？",
-      "AI 機能（バーから頼む、作業中 · 応答待ち · 完了 を見る）にだけ必要です。音楽、タイマー、ダウンロード、通知はなくても使えます。ファイル検索には Everything が必要です。"
+      "Claude Code・Codex・Antigravity は必須ですか？",
+      "AI 機能（バーから頼む、作業中 · 応答待ち · 完了 を見る）にだけ必要です。音楽、タイマー、ダウンロード、通知はなくても使えます。ファイル検索には Everything が必要です。 どれも使わないなら、設定 › AI で<i>なし</i>を選ぶと AI の項目が消えます。"
     ],
     [
       "データをどこかに送りますか？",
@@ -120,5 +120,5 @@
   "help_sponsor": "支援する",
   "privacy": "プライバシー",
   "footer_unofficial": "IsleBar は非公式の個人プロジェクトであり、Microsoft、Anthropic、OpenAI とは提携しておらず、承認も受けていません。",
-  "footer_trademarks": "Windows は Microsoft の商標です。「Claude」および「Claude Code」は Anthropic PBC の、「OpenAI」および「Codex」は OpenAI の商標です。バーに表示されるロゴは、ユーザーの PC にすでにインストールされているソフトウェアから読み込んでいます。"
+  "footer_trademarks": "Windows は Microsoft の商標です。「Claude」および「Claude Code」は Anthropic PBC の、「OpenAI」および「Codex」は OpenAI の商標です。「Antigravity」および「Gemini」は Google LLC の商標です。バーに表示されるロゴは、ユーザーの PC にすでにインストールされているソフトウェアから読み込んでいます。"
 }

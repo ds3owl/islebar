@@ -15,7 +15,7 @@ internal static class OptionControls
 {
     /// <summary>Whether the current agent uses this option (if not, it's removed from the screen).</summary>
     public static bool IsShown(IsleBarSettings settings, string key)
-        => AgentProfiles.Get(settings.Agent).Supports(key);
+        => AgentProfiles.Get(settings.Agent, settings).Supports(key);
 
     /// <summary>Builds one option row. Calls <paramref name="changed"/> when the value changes.</summary>
     public static FrameworkElement Row(IsleBarSettings settings, LanguageStrings text, string key, bool compact, Action changed)
@@ -62,30 +62,18 @@ internal static class OptionControls
         return toggle;
     }
 
-    /// <summary>Windows 11-style segmented buttons. Only the selected one is pressed in the accent color.</summary>
+    /// <summary>
+    /// Model and effort: a dropdown for every agent (user 12-02: one way for all — the lists come from the agents and grow, and a
+    /// row of buttons for some agents and a list for others didn't fit together). Conversation and permissions: Windows 11-style
+    /// segmented buttons, only the selected one pressed in the accent color.
+    /// </summary>
     private static FrameworkElement Segments(IsleBarSettings settings, LanguageStrings text, string key, bool compact, Action changed)
     {
         var values = settings.ValuesFor(settings.Agent);
         var (choices, labels) = ChoicesFor(settings, text, key);
-        if (choices.Count > 5)
+        if (key is LaunchOptionDefs.Model or LaunchOptionDefs.Effort)
         {
-            // With many choices (Codex model IDs, etc.) the button row overflows the window → use a dropdown
-            var combo = new ComboBox { MinWidth = 150 };
-            foreach (var label in labels)
-            {
-                combo.Items.Add(label);
-            }
-
-            combo.SelectedIndex = Math.Max(0, choices.ToList().IndexOf(Get(values, key)));
-            combo.SelectionChanged += (_, _) =>
-            {
-                if (combo.SelectedIndex >= 0)
-                {
-                    Set(values, key, choices[combo.SelectedIndex]);
-                    changed();
-                }
-            };
-            return combo;
+            return Dropdown(values, text, key, choices, labels, compact, changed);
         }
 
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
@@ -94,6 +82,11 @@ internal static class OptionControls
         void Paint()
         {
             var current = Get(values, key);
+            if (!choices.Contains(current))
+            {
+                current = choices[0];   // a choice this agent doesn't offer ("pick" for agy) runs as the first — shown so
+            }
+
             for (var i = 0; i < buttons.Count; i++)
             {
                 buttons[i].IsChecked = choices[i] == current;
@@ -125,6 +118,72 @@ internal static class OptionControls
         return panel;
     }
 
+    /// <summary>
+    /// The model or effort list. A model the list doesn't have can be typed into it (models come out almost daily); a value
+    /// chosen earlier that the list no longer has stays shown as an item of its own.
+    /// </summary>
+    private static ComboBox Dropdown(LaunchOptions values, LanguageStrings text, string key, IReadOnlyList<string> choices,
+        IReadOnlyList<string> labels, bool compact, Action changed)
+    {
+        var typed = key == LaunchOptionDefs.Model;
+        var combo = new ComboBox
+        {
+            MinWidth = compact ? 150 : 180,
+            IsEditable = typed,
+            PlaceholderText = typed ? text.ModelTyped : string.Empty,
+            FontSize = compact ? 12 : 14,
+        };
+        var shown = choices.ToList();   // what each item stands for
+        foreach (var label in labels)
+        {
+            combo.Items.Add(label);
+        }
+
+        if (Get(values, key) is { Length: > 0 } own && !shown.Contains(own))
+        {
+            // typed earlier, or a level this list no longer has: an item of its own (Text set before the list is on screen was
+            // wiped — PC 12-02)
+            shown.Add(own);
+            combo.Items.Add(typed ? own : text.EffortLabel(own));
+        }
+
+        combo.SelectedIndex = Math.Max(0, shown.IndexOf(Get(values, key)));
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (combo.SelectedIndex >= 0)
+            {
+                Set(values, key, shown[combo.SelectedIndex]);
+                changed();
+            }
+        };
+        if (typed)
+        {
+            combo.TextSubmitted += (_, e) =>
+            {
+                var name = e.Text.Trim();
+                if (combo.Items.Cast<object>().Any(i => string.Equals(i as string, name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return;   // a listed one: the combo selects it (SelectionChanged)
+                }
+
+                if (Core.Models.ModelCatalog.IsUsableName(name))
+                {
+                    // not handled: the combo keeps the typed text as its value (handled, it went back to the old choice — PC 12-02)
+                    Set(values, key, name);
+                    changed();
+                }
+                else
+                {
+                    e.Handled = true;
+                    combo.Text = string.Empty;
+                    combo.SelectedIndex = Math.Max(0, shown.IndexOf(Get(values, key)));
+                }
+            };
+        }
+
+        return combo;
+    }
+
     private static (IReadOnlyList<string> Choices, IReadOnlyList<string> Labels) ChoicesFor(
         IsleBarSettings settings, LanguageStrings text, string key)
     {
@@ -134,17 +193,25 @@ internal static class OptionControls
             {
                 var models = settings.ModelsFor(settings.Agent);
                 var choices = LaunchOptionDefs.ModelChoices(models);
-                // Codex model IDs (gpt-5.6-sol etc.) look odd with just the first letter capitalized, so use them as-is
-                IReadOnlyList<string> labels = settings.Agent == AgentKind.Codex
+                // Claude's aliases read as names (Opus, Fable); the others' ids (gpt-6.1-sol, gemini-4-hydrogen) look odd with just the
+                // first letter capitalized, so use them as-is
+                IReadOnlyList<string> labels = settings.Agent != AgentKind.Claude
                     ? [text.Model.Choices[0], .. models]
                     : text.ModelFor(models).Choices;
                 return (choices, labels);
             }
 
             case LaunchOptionDefs.Session:
-                return (LaunchOptionDefs.SessionChoices, text.Session.Choices);
+            {
+                var choices = LaunchOptionDefs.SessionChoicesFor(settings.Agent);   // agy: no "pick"
+                return (choices, [.. text.Session.Choices.Take(choices.Count)]);
+            }
             case LaunchOptionDefs.Effort:
-                return (LaunchOptionDefs.EffortChoices, text.Effort.Choices);
+            {
+                // the levels the agent's models have (Codex: up to "ultra"; Claude: low…max with xhigh — claude --help, 12-02)
+                IReadOnlyList<string> choices = ["default", .. settings.EffortChoicesFor(settings.Agent)];
+                return (choices, [.. choices.Select(text.EffortLabel)]);
+            }
             default:
                 return (LaunchOptionDefs.PermChoices, text.Perm.Choices);
         }

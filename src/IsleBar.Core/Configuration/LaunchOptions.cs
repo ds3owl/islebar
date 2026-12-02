@@ -29,6 +29,14 @@ public static class LaunchOptionDefs
     public const string Rc = "rc";
 
     public static readonly IReadOnlyList<string> SessionChoices = ["new", "continue", "resume"];
+
+    /// <summary>
+    /// The conversation choices an agent offers. Antigravity has no "pick": agy takes <c>-i /resume</c> as a question, not its
+    /// command (the model then went looking on its own), and <c>-r</c> needs an id (agy 1.5.22, PC 12-02) — its own
+    /// <c>/resume</c> typed in the session picks one.
+    /// </summary>
+    public static IReadOnlyList<string> SessionChoicesFor(string? agent)
+        => agent == Launch.AgentKind.Antigravity ? [.. SessionChoices.Take(2)] : SessionChoices;
     public static readonly IReadOnlyList<string> EffortChoices = ["default", "low", "medium", "high", "max"];
     public static readonly IReadOnlyList<string> PermChoices = ["bypass", "auto", "plan", "ask"];
 

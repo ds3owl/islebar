@@ -3,7 +3,7 @@
 ; Settings, logs and state in %LOCALAPPDATA%\IsleBar are kept on uninstall (reinstalling picks them up again).
 
 #ifndef AppVersion
-  #define AppVersion "0.1.10"
+  #define AppVersion "0.2.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\build\app"
@@ -47,14 +47,14 @@ Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
-en.TaskHooks=Connect Claude Code / Codex notifications (working · done · needs an answer)
-ko.TaskHooks=Claude Code / Codex 알림 연결 (작업 중 · 완료 · 확인 필요)
-ja.TaskHooks=Claude Code / Codex の通知を接続（作業中・完了・確認が必要）
-fr.TaskHooks=Connecter les notifications Claude Code / Codex
-de.TaskHooks=Claude Code / Codex-Benachrichtigungen verbinden
-it.TaskHooks=Collega le notifiche di Claude Code / Codex
-pt.TaskHooks=Conectar notificações do Claude Code / Codex
-es.TaskHooks=Conectar notificaciones de Claude Code / Codex
+en.TaskHooks=Connect Claude Code / Codex / Antigravity notifications (working · done · needs an answer)
+ko.TaskHooks=Claude Code / Codex / Antigravity 알림 연결 (작업 중 · 완료 · 확인 필요)
+ja.TaskHooks=Claude Code / Codex / Antigravity の通知を接続（作業中・完了・確認が必要）
+fr.TaskHooks=Connecter les notifications Claude Code / Codex / Antigravity
+de.TaskHooks=Claude Code / Codex / Antigravity-Benachrichtigungen verbinden
+it.TaskHooks=Collega le notifiche di Claude Code / Codex / Antigravity
+pt.TaskHooks=Conectar notificações do Claude Code / Codex / Antigravity
+es.TaskHooks=Conectar notificaciones de Claude Code / Codex / Antigravity
 en.TaskStartup=Start IsleBar when I sign in
 ko.TaskStartup=로그인할 때 IsleBar 시작
 ja.TaskStartup=サインイン時に IsleBar を起動

@@ -1,4 +1,6 @@
-﻿namespace IsleBar.Core.Configuration;
+﻿using Models_ = IsleBar.Core.Models;
+
+namespace IsleBar.Core.Configuration;
 
 /// <summary>
 /// Just the keys we know from the settings file (islebar.json).
@@ -67,6 +69,15 @@ public sealed class IsleBarSettings
     /// <summary>Music bars follow the actual sound (speaker peak meter) instead of a canned loop. Off by default.</summary>
     public bool AudioBars { get; set; }
 
+    /// <summary>
+    /// How long a finished timer stays on the bar, in seconds (issue #6): 10 (the old behaviour, default), 60, a custom time, or
+    /// 0 = until you click. Plain timers only — a pomodoro moves to its next phase by itself.
+    /// </summary>
+    public int TimerDoneHold { get; set; } = 10;
+
+    /// <summary>Longest custom <see cref="TimerDoneHold"/>: 10 hours (600 min, the same cap as timer lengths in settings).</summary>
+    public const int MaxTimerDoneHold = 36000;
+
     /// <summary>Quick timers in the right-click menu (minutes).</summary>
     public List<int> QuickTimers { get; set; } = [5, 25];
 
@@ -83,6 +94,24 @@ public sealed class IsleBarSettings
 
     /// <summary>When the alias list was last checked (Unix seconds). 0 = never checked.</summary>
     public double ModelsChecked { get; set; }
+
+    /// <summary>
+    /// Model lists the agents gave about themselves (<c>agy models</c>, an added agent's list command), by agent — raw ids, effort
+    /// variants included (user 12-02). Codex's stays in <see cref="CodexModels"/>. Missing = not asked yet.
+    /// </summary>
+    public Dictionary<string, List<string>> AgentModels { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The effort levels of each model, by agent, when the agent says (Codex's <c>supported_reasoning_levels</c>, 12-02).
+    /// Antigravity's come from its ids; Claude's are <see cref="Models_.ModelCatalog.DefaultEfforts"/>.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, List<string>>> AgentEfforts { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Launch options of Antigravity and of the agents the person added, by agent. Claude and Codex keep their own.</summary>
+    public Dictionary<string, LaunchOptions> AgentValues { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>AI command lines the person added in settings (user 12-02).</summary>
+    public List<CustomAgent> CustomAgents { get; set; } = [];
 
     // ---- System notices (09-30). All on by default — turn off only the unneeded ones in settings. ----
 
@@ -140,13 +169,111 @@ public sealed class IsleBarSettings
     public bool StyleGlass { get; set; }
 
 
-    /// <summary>Launch options for the given agent.</summary>
-    public LaunchOptions ValuesFor(string? agent)
-        => agent == Launch.AgentKind.Codex ? CodexValues : Values;
+    /// <summary>The arrow (⌄) menu shows the AI launch options (issue #3). On by default; hidden anyway with the "None" agent.</summary>
+    public bool ArrowAi { get; set; } = true;
 
-    /// <summary>Model list for the given agent.</summary>
-    public List<string> ModelsFor(string? agent)
-        => agent == Launch.AgentKind.Codex ? CodexModels : Models;
+    /// <summary>The arrow (⌄) menu shows quick timers and Pomodoro (issue #3). On by default.</summary>
+    public bool ArrowTimers { get; set; } = true;
+
+    /// <summary>
+    /// The mouse wheel over the empty input box switches modes, in Tab order (issue #4). Off by default, so the mode never
+    /// changes by accident.
+    /// </summary>
+    public bool WheelModes { get; set; }
+
+    /// <summary>Resting the mouse on the pill for a second opens the recent notices (issue #5). Off by default: the mouse
+    /// crosses the taskbar often.</summary>
+    public bool RecentHover { get; set; }
+
+    /// <summary>The recent notices include copied items (masked as in the copy notice, issue #5). On by default.</summary>
+    public bool RecentClipboard { get; set; } = true;
+
+    /// <summary>Border colour of a finished task or timer: "#RRGGBB", or empty for the theme's green (the default).</summary>
+    public string BorderDone { get; set; } = "";
+
+    /// <summary>Border colour when an agent needs an answer: "#RRGGBB", or empty for the theme's orange.</summary>
+    public string BorderAsk { get; set; } = "";
+
+    /// <summary>Border colour of a warning you must act on (low battery): "#RRGGBB", or empty for the theme's red.</summary>
+    public string BorderAlarm { get; set; } = "";
+
+    /// <summary>Border colour while dragging files over the pill: "#RRGGBB", or empty for the Windows accent colour.</summary>
+    public string BorderDrop { get; set; } = "";
+
+    /// <summary>An agent is chosen (not "None", issue #2): the Claude mode and the AI settings exist.</summary>
+    public bool HasAgent => Agent != Launch.AgentKind.None;
+
+    /// <summary>Launch options for the given agent (created on first use for Antigravity and added agents).</summary>
+    public LaunchOptions ValuesFor(string? agent)
+    {
+        if (agent == Launch.AgentKind.Codex)
+        {
+            return CodexValues;
+        }
+
+        if (agent is null || !HasOwnValues(agent))
+        {
+            return Values;
+        }
+
+        if (!AgentValues.TryGetValue(agent, out var values))
+        {
+            values = new LaunchOptions();
+            AgentValues[agent] = values;
+        }
+
+        return values;
+    }
+
+    /// <summary>The stored model list for the given agent, as the agent gave it.</summary>
+    public IReadOnlyList<string> RawModelsFor(string? agent)
+        => agent == Launch.AgentKind.Codex ? CodexModels
+            : agent is not null && HasOwnValues(agent) ? (AgentModels.TryGetValue(agent, out var list) ? list : [])
+            : Models;
+
+    /// <summary>
+    /// The model buttons for the given agent: Antigravity's effort variants folded into one button per model (the effort option
+    /// picks the variant); everyone else's list as it is.
+    /// </summary>
+    public IReadOnlyList<string> ModelsFor(string? agent)
+        => agent == Launch.AgentKind.Antigravity ? Models_.ModelCatalog.Families(RawModelsFor(agent)) : RawModelsFor(agent);
+
+    /// <summary>The effort levels of each model of the given agent (model id or, for Antigravity, family → levels).</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> EffortLevelsFor(string? agent)
+        => agent == Launch.AgentKind.Antigravity ? Models_.ModelCatalog.FamilyEfforts(RawModelsFor(agent))
+            : agent is not null && AgentEfforts.TryGetValue(agent, out var map) ? map.ToDictionary(p => p.Key, p => (IReadOnlyList<string>)p.Value, StringComparer.Ordinal)
+            : Models_.ModelCatalog.NoEfforts;
+
+    /// <summary>The effort list to show for the given agent (every level one of its models has; Claude's own list).</summary>
+    public IReadOnlyList<string> EffortChoicesFor(string? agent) => Models_.ModelCatalog.EffortChoices(EffortLevelsFor(agent));
+
+    /// <summary>Stores the effort levels an agent gave about its models (empty = it said nothing: the old ones go).</summary>
+    public void SetEfforts(string agent, IReadOnlyDictionary<string, IReadOnlyList<string>> efforts)
+    {
+        if (efforts.Count == 0)
+        {
+            AgentEfforts.Remove(agent);
+        }
+        else
+        {
+            AgentEfforts[agent] = efforts.ToDictionary(p => p.Key, p => p.Value.ToList(), StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>Stores a model list an agent gave about itself.</summary>
+    public void SetRawModels(string agent, IReadOnlyList<string> models)
+    {
+        if (agent == Launch.AgentKind.Codex)
+        {
+            CodexModels = [.. models];
+        }
+        else if (HasOwnValues(agent))
+        {
+            AgentModels[agent] = [.. models];
+        }
+    }
+
+    private static bool HasOwnValues(string agent) => agent == Launch.AgentKind.Antigravity || Launch.AgentKind.IsCustom(agent);
 
     public IsleBarSettings Clone() => new()
     {
@@ -165,12 +292,18 @@ public sealed class IsleBarSettings
         PomodoroBreak = PomodoroBreak,
         PomodoroLong = PomodoroLong,
         QuickTimers = [.. QuickTimers],
+        TimerDoneHold = TimerDoneHold,
         NativeSearchBox = NativeSearchBox,
         AudioBars = AudioBars,
         History = [.. History],
         Models = [.. Models],
         CodexModels = [.. CodexModels],
         ModelsChecked = ModelsChecked,
+        AgentModels = AgentModels.ToDictionary(p => p.Key, p => p.Value.ToList(), StringComparer.Ordinal),
+        AgentEfforts = AgentEfforts.ToDictionary(p => p.Key,
+            p => p.Value.ToDictionary(q => q.Key, q => q.Value.ToList(), StringComparer.Ordinal), StringComparer.Ordinal),
+        AgentValues = AgentValues.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal),
+        CustomAgents = [.. CustomAgents.Select(a => a.Clone())],
         NotifyPower = NotifyPower,
         NotifyBluetooth = NotifyBluetooth,
         NotifyNetwork = NotifyNetwork,
@@ -185,5 +318,14 @@ public sealed class IsleBarSettings
         CalendarIcs = CalendarIcs,
         DropCommand = DropCommand,
         StyleGlass = StyleGlass,
+        ArrowAi = ArrowAi,
+        ArrowTimers = ArrowTimers,
+        WheelModes = WheelModes,
+        RecentHover = RecentHover,
+        RecentClipboard = RecentClipboard,
+        BorderDone = BorderDone,
+        BorderAsk = BorderAsk,
+        BorderAlarm = BorderAlarm,
+        BorderDrop = BorderDrop,
     };
 }

@@ -19,7 +19,7 @@ hr { border:0; border-top:1px solid var(--line); margin:48px 0; }
 </head>
 <body><main>
 <h1>Privacy</h1>
-<p class="muted">IsleBar · last updated 3 October 2026</p>
+<p class="muted">IsleBar · last updated 3 December 2026</p>
 
 <div class="card"><b>In short:</b> IsleBar runs on your PC and keeps what it knows there. The one thing it can send is a
 crash report — and only if you turn that on.</div>
@@ -38,6 +38,11 @@ by one in settings.</p>
 usage percentage and reset time (Claude's status line, Codex's own session record file), and the name of the session.
 While a task runs, IsleBar also reads the new lines of that session's record file, only to notice that you stopped it
 (Esc) or that it failed.</li>
+<li><b>Antigravity</b> — the status its hooks report (working, done). An AI tool you add yourself shows only what its own hook
+sends with <code>islebar push</code>.</li>
+<li><b>Model lists</b> — IsleBar runs the agent's own list command (<code>codex debug models</code>, <code>agy models</code>, or the
+one you entered for an added tool) about every six hours and keeps the answer in its settings. The agent may ask its own
+service for that list with your sign-in, as it does whenever you use it; IsleBar itself sends nothing.</li>
 <li><b>Music</b> — the title, artist and album art the playing app shares with Windows.</li>
 <li><b>Downloads</b> — names and sizes of files still downloading in your Downloads folder.</li>
 <li><b>Copied text</b> (notice on by default) — the first few words, to say "Copied · …"; anything marked secret by a
@@ -81,7 +86,7 @@ and fix bugs. They are kept only as long as the Sentry plan keeps them (at most 
 <hr>
 
 <h1>개인정보 처리방침</h1>
-<p class="muted">IsleBar · 2026년 10월 3일 최종 수정</p>
+<p class="muted">IsleBar · 2026년 12월 3일 최종 수정</p>
 <div class="card"><b>요약:</b> IsleBar는 사용자의 PC에서만 동작하고, 알게 된 정보도 PC 안에만 둡니다. 밖으로 보낼 수 있는 것은
 오류 보고 하나뿐이며, 그것도 사용자가 켰을 때만 보냅니다.</div>
 
@@ -98,6 +103,11 @@ and fix bugs. They are kept only as long as the Sentry plan keeps them (at most 
 <li><b>Claude Code·Codex</b> — 훅이 알려 주는 상태(작업 중, 답변 필요, 완료, 멈춤), 요금제 사용량과 초기화 시각(Claude의 상태
 표시줄, Codex의 세션 기록 파일), 세션 이름. 작업 중에는 그 세션 기록 파일에 새로 추가되는 줄도 읽는데, 사용자가 작업을
 멈췄는지(Esc) 또는 작업이 실패했는지 알기 위해서만 씁니다.</li>
+<li><b>Antigravity</b> — 훅이 알려 주는 상태(작업 중, 완료). 직접 추가한 AI 도구는 그 도구의 훅이 <code>islebar push</code>로
+보내는 것만 표시합니다.</li>
+<li><b>모델 목록</b> — 에이전트의 목록 명령(<code>codex debug models</code>, <code>agy models</code>, 직접 추가한 도구는 입력한
+명령)을 6시간마다 한 번쯤 실행하고 그 답을 설정에 저장합니다. 이때 에이전트가 평소처럼 사용자 로그인으로 자기 서비스에 목록을
+물어볼 수 있으며, IsleBar가 직접 보내는 것은 없습니다.</li>
 <li><b>음악</b> — 재생 중인 앱이 Windows에 알려 주는 제목, 아티스트, 앨범 커버.</li>
 <li><b>다운로드</b> — 다운로드 폴더에서 아직 받는 중인 파일의 이름과 크기.</li>
 <li><b>복사한 내용</b>(알림 기본 켜짐) — "복사됨 · …"을 보여 줄 앞부분 몇 단어. 비밀번호 관리자가 비밀로 표시했거나 비밀번호처럼

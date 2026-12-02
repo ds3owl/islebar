@@ -35,8 +35,8 @@ public sealed class AgentProfileTests
         => Assert.Equal(expected, AgentProfiles.Get(name).Name);
 
     [Fact]
-    public void There_are_exactly_two_profiles()
-        => Assert.Equal([AgentKind.Claude, AgentKind.Codex], AgentProfiles.All.Select(p => p.Name));
+    public void There_are_exactly_three_profiles()
+        => Assert.Equal([AgentKind.Claude, AgentKind.Codex, AgentKind.Antigravity], AgentProfiles.All.Select(p => p.Name));
 
     // ---------- Option support ----------
 
@@ -48,9 +48,9 @@ public sealed class AgentProfileTests
     [InlineData(LaunchOptionDefs.Session, true)]
     [InlineData(LaunchOptionDefs.Model, true)]
     [InlineData(LaunchOptionDefs.Perm, true)]
-    [InlineData(LaunchOptionDefs.Effort, false)]  // the model name carries its character
+    [InlineData(LaunchOptionDefs.Effort, true)]   // -c model_reasoning_effort=… (12-02: it was taken for having none)
     [InlineData(LaunchOptionDefs.Rc, false)]      // Codex has no such feature
-    public void Codex_does_not_use_effort_or_remote_control(string option, bool expected)
+    public void Codex_does_not_use_remote_control(string option, bool expected)
         => Assert.Equal(expected, CodexProfile.Instance.Supports(option));
 
     [Fact]
@@ -162,11 +162,11 @@ public sealed class AgentProfileTests
         => Assert.Equal([CodexExe, "question"], CodexProfile.Instance.BuildArgs(CodexExe, "question", Opts(model: "default", perm: "ask")));
 
     [Fact]
-    public void Codex_ignores_effort_and_remote_control_even_when_set()
+    public void Codex_ignores_remote_control_even_when_set()
     {
         var args = CodexProfile.Instance.BuildArgs(
             CodexExe, "question", Opts(effort: "max", rc: true, perm: "ask"));
-        Assert.Equal([CodexExe, "question"], args);
+        Assert.Equal([CodexExe, CodexProfile.ConfigFlag, "model_reasoning_effort=max", "question"], args);
         Assert.DoesNotContain("--effort", args);
         Assert.DoesNotContain("--remote-control", args);
     }
@@ -177,13 +177,14 @@ public sealed class AgentProfileTests
         var args = CodexProfile.Instance.BuildArgs(
             CodexExe, "question", Opts(session: "continue", model: "gpt-5.5", effort: "high", perm: "bypass", rc: true));
 
-        // subcommand → permission → model → question
+        // subcommand → permission → model → effort → question
         Assert.Equal(
             [
                 CodexExe,
                 CodexProfile.ResumeCommand, CodexProfile.ResumeLastFlag,
                 CodexProfile.BypassFlag,
                 CodexProfile.ModelFlag, "gpt-5.5",
+                CodexProfile.ConfigFlag, "model_reasoning_effort=high",
                 "question",
             ],
             args);

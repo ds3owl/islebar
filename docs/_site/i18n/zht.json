@@ -1,11 +1,11 @@
 {
-  "title": "IsleBar – 動態島風格的 Windows 11 工作列",
-  "description": "把 Windows 11 工作列搜尋框變成即時膠囊（動態島風格）：Claude Code/Codex 完成通知、正在播放、番茄鐘、檔案搜尋。免費開源。",
+  "title": "IsleBar – Windows 11 動態島",
+  "description": "Windows 11 工作列的動態島：音樂、計時器、通知、搜尋，還有 AI 狀態。 免費開源。",
   "keywords": "Windows 動態島, Win11 工作列 動態島, Claude Code 通知, Claude Code 完成通知, Codex 通知, 工作列 美化, Windows 11 工作列, 番茄鐘 工作列, 工作列 音樂, 免費 開源 軟體",
-  "og_title": "IsleBar — Windows 11 工作列裡的即時膠囊",
-  "og_description": "Claude Code 或 Codex 是在處理中、在等你，還是已經完成——在工作列上一眼就知道。還有音樂、計時器、檔案和下載。免費。",
-  "ld_description": "位於 Windows 11 工作列搜尋框的即時小島：Claude Code 與 Codex 狀態（處理中、等你回覆、已完成）、音樂、計時器、檔案搜尋和下載。",
-  "lede": "讓 Windows&nbsp;11 工作列活起來。在搜尋框裡向 Claude Code 或 Codex 提問——它在處理中、在等你，還是已經完成，一眼就知道。",
+  "og_title": "IsleBar — Windows 11 動態島",
+  "og_description": "Windows 11 工作列的動態島：音樂、計時器、通知、搜尋，還有 AI 狀態。 免費開源。",
+  "ld_description": "Windows 11 工作列的動態島：音樂、計時器、通知、搜尋，還有 AI 狀態。",
+  "lede": "Windows&nbsp;11 工作列的動態島：音樂、計時器、通知、搜尋，還有 AI 狀態。",
   "cta_download": "下載 Windows 11 版",
   "cta_github": "在 GitHub 上查看",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "IsleBar 介紹影片：把螢幕擷取畫面拖到列上、長問題、Claude 在終端機裡工作、等你回覆、已完成、Codex、計時器、檔案、下載、通知、音樂、淺色與深色模式",
   "works_title": "搭配使用更好用",
   "or": "或",
-  "works_agents": "在列上提問，查看處理中 · 等你回覆 · 已完成。",
+  "works_agents": "在列上提問，查看處理中 · 等你回覆 · 已完成。其他 AI 命令列工具可在設定 › AI 中自行新增。",
   "everything_note": "voidtools，免費",
   "works_everything": "按 Tab 即可瞬間搜尋電腦上的所有檔案。",
   "works_browser_name": "任何網頁瀏覽器",
   "works_browser": "網頁搜尋結果會在其中開啟。",
   "works_os": "IsleBar 可在 Windows 11（x64）上執行，工作列搜尋需顯示為搜尋框或圖示。",
   "agent_title": "AI 在做什麼，一眼就知道。",
-  "agent_sub": "處理中。等你回覆。已完成。搜尋框會告訴你——Claude Code 或 Codex 工作時，你大可去忙別的。橘色邊框代表它在等你回答，綠色代表已經完成。",
+  "agent_sub": "處理中。等你回覆。已完成。搜尋框會告訴你——Claude Code、Codex 或 Antigravity 工作時，你大可去忙別的。橘色邊框代表它在等你回答，綠色代表已經完成。",
   "hero_alt": "Claude 處理中 → 等你回覆（橘色）→ 已完成（綠色）",
   "box_title": "一個框，其他的也通通有。",
   "box_sub": "膠囊就待在搜尋框原本的位置，變的只有裡面的內容。",
@@ -29,7 +29,7 @@
       "media": "ask",
       "alt": "在工作列中輸入問題",
       "title": "在工作列直接提問。",
-      "body": "<p>點一下膠囊或按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>，輸入你想做的事，再按 <kbd>Enter</kbd>。終端機隨即開啟，Claude Code 或 Codex 帶著你的問題開始工作。</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> 可叫回最近 50 則提問。</li><li>長問題會在列上方預覽；<kbd>Shift</kbd>+<kbd>Enter</kbd> 開啟多行輸入框。</li><li>⌄ 按鈕可保留你的選項：工作階段、模型、思考強度、權限、遠端控制。</li></ul>"
+      "body": "<p>點一下膠囊或按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>，輸入你想做的事，再按 <kbd>Enter</kbd>。終端機隨即開啟，Claude Code、Codex 或 Antigravity 帶著你的問題開始工作。</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> 可叫回最近 50 則提問。</li><li>長問題會在列上方預覽；<kbd>Shift</kbd>+<kbd>Enter</kbd> 開啟多行輸入框。</li><li>⌄ 按鈕可保留你的選項：工作階段、模型、思考強度、權限、遠端控制。</li><li>模型和思考強度清單直接讀取自代理程式本身，新模型不必更新 IsleBar 就會出現。</li><li>想用別的 AI 命令列工具？在設定 › AI › <i>自行新增…</i> 填入它的指令，再把 <code>islebar push</code> 這一行複製到它的掛鉤裡，就能看到<i>已完成</i>。</li></ul>"
     },
     {
       "media": "drop",
@@ -40,14 +40,14 @@
     {
       "media": "codex",
       "alt": "Codex 處理中 → 已完成",
-      "title": "Codex 也一樣。",
-      "body": "<p>Codex CLI 同樣顯示 <i>處理中 · 等你回覆 · 已完成</i>。它的標誌讀取自你電腦上已安裝的 Codex 擴充功能——IsleBar 本身不附帶任何 OpenAI 標誌。</p><ul><li><b style=\"color:var(--warn)\">橘色</b>——代理程式在問你問題。在終端機裡回答後，它會回到處理中。</li><li><b style=\"color:var(--ok)\">綠色</b>——已完成，並伴隨輕柔的提示音。會一直保留，直到你查看、點擊或關閉工作階段。</li><li>有多個工作階段？顯示最緊急的那一個，小圓點代表還有更多。</li><li><b style=\"color:var(--bad)\">紅色</b> — 方案用量已達上限（顯示重置時間），或因錯誤停止（顯示原因）。用量超過 90% 時會先提醒一次。</li></ul>"
+      "title": "Codex 和 Antigravity 也一樣。",
+      "body": "<p>Codex CLI 同樣顯示 <i>處理中 · 等你回覆 · 已完成</i>。它的標誌讀取自你電腦上已安裝的 Codex 擴充功能——IsleBar 本身不附帶任何 OpenAI 標誌。</p><p>Antigravity（Gemini）會顯示<i>處理中</i>和<i>已完成</i>。它沒有在要求權限時觸發的掛鉤，所以那時仍顯示<i>處理中</i>。</p><ul><li><b style=\"color:var(--warn)\">橘色</b>——代理程式在問你問題。在終端機裡回答後，它會回到處理中。</li><li><b style=\"color:var(--ok)\">綠色</b>——已完成，並伴隨輕柔的提示音。會一直保留，直到你查看、點擊或關閉工作階段。</li><li>有多個工作階段？顯示最緊急的那一個，小圓點代表還有更多。</li><li><b style=\"color:var(--bad)\">紅色</b> — 方案用量已達上限（顯示重置時間），或因錯誤停止（顯示原因）。用量超過 90% 時會先提醒一次。</li></ul>"
     },
     {
       "media": "timer",
       "alt": "輸入 25m 啟動計時器",
       "title": "計時器，敲幾下就好。",
-      "body": "<p>輸入 <code>25m</code>、<code>90s</code> 或 <code>1h 30m</code>，按 <kbd>Enter</kbd>。只有變動的數字會滾動。</p><ul><li>滑鼠移上去可暫停或停止。時間到會響起提示音，膠囊變成綠色。</li><li>按右鍵可使用快速計時器、<b>番茄鐘</b>（25 / 5 / 15 分鐘，可調整）和<b>碼錶</b>。</li></ul>"
+      "body": "<p>輸入 <code>25m</code>、<code>90s</code> 或 <code>1h 30m</code>，按 <kbd>Enter</kbd>。只有變動的數字會滾動。</p><ul><li>滑鼠移上去可暫停或停止。時間到會響起提示音，膠囊顯示<i>⏱ 完成</i>和綠色邊框——保留 10 秒、1 分鐘，或直到你點一下（設定 › 計時器）。</li><li>按右鍵可使用快速計時器、<b>番茄鐘</b>（25 / 5 / 15 分鐘，可調整）和<b>碼錶</b>。</li></ul>"
     },
     {
       "media": "files",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "耳機已連線",
       "title": "安靜的通知。",
-      "body": "<p>耳機、充電、網路、複製的文字、CPU 或記憶體負載過高、專注時段、行事曆活動、麥克風或相機使用中——每則都只顯示片刻，隨即讓開。沒有彈出視窗。</p><p>每種顏色只有一個意思：<b style=\"color:var(--warn)\">橘色</b>表示 AI 在等你回答，<b style=\"color:var(--bad)\">紅色</b>表示需要處理（電量不足，或 AI 因用量上限或錯誤而停止），<b style=\"color:var(--ok)\">綠色</b>表示事情已完成。勿擾期間不播放提示音，全螢幕遊戲和影片時也可以靜音。</p>"
+      "body": "<p>耳機、充電、網路、複製的文字、CPU 或記憶體負載過高、專注時段、行事曆活動、麥克風或相機使用中——每則都只顯示片刻，隨即讓開。沒有彈出視窗。</p><p>每種顏色只有一個意思：<b style=\"color:var(--warn)\">橘色</b>表示 AI 在等你回答，<b style=\"color:var(--bad)\">紅色</b>表示需要處理（電量不足，或 AI 因用量上限或錯誤而停止），<b style=\"color:var(--ok)\">綠色</b>表示事情已完成。勿擾期間不播放提示音，全螢幕遊戲和影片時也可以靜音。</p><p>錯過了？在膠囊上按右鍵 › <i>最近的通知</i>可以再看最近 5 則。也可以設成滑鼠停在膠囊上時打開（設定 › 通知）。</p>"
     },
     {
       "media": "theme",
@@ -87,12 +87,12 @@
       "是的——以 MIT 授權免費開放原始碼。歡迎在 GitHub 上提供修正、想法和意見回饋。"
     ],
     [
-      "在 Windows 上怎麼在 Claude Code 或 Codex 完成時收到通知？",
-      "安裝 IsleBar 並開啟 Claude Code / Codex 連結（安裝時勾選一項）。需要你回答時膠囊顯示橘色邊框，完成時顯示綠色邊框並播放提示音，不必一直盯著終端機。"
+      "在 Windows 上怎麼在 Claude Code、Codex 或 Antigravity 完成時收到通知？",
+      "安裝 IsleBar 並開啟 Claude Code / Codex / Antigravity 連結（安裝時勾選一項）。需要你回答時膠囊顯示橘色邊框，完成時顯示綠色邊框並播放提示音，不必一直盯著終端機。"
     ],
     [
-      "一定要裝 Claude Code 或 Codex 嗎？",
-      "只有 AI 功能需要——在列上提問，以及查看處理中 · 等你回覆 · 已完成。音樂、計時器、下載和通知不需要它們也能使用；檔案搜尋需要 Everything。"
+      "一定要裝 Claude Code、Codex 或 Antigravity 嗎？",
+      "只有 AI 功能需要——在列上提問，以及查看處理中 · 等你回覆 · 已完成。音樂、計時器、下載和通知不需要它們也能使用；檔案搜尋需要 Everything。 兩個都不用？在設定 › AI 選擇<i>無</i>，AI 選項就會隱藏。"
     ],
     [
       "會把我的資料傳到別的地方嗎？",
@@ -120,5 +120,5 @@
   "help_sponsor": "贊助",
   "privacy": "隱私權",
   "footer_unofficial": "IsleBar 是非官方的個人業餘專案，與 Microsoft、Anthropic 或 OpenAI 均無關聯，亦未獲其背書。",
-  "footer_trademarks": "Windows 是 Microsoft 的商標。「Claude」和「Claude Code」是 Anthropic PBC 的商標；「OpenAI」和「Codex」是 OpenAI 的商標。列上顯示的標誌讀取自使用者電腦上已安裝的軟體。"
+  "footer_trademarks": "Windows 是 Microsoft 的商標。「Claude」和「Claude Code」是 Anthropic PBC 的商標；「OpenAI」和「Codex」是 OpenAI 的商標。「Antigravity」和「Gemini」是 Google LLC 的商標。列上顯示的標誌讀取自使用者電腦上已安裝的軟體。"
 }

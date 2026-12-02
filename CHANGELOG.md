@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.2.0 (2026-12-03)
+
+From this release on, new features raise the middle number (0.3.0) and fix-only releases the last one (0.2.1).
+
+### New
+- The model buttons now come from the agent itself: `codex debug models` for Codex, `agy models` for Antigravity, or a
+  list command you give for an AI you added. They are checked at start, when the ⌄ menu opens and in Settings → AI, at
+  most every six hours. New models show up without an IsleBar update, and only the ones your plan can use are listed. If
+  the check fails, the buttons keep the list they had.
+- Antigravity (Gemini) is a new choice in Settings → AI, next to Claude and Codex. It uses Google's Antigravity CLI
+  (`agy`) and has the same options: conversation (new or recent — pick an earlier one with agy's own `/resume`), model,
+  effort, permissions and remote control. "Ask" asks before file edits as well as commands. Each model gets one
+  button, and the effort option picks the variant. An effort the model doesn't have is lowered to the nearest one it
+  has. With hooks connected, the bar shows Antigravity working and done.
+- Model and effort are now a dropdown for every agent (they were buttons for Claude and Antigravity, a list for Codex).
+  Type any model straight into the model list.
+- Codex has an effort option now (`-c model_reasoning_effort=…`), with the levels Codex lists for its models, up to
+  "Ultra". Claude's effort list adds "Extra high" (xhigh). If the chosen model doesn't have the level, the nearest lower
+  level it has is used.
+- Settings → AI → "Add your own…": give a name and a command (`{prompt}` marks where the question goes), plus an
+  optional model option (`{model}`) and model list command. To get "done" on the bar, copy the `islebar push` command
+  shown there into the tool's own hook or notify setting.
+- The agent choice in Settings → AI is now a list.
+- While an agent with no logo of its own (Antigravity, or one you added) works, the pill shows an "in progress" icon
+  instead of the search glass.
+- Settings → Timer → "After a timer ends, show it for": 10 s (as before, the default), 1 min, until you click, or a
+  custom time. A finished timer no longer takes the song off the pill: the song stays and the green border shows the
+  timer ended. A short notice (charging, a copy) shows for a few seconds, then the finished timer comes back. The first
+  click on a finished timer only dismisses it. Regular timers only; Pomodoro still moves on by itself (#6).
+- A finished timer shows only its blinking border, without the green line under it (#6).
+- Settings → AI: a new "None" choice, for using the bar without Claude or Codex. The Claude mode, the AI options in
+  the ⌄ menu, the launch options and the working folder go away; files and web search stay, and a typed time (`25m`) still starts a timer. Put it in quotes (`"25m"`)
+  to search for it instead (#2).
+- The ⌄ menu now has timer buttons (quick timers and Pomodoro). Settings → "Arrow (⌄) menu" turns the AI options and
+  the timers on or off; with both off the arrow is hidden (#3).
+- The right-click menu has "Settings", so settings stay one click away when the arrow is hidden.
+- Settings → Tab order → "Scroll to switch modes" (off by default): turn the mouse wheel over the empty box to step
+  through the modes, in Tab order, without clicking. It does nothing while music, a notice or text is in the box (#4).
+- Recent notices: the last 5 notices, newest first, so one that went by in a few seconds can be read again. Open them
+  from the right-click menu → "Recent notices", or from the keyboard: the menu key (or Shift+F10) in the empty box, then
+  the same item. Settings → "Recent notices" → "Show recent notices on hover (1 s)" (off by default) opens them when the
+  mouse rests on the pill. Copied items are in the list, masked as in the copy notice; "Include copied items" leaves them
+  out. The list is kept in memory only and is gone on restart; "Clear" empties it at once and doesn't touch the Windows
+  clipboard (#5).
+- Settings are split into tabs on the left — General, AI, Search, Notices, Timer, Appearance — so the window no longer
+  scrolls. It keeps one height for every tab, and reopens on the tab you used last (#1).
+- Settings → Appearance → "Border colours": pick the border colour for done, needs an answer, warning and drop — from the
+  Windows colour palette, or any colour with "Custom". "Default" keeps the colour that follows the light or dark theme. The "done" text and line take the done colour too.
+
 ## 0.1.10 (2026-11-11)
 
 ### Fixes

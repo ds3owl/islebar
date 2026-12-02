@@ -136,6 +136,72 @@ public static class AgentHook
         };
     }
 
+    /// <summary>
+    /// Antigravity CLI hooks (<c>~/.gemini/config/hooks.json</c>, JSON on stdin with camelCase keys — payloads recorded on PC 12-02,
+    /// agy 1.5.21): <c>PreInvocation</c> with <c>invocationNum</c> 0 = a prompt was sent → working; <c>Stop</c> = the turn ended →
+    /// done, or cleared when the person cancelled it, or red when it failed. Antigravity has no event for "waiting for your
+    /// approval" and none for the session ending, so there is no orange light and no clearing on exit (the pill clears when its
+    /// terminal closes, through the recorded process).
+    /// </summary>
+    public static HookAction? FromAntigravityHook(string? json, Localization.LanguageStrings? text = null)
+    {
+        if (Parse(json) is not { } root)
+        {
+            return null;
+        }
+
+        var id = IdFor(AgentKind.Antigravity, Text(root, "conversationId"));
+        var folder = FolderName(Text(root, "cwd"));
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+        switch (Text(root, "hookEventName"))
+        {
+            // fires before every model call; only the first of a prompt starts "working" (later ones would restart its clock)
+            case "PreInvocation" when root["invocationNum"] is JsonValue n && n.TryGetValue<int>(out var number) && number == 0:
+                return new HookAction(id, new ActivityState
+                {
+                    RawKind = ActivityState.KindAgentWorking,
+                    Agent = AgentKind.Antigravity,
+                    Name = PromptName(Text(root, "lastUserInput")) ?? folder,
+                    State = "run",
+                    T0 = now,
+                });
+            case "Stop":
+                var reason = Text(root, "terminationReason");
+                if (reason == "USER_CANCELED")
+                {
+                    return new HookAction(id, null, OnlyOver: ActivityKind.AgentWorking);
+                }
+
+                if (reason == "ERROR")
+                {
+                    var error = Text(root, "error") ?? string.Empty;
+                    return new HookAction(id, IsQuota(error)
+                        ? AgentNotices.UsageLimit(AgentKind.Antigravity, null, text, DateTimeOffset.UtcNow)
+                        : AgentNotices.Stopped(AgentKind.Antigravity, StopReason.Other, text, DateTimeOffset.UtcNow));
+                }
+
+                // the prompt names it, as while it worked (an untrusted folder gives an empty cwd — PC 12-02)
+                return new HookAction(id, Done(AgentKind.Antigravity, null), FallbackName: PromptName(Text(root, "lastUserInput")) ?? folder);
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>Whether a failed turn's error says the plan's quota ran out (Google's APIs say RESOURCE_EXHAUSTED / 429).</summary>
+    private static bool IsQuota(string error)
+        => error.Contains("RESOURCE_EXHAUSTED", StringComparison.OrdinalIgnoreCase)
+           || error.Contains("quota", StringComparison.OrdinalIgnoreCase)
+           || System.Text.RegularExpressions.Regex.IsMatch(error, @"\b429\b");   // not "14290" in a port or time (review 12-02)
+
+    /// <summary>
+    /// What a hook prints back to the agent. Antigravity's Stop hook must answer with a decision ("continue" would keep the agent
+    /// going); every other event takes an empty object. Claude and Codex read nothing.
+    /// </summary>
+    public static string? Reply(string agent, string? json)
+        => agent != AgentKind.Antigravity ? null
+            : Parse(json) is { } root && Text(root, "hookEventName") == "Stop" ? "{\"decision\":\"allow\"}"
+            : "{}";
+
     /// <summary>A prompt shortened to a pill-sized name: first line, collapsed spaces, at most 40 characters. Null if empty.</summary>
     public static string? PromptName(string? prompt)
     {

@@ -29,8 +29,18 @@ public sealed class ActivityStore
     /// </summary>
     public static readonly TimeSpan AgentDoneLinger = TimeSpan.FromHours(12);
 
-    /// <summary>How long "done" is shown after a timer ends.</summary>
+    /// <summary>How long "done" is shown after a timer ends — the default of the "after a timer ends" setting (issue #6).</summary>
     public static readonly TimeSpan TimerDoneLinger = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How long a finished plain timer stays on the bar (the "after a timer ends" setting, issue #6). "Until you click" is the
+    /// longest a timer file is opened at all (<see cref="TimerMaxLife"/>, one day) — a click, ✕ or the right-click menu clears it.
+    /// </summary>
+    public TimeSpan TimerHold { get; set; } = TimerDoneLinger;
+
+    /// <summary>The <see cref="TimerHold"/> for a setting value in seconds: 0 or less = until you click.</summary>
+    public static TimeSpan HoldFor(int seconds)
+        => seconds <= 0 || seconds >= TimerMaxLife.TotalSeconds ? TimerMaxLife : TimeSpan.FromSeconds(seconds);
 
     /// <summary>How long after its phase ended a pomodoro is still continued (a laptop closed for lunch, not overnight).</summary>
     public static readonly TimeSpan PomodoroWakeGrace = TimeSpan.FromHours(2);
@@ -48,6 +58,11 @@ public sealed class ActivityStore
     /// Done/failed are shown briefly; everything else is considered disconnected after 2 minutes without change.
     /// </summary>
     public static bool IsAlive(ActivityState state, DateTimeOffset updated, DateTimeOffset now)
+        => IsAlive(state, updated, now, TimerDoneLinger);
+
+    /// <inheritdoc cref="IsAlive(ActivityState, DateTimeOffset, DateTimeOffset)"/>
+    /// <param name="timerHold">How long a finished plain timer stays (see <see cref="TimerHold"/>).</param>
+    public static bool IsAlive(ActivityState state, DateTimeOffset updated, DateTimeOffset now, TimeSpan timerHold)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (state.IsPaused || TimerParser.IsStopwatch(state))
@@ -59,7 +74,7 @@ public sealed class ActivityStore
         {
             // A pomodoro whose phase ended while the PC slept is picked up on waking (the bar starts the next phase then): it
             // used to count as finished-and-gone, so the whole set vanished after any sleep (review 10-03). Not after hours away.
-            var grace = TimerParser.PomodoroPhase(state) is null ? TimerDoneLinger : PomodoroWakeGrace;
+            var grace = TimerParser.PomodoroPhase(state) is null ? timerHold : PomodoroWakeGrace;
             return now.ToUnixTimeMilliseconds() / 1000.0 <= due + grace.TotalSeconds;
         }
 
@@ -196,7 +211,7 @@ public sealed class ActivityStore
                     }
                 }
 
-                if (state is null || !IsAlive(state, updated, now))
+                if (state is null || !IsAlive(state, updated, now, TimerHold))
                 {
                     continue;
                 }
@@ -341,7 +356,7 @@ public sealed class ActivityStore
                 var state = ReadFile(file);
                 var dead = state is null
                     ? now - updated > StaleAfter                  // broken files may be mid-write, so only old ones
-                    : (!IsAlive(state, updated, now) && now - updated > TimerDoneLinger)
+                    : (!IsAlive(state, updated, now, TimerHold) && now - updated > TimerDoneLinger)
                       || now - updated > TimerMaxLife;            // a stopwatch or paused timer left a day: no longer shown, so not kept forever (review 10-03)
                 if (dead)
                 {

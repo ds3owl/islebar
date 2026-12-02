@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IsleBar – 灵动岛风格的 Windows 11 任务栏</title>
-<meta name="description" content="把 Windows 11 任务栏搜索框变成实时胶囊（灵动岛风格）：Claude Code/Codex 任务完成提醒、正在播放、番茄钟、文件搜索。免费开源。">
+<title>IsleBar – Windows 11 灵动岛</title>
+<meta name="description" content="Windows 11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。 免费开源。">
 <meta name="keywords" content="Windows 灵动岛, Win11 任务栏 灵动岛, Claude Code 通知, Claude Code 任务完成提醒, Codex 通知, 任务栏 美化, Windows 11 任务栏, 番茄钟 任务栏, 任务栏 音乐, 免费 开源 软件">
 <link rel="canonical" href="https://ds3owl.github.io/islebar/zh/">
 <link rel="alternate" hreflang="en" href="https://ds3owl.github.io/islebar/">
@@ -21,8 +21,8 @@
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:title" content="IsleBar — Windows 11 任务栏里的实时胶囊">
-<meta property="og:description" content="Claude Code 或 Codex 是在工作、在等你，还是已经完成——在任务栏上一眼就知道。还有音乐、计时器、文件和下载。免费。">
+<meta property="og:title" content="IsleBar — Windows 11 灵动岛">
+<meta property="og:description" content="Windows 11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。 免费开源。">
 <meta property="og:image" content="https://ds3owl.github.io/islebar/media/og.png">
 <meta property="og:url" content="https://ds3owl.github.io/islebar/zh/">
 <meta property="og:locale" content="zh_CN">
@@ -36,7 +36,7 @@
   "operatingSystem": "Windows 11",
   "applicationCategory": "UtilitiesApplication",
   "inLanguage": "zh-Hans",
-  "description": "位于 Windows 11 任务栏搜索框的实时小岛：Claude Code 与 Codex 状态（工作中、等你回复、已完成）、音乐、计时器、文件搜索和下载。",
+  "description": "Windows 11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -45,7 +45,16 @@
   "license": "https://opensource.org/license/mit",
   "downloadUrl": "https://github.com/ds3owl/islebar/releases/latest",
   "image": "https://ds3owl.github.io/islebar/media/og.png",
-  "url": "https://ds3owl.github.io/islebar/zh/"
+  "url": "https://ds3owl.github.io/islebar/zh/",
+  "softwareVersion": "0.2.0",
+  "dateModified": "2026-12-03",
+  "screenshot": "https://ds3owl.github.io/islebar/media/og.png",
+  "installUrl": "https://apps.microsoft.com/detail/9P1L4TH02NRQ",
+  "author": {
+    "@type": "Person",
+    "name": "ds3owl",
+    "url": "https://ds3owl.github.io/"
+  }
 }
 </script>
 <script type="application/ld+json">
@@ -64,18 +73,18 @@
     },
     {
       "@type": "Question",
-      "name": "在 Windows 上怎样在 Claude Code 或 Codex 完成时收到提醒？",
+      "name": "在 Windows 上怎样在 Claude Code、Codex 或 Antigravity 完成时收到提醒？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "安装 IsleBar 并开启 Claude Code / Codex 连接（安装时勾选一项）。需要你回答时胶囊显示橙色边框，完成时显示绿色边框并播放提示音，无需一直盯着终端。"
+        "text": "安装 IsleBar 并开启 Claude Code / Codex / Antigravity 连接（安装时勾选一项）。需要你回答时胶囊显示橙色边框，完成时显示绿色边框并播放提示音，无需一直盯着终端。"
       }
     },
     {
       "@type": "Question",
-      "name": "必须安装 Claude Code 或 Codex 吗？",
+      "name": "必须安装 Claude Code、Codex 或 Antigravity 吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "只有 AI 功能需要——在栏上提问，以及查看工作中 · 等你回复 · 已完成。音乐、计时器、下载和通知无需它们也能使用；文件搜索需要 Everything。"
+        "text": "只有 AI 功能需要——在栏上提问，以及查看工作中 · 等你回复 · 已完成。音乐、计时器、下载和通知无需它们也能使用；文件搜索需要 Everything。 两个都不用？在设置 › AI 中选择无，AI 选项就会隐藏。"
       }
     },
     {
@@ -181,7 +190,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <nav class="home"><a href="https://ds3owl.github.io/">← ds3owl</a></nav>
   <header>
     <h1>IsleBar</h1>
-    <p class="lede">让 Windows&nbsp;11 任务栏活起来。在搜索框里向 Claude Code 或 Codex 提问——它在工作、在等你，还是已经完成，一眼便知。</p>
+    <p class="lede">Windows&nbsp;11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">下载 Windows 11 版</a>
       <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
@@ -200,7 +209,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <div class="need">
     <h2>搭配使用更出色</h2>
     <ul>
-      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> 或 <b><a href="https://github.com/openai/codex">Codex CLI</a></b> — 在栏上提问，查看工作中 · 等你回复 · 已完成。</li>
+      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — 在栏上提问，查看工作中 · 等你回复 · 已完成。其他 AI 命令行工具可在设置 › AI 中自行添加。</li>
       <li><b><a href="https://www.voidtools.com/downloads/">Everything</a></b> (voidtools，免费) — 按 Tab 即可瞬间搜索电脑上的所有文件。</li>
       <li><b>任意网页浏览器</b> — 网页搜索结果会在其中打开。</li>
     </ul>
@@ -209,7 +218,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
 
   <section>
     <h2 class="big">AI 在做什么，一眼便知。</h2>
-    <p class="sub">工作中。等你回复。已完成。搜索框会告诉你——Claude Code 或 Codex 干活时，你尽可以去忙别的。橙色边框表示它在等你回答，绿色表示已经完成。</p>
+    <p class="sub">工作中。等你回复。已完成。搜索框会告诉你——Claude Code、Codex 或 Antigravity 干活时，你尽可以去忙别的。橙色边框表示它在等你回答，绿色表示已经完成。</p>
     <div class="tile"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/hero-dark.webp"><img src="../media/zh/hero-light.webp" alt="Claude 工作中 → 等你回复（橙色）→ 已完成（绿色）" loading="lazy" width="960" height="540"></picture></div>
   </section>
 
@@ -217,14 +226,14 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
     <h2 class="big">一个框，其他的也全都有。</h2>
     <p class="sub">胶囊就待在搜索框原来的位置，变的只是里面的内容。</p>
     <div class="feats">
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/ask-dark.webp"><img src="../media/zh/ask-light.webp" alt="在任务栏中输入问题" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>在任务栏直接提问。</h3><p>点击胶囊或按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>，输入你想做的事，再按 <kbd>Enter</kbd>。终端随即打开，Claude Code 或 Codex 带着你的问题开始工作。</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> 可调出最近 50 条提问。</li><li>长问题会在栏上方预览；<kbd>Shift</kbd>+<kbd>Enter</kbd> 打开多行输入框。</li><li>⌄ 按钮里可保存你的选项：会话、模型、思考强度、权限、远程控制。</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/ask-dark.webp"><img src="../media/zh/ask-light.webp" alt="在任务栏中输入问题" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>在任务栏直接提问。</h3><p>点击胶囊或按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>，输入你想做的事，再按 <kbd>Enter</kbd>。终端随即打开，Claude Code、Codex 或 Antigravity 带着你的问题开始工作。</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> 可调出最近 50 条提问。</li><li>长问题会在栏上方预览；<kbd>Shift</kbd>+<kbd>Enter</kbd> 打开多行输入框。</li><li>⌄ 按钮里可保存你的选项：会话、模型、思考强度、权限、远程控制。</li><li>模型和思考强度列表直接读取自智能体本身，新模型无需更新 IsleBar 就会出现。</li><li>想用别的 AI 命令行工具？在设置 › AI › <i>自行添加…</i> 中填入它的命令，再把 <code>islebar push</code> 这一行复制到它的钩子里，就能看到<i>已完成</i>。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/drop-dark.webp"><img src="../media/zh/drop-light.webp" alt="把截图拖到栏上，附加到问题中" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>拖入文件，直接提问。</h3><p>把截图或日志拖到胶囊上——文件路径会填进输入框，接着提问就行。</p><ul><li>在设置中指定 <i>拖放命令</i>，可让拖放执行别的操作。</li><li>我自己的用法：通过我写的一个小脚本，拖进来的文件会经由 Telegram 直接发到我的手机上。</li></ul></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/codex-dark.webp"><img src="../media/zh/codex-light.webp" alt="Codex 工作中 → 已完成" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Codex 也一样。</h3><p>Codex CLI 同样显示 <i>工作中 · 等你回复 · 已完成</i>。它的标志读取自你电脑上已安装的 Codex 扩展——IsleBar 本身不附带任何 OpenAI 标志。</p><ul><li><b style="color:var(--warn)">橙色</b>——智能体在问你问题。在终端里回答后，它会回到工作中。</li><li><b style="color:var(--ok)">绿色</b>——已完成，并伴有轻柔的提示音。会一直保留，直到你查看、点击或关闭会话。</li><li>有多个会话？显示最紧急的那个，小圆点表示还有更多。</li><li><b style="color:var(--bad)">红色</b> — 套餐用量已达上限（显示重置时间），或因错误停止（显示原因）。用量超过 90% 时会先提醒一次。</li></ul></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/timer-dark.webp"><img src="../media/zh/timer-light.webp" alt="输入 25m 启动计时器" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>计时器，敲几下就好。</h3><p>输入 <code>25m</code>、<code>90s</code> 或 <code>1h 30m</code>，按 <kbd>Enter</kbd>。只有变化的数字会滚动。</p><ul><li>悬停可暂停或停止。时间到时会响起提示音，胶囊变成绿色。</li><li>右键可使用快捷计时器、<b>番茄钟</b>（25 / 5 / 15 分钟，可调）和<b>秒表</b>。</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/codex-dark.webp"><img src="../media/zh/codex-light.webp" alt="Codex 工作中 → 已完成" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Codex 和 Antigravity 也一样。</h3><p>Codex CLI 同样显示 <i>工作中 · 等你回复 · 已完成</i>。它的标志读取自你电脑上已安装的 Codex 扩展——IsleBar 本身不附带任何 OpenAI 标志。</p><p>Antigravity（Gemini）会显示<i>工作中</i>和<i>已完成</i>。它没有在请求权限时触发的钩子，所以那时仍显示<i>工作中</i>。</p><ul><li><b style="color:var(--warn)">橙色</b>——智能体在问你问题。在终端里回答后，它会回到工作中。</li><li><b style="color:var(--ok)">绿色</b>——已完成，并伴有轻柔的提示音。会一直保留，直到你查看、点击或关闭会话。</li><li>有多个会话？显示最紧急的那个，小圆点表示还有更多。</li><li><b style="color:var(--bad)">红色</b> — 套餐用量已达上限（显示重置时间），或因错误停止（显示原因）。用量超过 90% 时会先提醒一次。</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/timer-dark.webp"><img src="../media/zh/timer-light.webp" alt="输入 25m 启动计时器" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>计时器，敲几下就好。</h3><p>输入 <code>25m</code>、<code>90s</code> 或 <code>1h 30m</code>，按 <kbd>Enter</kbd>。只有变化的数字会滚动。</p><ul><li>悬停可暂停或停止。时间到时会响起提示音，胶囊显示<i>⏱ 完成</i>和绿色边框——保留 10 秒、1 分钟，或直到你点击（设置 › 计时器）。</li><li>右键可使用快捷计时器、<b>番茄钟</b>（25 / 5 / 15 分钟，可调）和<b>秒表</b>。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/files-dark.webp"><img src="../media/zh/files-light.webp" alt="任务栏上方即时显示的文件搜索结果" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>所有文件，瞬间找到。</h3><p>按 <kbd>Tab</kbd> 开始输入——所有磁盘中的匹配结果随输随现，显示在任务栏上方，由 <a href="https://www.voidtools.com/">Everything</a> 提供支持。</p><ul><li><kbd>Enter</kbd> 打开，<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在文件资源管理器中显示，<kbd>Esc</kbd> 返回。</li><li>再按一次 <kbd>Tab</kbd> 进行网页搜索，自动选用适合你语言的搜索引擎。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/downloads-dark.webp"><img src="../media/zh/downloads-light.webp" alt="下载进行中 → 已完成" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>下载进度，一目了然。</h3><p>Chrome、Edge、Firefox 等浏览器的下载会在进行时显示，完成后显示文件名和<i>已完成</i>。点击即可在文件资源管理器中查看该文件。</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/music-dark.webp"><img src="../media/zh/music-light.webp" alt="正在播放，带专辑封面和控制按钮" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>音乐，染上专辑的颜色。</h3><p>Spotify、浏览器里的 YouTube 以及大多数播放器，都会显示专辑封面、音量跳动条和专辑配色的进度条。悬停即可 ⏮ ⏯ ⏭。</p><p>歌放到一半时智能体完成了任务，绿色边框会亮起，但不会挡住音乐。</p></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/notices-dark.webp"><img src="../media/zh/notices-light.webp" alt="耳机已连接" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>安静的通知。</h3><p>耳机、充电、网络、复制的文本、CPU 或内存占用过高、专注时段、日历日程、麦克风或摄像头正在使用——每条都只显示片刻，随即让开。没有弹窗。</p><p>每种颜色只有一个含义：<b style="color:var(--warn)">橙色</b>表示 AI 在等你回答，<b style="color:var(--bad)">红色</b>表示需要处理（电量不足，或 AI 因用量上限或错误而停止），<b style="color:var(--ok)">绿色</b>表示事情已完成。免打扰期间不播放提示音，全屏游戏和视频时也可以静音。</p></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/notices-dark.webp"><img src="../media/zh/notices-light.webp" alt="耳机已连接" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>安静的通知。</h3><p>耳机、充电、网络、复制的文本、CPU 或内存占用过高、专注时段、日历日程、麦克风或摄像头正在使用——每条都只显示片刻，随即让开。没有弹窗。</p><p>每种颜色只有一个含义：<b style="color:var(--warn)">橙色</b>表示 AI 在等你回答，<b style="color:var(--bad)">红色</b>表示需要处理（电量不足，或 AI 因用量上限或错误而停止），<b style="color:var(--ok)">绿色</b>表示事情已完成。免打扰期间不播放提示音，全屏游戏和视频时也可以静音。</p><p>错过了？右键胶囊 › <i>最近的通知</i>可以再看最近 5 条。也可以设为鼠标停在胶囊上时打开（设置 › 通知）。</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zh/theme-dark.webp"><img src="../media/zh/theme-light.webp" alt="浅色和深色模式" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>浅色与深色。</h3><p>IsleBar 跟随 Windows 主题，切换的瞬间就会换色——无需重启。</p></div></div>
     </div>
   </section>
@@ -232,8 +241,8 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <section class="faq">
     <h2 class="big">常见问题</h2>
     <h3>免费吗？</h3><p>是的——基于 MIT 许可证免费开源。欢迎在 GitHub 上提交修复、想法和反馈。</p>
-    <h3>在 Windows 上怎样在 Claude Code 或 Codex 完成时收到提醒？</h3><p>安装 IsleBar 并开启 Claude Code / Codex 连接（安装时勾选一项）。需要你回答时胶囊显示橙色边框，完成时显示绿色边框并播放提示音，无需一直盯着终端。</p>
-    <h3>必须安装 Claude Code 或 Codex 吗？</h3><p>只有 AI 功能需要——在栏上提问，以及查看工作中 · 等你回复 · 已完成。音乐、计时器、下载和通知无需它们也能使用；文件搜索需要 Everything。</p>
+    <h3>在 Windows 上怎样在 Claude Code、Codex 或 Antigravity 完成时收到提醒？</h3><p>安装 IsleBar 并开启 Claude Code / Codex / Antigravity 连接（安装时勾选一项）。需要你回答时胶囊显示橙色边框，完成时显示绿色边框并播放提示音，无需一直盯着终端。</p>
+    <h3>必须安装 Claude Code、Codex 或 Antigravity 吗？</h3><p>只有 AI 功能需要——在栏上提问，以及查看工作中 · 等你回复 · 已完成。音乐、计时器、下载和通知无需它们也能使用；文件搜索需要 Everything。 两个都不用？在设置 › AI 中选择<i>无</i>，AI 选项就会隐藏。</p>
     <h3>会把我的数据发送到别处吗？</h3><p>不会。它只在你的电脑上运行。崩溃报告需要你主动开启，且只包含错误信息、版本号和基本设备信息——绝不包含窗口标题、文件、提示词或你的 IP。<a href="../privacy.html">隐私政策</a>。</p>
     <h3>Windows 提示“Windows 已保护你的电脑”。</h3><p>请选择 <i>更多信息 → 仍要运行</i>，或从 <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a> 获取由 Microsoft 签名的版本。</p>
     <h3>如何卸载？</h3><p>设置 › 应用 › IsleBar › 卸载。原来的搜索框会恢复，IsleBar 的钩子也会一并移除(商店版请先在 IsleBar 设置中关闭 Claude Code / Codex 连接)。</p>
@@ -256,7 +265,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
     <nav class="langs" aria-label="Language"><a href="../" data-lang="en" hreflang="en">English</a> · <a href="../ko/" data-lang="ko" hreflang="ko">한국어</a> · <a href="../ja/" data-lang="ja" hreflang="ja">日本語</a> · <b>简体中文</b> · <a href="../zh-tw/" data-lang="zht" hreflang="zh-Hant">繁體中文</a> · <a href="../fr/" data-lang="fr" hreflang="fr">Français</a> · <a href="../de/" data-lang="de" hreflang="de">Deutsch</a> · <a href="../it/" data-lang="it" hreflang="it">Italiano</a> · <a href="../pt/" data-lang="pt" hreflang="pt-BR">Português</a> · <a href="../es/" data-lang="es" hreflang="es">Español</a></nav>
     <a href="../privacy.html">隐私</a> ·
     IsleBar 是一个非官方的个人业余项目，与 Microsoft、Anthropic 或 OpenAI 均无关联，也未获得其认可。<br>
-    Windows 是 Microsoft 的商标。“Claude”和“Claude Code”是 Anthropic PBC 的商标；“OpenAI”和“Codex”是 OpenAI 的商标。栏中显示的标志读取自用户电脑上已安装的软件。
+    Windows 是 Microsoft 的商标。“Claude”和“Claude Code”是 Anthropic PBC 的商标；“OpenAI”和“Codex”是 OpenAI 的商标。“Antigravity”和“Gemini”是 Google LLC 的商标。栏中显示的标志读取自用户电脑上已安装的软件。
   </footer>
 </div>
 <script>
