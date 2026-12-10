@@ -10,6 +10,7 @@
   "cta_github": "GitHub で見る",
   "cta_store": "Microsoft Store",
   "tagline": "無料 · オープンソース（MIT） · アカウント不要 · データは PC の中だけ",
+  "winget_line": "ターミナルからは <code>winget install ds3owl.IsleBar</code>",
   "film_label": "IsleBar 紹介動画：スクリーンショットをバーにドロップ、長い質問、ターミナルで作業する Claude、応答待ち、完了、Codex、タイマー、ファイル、ダウンロード、通知、音楽、ライト・ダークモード",
   "works_title": "一緒に使うと便利なもの",
   "or": "または",

@@ -10,6 +10,7 @@
   "cta_github": "在 GitHub 上查看",
   "cta_store": "Microsoft Store",
   "tagline": "免費 · 開放原始碼（MIT） · 不需帳號 · 資料只留在你的電腦",
+  "winget_line": "或在終端機輸入 <code>winget install ds3owl.IsleBar</code>",
   "film_label": "IsleBar 介紹影片：把螢幕擷取畫面拖到列上、長問題、Claude 在終端機裡工作、等你回覆、已完成、Codex、計時器、檔案、下載、通知、音樂、淺色與深色模式",
   "works_title": "搭配使用更好用",
   "or": "或",

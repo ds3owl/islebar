@@ -3,7 +3,7 @@
 # Every page has its own address (so search engines index each language), links to the others (hreflang), plays the film
 # in its own language and the visitor's light/dark theme, and the English page sends a first-time visitor to their language.
 #   python scripts/build-site.py
-import json, os, re, html
+import json, os, re, html, importlib.util
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs')
@@ -26,6 +26,11 @@ LANGS = [
     ('pt', 'pt/', 'pt-BR', 'pt_BR', 'Português'),
     ('es', 'es/', 'es', 'es_ES', 'Español'),
 ]
+
+
+# the guides list on the home pages of the languages that have guides (scripts/build-guides.py)
+_spec = importlib.util.spec_from_file_location('build_guides', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build-guides.py'))
+GUIDES = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(GUIDES)
 
 
 def load(code):
@@ -100,7 +105,7 @@ def build(code, path, lang, locale, own_name, en):
     }, ensure_ascii=False, indent=2)
     values = {**t, 'version_html': version_html, 'ld_video': ld_video, 'html_lang': lang, 'og_locale': locale, 'canonical': SITE + path, 'hreflang': hreflang, 'film': code,
               'root': root, 'features': feats, 'faq_html': faq, 'lang_links': links, 'ld_app': ld_app, 'ld_faq': ld_faq,
-              'redirect': redirect, 'style': style}
+              'redirect': redirect, 'style': style, 'guides_html': GUIDES.home_links(code)}
     page = re.sub(r'\{\{(\w+)\}\}', lambda m: str(values[m[1]]), page)
     page = page.replace('{{root}}', root)
     out = os.path.join(DOCS, path, 'index.html')

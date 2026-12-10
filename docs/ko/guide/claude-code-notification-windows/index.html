@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윈도우에서 Claude Code 작업이 끝나면 알림 받기 – IsleBar</title>
+<meta name="description" content="Claude Code, Codex, Antigravity가 작업 중인지 끝났는지, Claude Code나 Codex가 답을 기다리는지를 윈도우 11 작업 표시줄에서 봅니다. 작업이 끝나면 알림음도 울립니다. 무료 오픈소스.">
+<link rel="canonical" href="https://ds3owl.github.io/islebar/ko/guide/claude-code-notification-windows/">
+<link rel="alternate" hreflang="en" href="https://ds3owl.github.io/islebar/guide/claude-code-notification-windows/">
+<link rel="alternate" hreflang="ko" href="https://ds3owl.github.io/islebar/ko/guide/claude-code-notification-windows/">
+<link rel="alternate" hreflang="zh-Hant" href="https://ds3owl.github.io/islebar/zh-tw/guide/claude-code-notification-windows/">
+<link rel="alternate" hreflang="x-default" href="https://ds3owl.github.io/islebar/guide/claude-code-notification-windows/">
+<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="윈도우에서 Claude Code 작업이 끝나면 알림 받기 – IsleBar">
+<meta property="og:description" content="Claude Code, Codex, Antigravity가 작업 중인지 끝났는지, Claude Code나 Codex가 답을 기다리는지를 윈도우 11 작업 표시줄에서 봅니다. 작업이 끝나면 알림음도 울립니다. 무료 오픈소스.">
+<meta property="og:image" content="https://ds3owl.github.io/islebar/media/og.png">
+<meta property="og:url" content="https://ds3owl.github.io/islebar/ko/guide/claude-code-notification-windows/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ds3owl.github.io/islebar/media/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "윈도우에서 Claude Code 작업이 끝나면 알림 받기",
+  "description": "Claude Code, Codex, Antigravity가 작업 중인지 끝났는지, Claude Code나 Codex가 답을 기다리는지를 윈도우 11 작업 표시줄에서 봅니다. 작업이 끝나면 알림음도 울립니다. 무료 오픈소스.",
+  "inLanguage": "ko",
+  "url": "https://ds3owl.github.io/islebar/ko/guide/claude-code-notification-windows/",
+  "image": "https://ds3owl.github.io/islebar/media/og.png",
+  "dateModified": "2026-12-09",
+  "author": {
+    "@type": "Person",
+    "name": "ds3owl",
+    "url": "https://ds3owl.github.io/"
+  },
+  "about": {
+    "@type": "SoftwareApplication",
+    "name": "IsleBar",
+    "operatingSystem": "Windows 11",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://ds3owl.github.io/islebar/ko/",
+    "softwareVersion": "0.3.0",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "IsleBar",
+      "item": "https://ds3owl.github.io/islebar/ko/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "윈도우에서 Claude Code 작업이 끝나면 알림 받기",
+      "item": "https://ds3owl.github.io/islebar/ko/guide/claude-code-notification-windows/"
+    }
+  ]
+}
+</script>
+<style>
+:root { --bg:#fbfbfd; --ink:#1d1d1f; --muted:#6e6e73; --card:#ffffff; --line:#e5e5ea; --accent:#0a66d6; --warn:#c77700; --ok:#1f8a3b; --bad:#c42b1c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#07070b; --ink:#f5f5f7; --muted:#a1a1aa; --card:#121219; --line:#26262f; --accent:#6aa8ff; --warn:#f0a541; --ok:#5fd17a; --bad:#ff5f57; } }
+:root[data-theme="dark"] { --bg:#07070b; --ink:#f5f5f7; --muted:#a1a1aa; --card:#121219; --line:#26262f; --accent:#6aa8ff; --warn:#f0a541; --ok:#5fd17a; --bad:#ff5f57; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--ink); }
+body { font-family:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif; line-height:1.55; }
+html:lang(ja) body { font-family:"Segoe UI Variable Display","Segoe UI","Yu Gothic UI","Meiryo","Hiragino Sans",system-ui,sans-serif; }
+html:lang(zh-Hans) body { font-family:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; }
+html:lang(zh-Hant) body { font-family:"Segoe UI Variable Display","Segoe UI","Microsoft JhengHei UI","PingFang TC",system-ui,sans-serif; }
+html:lang(ko) body { font-family:"Segoe UI Variable Display","Segoe UI","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; word-break:keep-all; }
+a { color:var(--accent); text-decoration:none; }
+.wrap { max-width:1080px; margin:0 auto; padding:0 16px; }
+.home { padding:18px 0 0; font-size:14px; }
+.home a { color:var(--muted); }
+.home a:hover { color:var(--accent); }
+header { text-align:center; padding:72px 0 28px; }
+h1 { font-size:clamp(44px,8vw,88px); line-height:1; margin:0; letter-spacing:-.02em; }
+.lede { font-size:clamp(19px,2.6vw,26px); color:var(--muted); margin:16px auto 0; max-width:760px; }
+.cta { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:30px 0 8px; }
+.btn { display:inline-block; padding:13px 26px; border-radius:999px; font-weight:600; font-size:17px; }
+.btn.primary { background:var(--ink); color:var(--bg); }
+.film video { background:var(--bg); }
+.btn.ghost { border:1px solid var(--line); color:var(--ink); }
+.small { color:var(--muted); font-size:14px; }
+.version { margin-top:4px; } .film-text { margin:12px auto 0; max-width:860px; text-align:center; }
+.film { margin:34px auto 0; border-radius:18px; overflow:hidden; border:1px solid var(--line); background:#000; }
+.film video { display:block; width:100%; height:auto; }
+.need { margin:44px auto 0; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:14px; padding:18px 22px; }
+.need h2 { font-size:19px; margin:0 0 8px; }
+.need ul { margin:0; padding-left:20px; }
+.need li { margin:4px 0; }
+section h2.big { font-size:clamp(30px,4.6vw,46px); text-align:center; margin:84px 0 8px; letter-spacing:-.01em; }
+section p.sub { text-align:center; color:var(--muted); margin:0 auto 30px; max-width:640px; font-size:18px; }
+.grid { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
+.tile { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.tile img { display:block; width:100%; height:auto; }
+.tile div { padding:14px 18px 18px; }
+.tile b { font-size:18px; }
+.tile span { display:block; color:var(--muted); font-size:15px; margin-top:2px; }
+.feats { display:flex; flex-direction:column; gap:56px; margin-top:12px; }
+.feat { display:grid; grid-template-columns:1.25fr 1fr; gap:36px; align-items:center; }
+.feat:nth-child(even) .media { order:2; }
+.feat .media { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.feat > * { min-width:0; }
+.feat .media img { display:block; width:100%; max-width:100%; height:auto; }
+.feat h3 { font-size:clamp(24px,3vw,32px); margin:0 0 10px; letter-spacing:-.01em; }
+.feat p { margin:0 0 10px; color:var(--muted); font-size:17px; }
+.feat ul { margin:0; padding-left:20px; color:var(--muted); font-size:16px; }
+.feat li { margin:5px 0; }
+kbd { font:600 13px/1 "Segoe UI",system-ui,sans-serif; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:2px 6px; background:var(--card); color:var(--ink); }
+code { font-size:15px; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:1px 5px; color:var(--ink); }
+@media (max-width:720px) { .feat { grid-template-columns:1fr; gap:16px; } .feat:nth-child(even) .media { order:0; } }
+.faq { max-width:760px; margin:0 auto; }
+.faq h3 { font-size:18px; margin:26px 0 4px; }
+.faq p { margin:0; color:var(--muted); }
+.faq.guides ul { margin:8px 0 0; padding-left:20px; }
+.faq.guides li { margin:6px 0; font-size:17px; }
+.faq.help { max-width:none; }   /* the five help buttons fit on one line */
+nav.langs { margin:0 0 14px; line-height:2; }
+nav.langs a, nav.langs b { white-space:nowrap; }
+footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 40px; }
+@media (max-width:720px) { .grid { grid-template-columns:1fr; } header { padding-top:48px; } }
+</style>
+<style>
+.guide { max-width:760px; margin:0 auto; }
+.guide header { text-align:left; padding:40px 0 0; }
+.guide h1 { font-size:clamp(30px,4.4vw,44px); line-height:1.15; letter-spacing:-.015em; margin:0; }
+.guide .story { margin:14px 0 0; max-width:none; }
+.guide .lede { margin:14px 0 0; max-width:none; font-size:clamp(18px,2.2vw,21px); }
+.guide h2 { font-size:24px; margin:44px 0 10px; letter-spacing:-.01em; }
+.guide p, .guide li { font-size:17px; }
+.guide p { margin:0 0 12px; }
+.guide ol, .guide ul { padding-left:22px; margin:0 0 12px; }
+.guide li { margin:6px 0; }
+.guide .shot { margin:18px 0 6px; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.guide .shot img { display:block; width:100%; height:auto; }
+.guide .cta { justify-content:flex-start; margin:20px 0 6px; }
+.guide .winget { margin:6px 0 0; }
+.guide .faq { max-width:none; }
+.guide .more { list-style:none; padding:0; }
+.guide .more li { margin:8px 0; }
+.crumbs { font-size:14px; color:var(--muted); padding:18px 0 0; }
+.crumbs a { color:var(--muted); }
+.crumbs a:hover { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap guide">
+  <nav class="crumbs"><a href="../../../ko/">IsleBar</a> › 사용법</nav>
+  <header>
+    <h1>윈도우에서 Claude Code 작업이 끝나면 알림 받기</h1>
+    <p class="lede">Windows 11에서 Claude Code가 끝났을 때 알림을 받으려면 무료 오픈소스 앱 IsleBar를 설치하세요. Claude Code나 Codex가 답을 기다리면 작업 표시줄에 주황 테두리가, Claude Code, Codex, Antigravity 작업이 끝나면 초록 테두리가 보이고 부드러운 알림음이 울립니다.</p>
+    <p class="story">Claude Code에게 일을 맡기고 다른 창으로 넘어가면 끝났는지 확인하는 걸 잊기 쉽습니다. 중간에 권한을 묻고 멈춰 있는 줄도 모릅니다. IsleBar는 "끝났나?"에 대한 답을 작업 표시줄에 보여 줍니다.</p>
+  </header>
+<section><h2>이렇게 보입니다</h2><div class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../media/ko/hero-dark.webp"><img src="../../../media/ko/hero-light.webp" alt="Claude 작업 중, 주황 테두리로 확인 필요, 초록 테두리로 완료" loading="lazy" width="960" height="540"></picture></div><ul><li><b>작업 중</b> — 작업 표시줄 검색창 자리에 <i>Claude 작업 중</i>과 내 질문이 보입니다.</li><li><b>주황 테두리 — 확인 필요.</b> Claude Code가 권한을 묻거나 질문이 있습니다. 터미널에서 답하면 다시 <i>작업 중</i>으로 돌아갑니다.</li><li><b>초록 테두리 — 완료.</b> 부드러운 알림음이 울립니다. 그 터미널을 보거나, 바를 클릭하거나, 세션을 닫을 때까지 초록으로 남아 있어서 자리를 비웠다 와도 놓치지 않습니다.</li><li><b>빨강</b> — 요금제 사용 한도에 닿았거나(풀리는 시각도 함께 표시) 오류로 멈췄습니다.</li></ul></section><section><h2>설정 방법</h2><ol><li>IsleBar를 설치합니다. GitHub 설치 파일, Microsoft Store, <code>winget install ds3owl.IsleBar</code> 중 편한 것으로 받으면 됩니다.</li><li>설치 화면에서 <i>Claude Code / Codex / Antigravity 연결</i>을 켜 둡니다. Store 버전은 바에 뜨는 <i>눌러서 연결</i> 카드를 누릅니다.</li><li>평소처럼 아무 터미널에서나 Claude Code를 시작합니다. 다음 질문부터 바가 따라갑니다.</li></ol><p>Codex CLI도 세 가지 상태가 똑같이 보입니다. 연결한 뒤 Codex를 처음 시작하면 새 훅을 믿을지 한 번 묻는데, <i>Trust all and continue</i>를 고르면 됩니다. Antigravity CLI는 <i>작업 중</i>과 <i>완료</i>가 보입니다.</p></section><section><h2>어떻게 알 수 있나요</h2><p>Claude Code는 "권한을 기다림", "끝남" 같은 순간에 명령을 실행할 수 있습니다. 이것을 훅이라고 합니다. 연결하면 <code>~/.claude/settings.json</code>에 IsleBar 명령이 더해집니다. 다른 훅은 건드리지 않고, 파일은 먼저 백업합니다. PC 밖으로 나가는 정보는 없습니다.</p><p>질문을 작업 표시줄에서 바로 시작할 수도 있습니다. 바를 클릭하거나 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>를 누르고, 입력한 뒤 <kbd>Enter</kbd>를 누르면 터미널이 열리고 Claude Code가 바로 일을 시작합니다.</p></section>
+  <section>
+    <h2>IsleBar 받기</h2>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">Windows 11용 다운로드</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
+      <a class="btn ghost" href="../../../ko/">다른 기능 보기</a>
+    </div>
+    <p class="small winget">터미널에서는 <code>winget install ds3owl.IsleBar</code> · 무료 · 오픈소스(MIT)</p>
+  </section>
+  <section class="faq">
+    <h2>자주 묻는 질문</h2>
+    <h3>알림음을 끌 수 있나요?</h3><p>방해 금지 모드일 때는 울리지 않습니다. 설정에서 게임이나 영상이 전체 화면일 때 끄도록 할 수도 있습니다.</p>
+    <h3>세션을 여러 개 돌리고 있어요.</h3><p>가장 급한 것 하나가 보이고, 다른 세션이 더 있으면 작은 점으로 알려 줍니다.</p>
+    <h3>연결은 어떻게 끊나요?</h3><p>설정 › AI에 연결을 끊는 스위치가 있습니다. 설치 파일 버전은 삭제할 때 IsleBar의 훅만 지웁니다. Store 버전은 삭제하기 전에 이 스위치를 꺼 주세요.</p>
+  </section>
+  <section>
+    <h2>다른 사용법</h2>
+    <ul class="more">
+      <li><a href="../../../ko/guide/now-playing-taskbar/">작업 표시줄에서 지금 재생 중인 노래 보기</a></li>
+      <li><a href="../../../ko/guide/pomodoro-timer-taskbar/">작업 표시줄에 뽀모도로 타이머 띄우기</a></li>
+    </ul>
+  </section>
+  <footer>
+    <nav class="langs" aria-label="Language"><a href="../../../guide/claude-code-notification-windows/" hreflang="en">English</a> · <b>한국어</b> · <a href="../../../zh-tw/guide/claude-code-notification-windows/" hreflang="zh-Hant">繁體中文</a></nav>
+    IsleBar는 비공식 개인 프로젝트로, Microsoft, Anthropic, OpenAI, Google과 관련이 없으며 그들의 승인을 받지 않았습니다.<br>
+    Windows는 Microsoft의 상표입니다. “Claude”와 “Claude Code”는 Anthropic PBC, “OpenAI”와 “Codex”는 OpenAI의 상표입니다. “Antigravity”와 “Gemini”는 Google LLC의 상표입니다. 바에 보이는 로고는 사용자 PC에 이미 설치된 프로그램에서 읽어 옵니다.
+  </footer>
+</div>
+</body>
+</html>

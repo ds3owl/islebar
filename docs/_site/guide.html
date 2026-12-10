@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="{{html_lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{canonical}}">
+{{hreflang}}
+<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://ds3owl.github.io/islebar/media/og.png">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:locale" content="{{og_locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ds3owl.github.io/islebar/media/og.png">
+<script type="application/ld+json">
+{{ld_article}}
+</script>
+<script type="application/ld+json">
+{{ld_crumbs}}
+</script>
+{{style}}
+<style>
+.guide { max-width:760px; margin:0 auto; }
+.guide header { text-align:left; padding:40px 0 0; }
+.guide h1 { font-size:clamp(30px,4.4vw,44px); line-height:1.15; letter-spacing:-.015em; margin:0; }
+.guide .story { margin:14px 0 0; max-width:none; }
+.guide .lede { margin:14px 0 0; max-width:none; font-size:clamp(18px,2.2vw,21px); }
+.guide h2 { font-size:24px; margin:44px 0 10px; letter-spacing:-.01em; }
+.guide p, .guide li { font-size:17px; }
+.guide p { margin:0 0 12px; }
+.guide ol, .guide ul { padding-left:22px; margin:0 0 12px; }
+.guide li { margin:6px 0; }
+.guide .shot { margin:18px 0 6px; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.guide .shot img { display:block; width:100%; height:auto; }
+.guide .cta { justify-content:flex-start; margin:20px 0 6px; }
+.guide .winget { margin:6px 0 0; }
+.guide .faq { max-width:none; }
+.guide .more { list-style:none; padding:0; }
+.guide .more li { margin:8px 0; }
+.crumbs { font-size:14px; color:var(--muted); padding:18px 0 0; }
+.crumbs a { color:var(--muted); }
+.crumbs a:hover { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap guide">
+  <nav class="crumbs"><a href="{{home}}">IsleBar</a> › {{crumb}}</nav>
+  <header>
+    <h1>{{h1}}</h1>
+    <p class="lede">{{answer}}</p>
+    <p class="story">{{lede}}</p>
+  </header>
+{{body}}
+  <section>
+    <h2>{{get_title}}</h2>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">{{cta_download}}</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">{{cta_store}}</a>
+      <a class="btn ghost" href="{{home}}">{{cta_home}}</a>
+    </div>
+    <p class="small winget">{{winget_line}}</p>
+  </section>
+{{faq_html}}
+  <section>
+    <h2>{{more_title}}</h2>
+    <ul class="more">
+{{more}}
+    </ul>
+  </section>
+  <footer>
+    <nav class="langs" aria-label="Language">{{lang_links}}</nav>
+    {{footer_unofficial}}<br>
+    {{footer_trademarks}}
+  </footer>
+</div>
+</body>
+</html>

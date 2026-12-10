@@ -10,6 +10,7 @@
   "cta_github": "Auf GitHub ansehen",
   "cta_store": "Microsoft Store",
   "tagline": "Kostenlos · Open Source (MIT) · Kein Konto · Privat von Anfang an",
+  "winget_line": "Oder im Terminal: <code>winget install ds3owl.IsleBar</code>",
   "film_label": "IsleBar-Film: ein Screenshot auf die Leiste gezogen, eine lange Frage, Claude arbeitet im Terminal, braucht dich, fertig, Codex, Timer, Dateien, Downloads, Hinweise, Musik, heller und dunkler Modus",
   "works_title": "Passt perfekt zu",
   "or": "oder",

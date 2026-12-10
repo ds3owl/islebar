@@ -10,6 +10,7 @@
   "cta_github": "GitHub에서 보기",
   "cta_store": "Microsoft Store",
   "tagline": "무료 · 오픈소스(MIT) · 계정 필요 없음 · 개인정보는 PC 안에",
+  "winget_line": "터미널에서는 <code>winget install ds3owl.IsleBar</code>",
   "film_label": "IsleBar 소개 영상: 스크린샷을 바에 끌어다 놓고 긴 질문, 터미널에서 일하는 Claude, 답변 필요, 완료, Codex, 타이머, 파일, 다운로드, 알림, 음악, 라이트·다크 모드",
   "works_title": "같이 쓰면 좋은 프로그램",
   "or": "또는",

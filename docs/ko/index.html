@@ -227,6 +227,8 @@ code { font-size:15px; background:var(--card); border:1px solid var(--line); bor
 .faq { max-width:760px; margin:0 auto; }
 .faq h3 { font-size:18px; margin:26px 0 4px; }
 .faq p { margin:0; color:var(--muted); }
+.faq.guides ul { margin:8px 0 0; padding-left:20px; }
+.faq.guides li { margin:6px 0; font-size:17px; }
 .faq.help { max-width:none; }   /* the five help buttons fit on one line */
 nav.langs { margin:0 0 14px; line-height:2; }
 nav.langs a, nav.langs b { white-space:nowrap; }
@@ -246,6 +248,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
       <a class="btn ghost" href="https://github.com/ds3owl/islebar">GitHub에서 보기</a>
     </div>
     <div class="small">무료 · 오픈소스(MIT) · 계정 필요 없음 · 개인정보는 PC 안에</div>
+    <div class="small">터미널에서는 <code>winget install ds3owl.IsleBar</code></div>
     <div class="small version">버전 <a href="https://github.com/ds3owl/islebar/releases/tag/v0.3.0">0.3.0</a> · 업데이트 <time datetime="2026-12-09">2026-12-09</time></div>
     <div class="film">
       <video id="film" poster="../media/films/IsleBar-ko-light.jpg" autoplay muted loop playsinline controls preload="metadata"
@@ -289,6 +292,14 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
     </div>
   </section>
 
+  <section class="faq guides">
+    <h2 class="big">사용법</h2>
+    <ul>
+      <li><a href="guide/claude-code-notification-windows/">윈도우에서 Claude Code 작업이 끝나면 알림 받기</a></li>
+      <li><a href="guide/now-playing-taskbar/">작업 표시줄에서 지금 재생 중인 노래 보기</a></li>
+      <li><a href="guide/pomodoro-timer-taskbar/">작업 표시줄에 뽀모도로 타이머 띄우기</a></li>
+    </ul>
+  </section>
   <section class="faq">
     <h2 class="big">자주 묻는 질문</h2>
     <h3>IsleBar는 무엇인가요?</h3><p>IsleBar는 Windows 11(x64) 작업 표시줄 검색창을 다이내믹 아일랜드로 바꾸어 음악, 타이머, 다운로드, 알림, AI 상태를 보여 주고 검색도 할 수 있게 하는 무료 오픈소스(MIT) 앱입니다. 뽀모도로, 설치된 앱과 웹 검색, Everything을 이용한 파일 검색, 그리고 Claude Code, Codex, Antigravity 상태 표시를 지원합니다. 계정 없이 PC에서 실행되며, 충돌 보고는 선택 사항입니다.</p>

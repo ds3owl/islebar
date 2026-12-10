@@ -227,6 +227,8 @@ code { font-size:15px; background:var(--card); border:1px solid var(--line); bor
 .faq { max-width:760px; margin:0 auto; }
 .faq h3 { font-size:18px; margin:26px 0 4px; }
 .faq p { margin:0; color:var(--muted); }
+.faq.guides ul { margin:8px 0 0; padding-left:20px; }
+.faq.guides li { margin:6px 0; font-size:17px; }
 .faq.help { max-width:none; }   /* the five help buttons fit on one line */
 nav.langs { margin:0 0 14px; line-height:2; }
 nav.langs a, nav.langs b { white-space:nowrap; }
@@ -246,6 +248,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
       <a class="btn ghost" href="https://github.com/ds3owl/islebar">在 GitHub 上查看</a>
     </div>
     <div class="small">免費 · 開放原始碼（MIT） · 不需帳號 · 資料只留在你的電腦</div>
+    <div class="small">或在終端機輸入 <code>winget install ds3owl.IsleBar</code></div>
     <div class="small version">版本 <a href="https://github.com/ds3owl/islebar/releases/tag/v0.3.0">0.3.0</a> · 更新於 <time datetime="2026-12-09">2026-12-09</time></div>
     <div class="film">
       <video id="film" poster="../media/films/IsleBar-zht-light.jpg" autoplay muted loop playsinline controls preload="metadata"
@@ -289,6 +292,14 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
     </div>
   </section>
 
+  <section class="faq guides">
+    <h2 class="big">使用教學</h2>
+    <ul>
+      <li><a href="guide/claude-code-notification-windows/">在 Windows 上，Claude Code 完成時收到通知</a></li>
+      <li><a href="guide/now-playing-taskbar/">在工作列顯示正在播放的歌曲</a></li>
+      <li><a href="guide/pomodoro-timer-taskbar/">在工作列放一個番茄鐘</a></li>
+    </ul>
+  </section>
   <section class="faq">
     <h2 class="big">常見問題</h2>
     <h3>IsleBar 是什麼？</h3><p>IsleBar 是一款適用於 Windows 11（x64）的免費開源（MIT）應用程式，能將工作列搜尋框變成動態島膠囊，顯示音樂、計時器、下載、通知與 AI 狀態，還能搜尋。它支援番茄鐘、已安裝應用程式與網頁搜尋、搭配 Everything 的檔案搜尋，以及 Claude Code、Codex 或 Antigravity 的狀態顯示。不需要帳號，直接在你的電腦上執行，當機報告由你選擇是否開啟。</p>

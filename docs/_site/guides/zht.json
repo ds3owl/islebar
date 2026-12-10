@@ -1,0 +1,57 @@
+{
+  "crumb": "使用教學",
+  "get_title": "取得 IsleBar",
+  "cta_download": "下載 Windows 11 版",
+  "cta_store": "Microsoft Store",
+  "cta_home": "看看其他功能",
+  "winget_line": "或在終端機輸入 <code>winget install ds3owl.IsleBar</code> · 免費 · 開放原始碼（MIT）",
+  "more_title": "更多教學",
+  "home_guides_title": "使用教學",
+  "guides": [
+    {
+      "slug": "claude-code-notification-windows",
+      "title": "在 Windows 上 Claude Code 完成時收到通知 – IsleBar",
+      "h1": "在 Windows 上，Claude Code 完成時收到通知",
+      "link": "在 Windows 上，Claude Code 完成時收到通知",
+      "description": "在 Windows 11 工作列上查看 Claude Code、Codex 或 Antigravity 在工作中還是已完成，以及 Claude Code 或 Codex 何時待確認，完成時還會播放提示音。免費開源。",
+      "answer": "想在 Windows 11 上知道 Claude Code 何時完成，可以安裝免費開源的 IsleBar：Claude Code 或 Codex 需要你回答時，工作列膠囊會顯示橘色邊框；Claude Code、Codex 或 Antigravity 完成時，則顯示綠色邊框並播放輕柔的提示音。",
+      "lede": "把工作交給 Claude Code 之後切到別的視窗，很容易忘了回來看。它也可能中途停下來請求權限，一直等著你。IsleBar 把「做完了嗎？」的答案放在工作列上。",
+      "body": "<section><h2>你會看到什麼</h2><div class=\"shot\">{{pic:hero:960:540:Claude 工作中，橘色邊框表示待確認，綠色邊框表示完成}}</div><ul><li><b>工作中</b> — 工作列搜尋框的位置顯示 <i>Claude 工作中</i> 和你的問題。</li><li><b>橘色邊框 — 待確認。</b> Claude Code 正在請求權限或有問題要問。在終端機回答後，膠囊會回到 <i>工作中</i>。</li><li><b>綠色邊框 — 完成</b>，並播放輕柔的提示音。在你看那個終端機、點一下膠囊，或關閉工作階段之前，它會一直保持綠色，離開座位回來也不會錯過。</li><li><b>紅色</b> — 已達方案的用量上限（同時顯示重置時間），或因錯誤而停止。</li></ul></section><section><h2>設定方法</h2><ol><li>安裝 IsleBar：GitHub 的安裝程式、Microsoft Store，或 <code>winget install ds3owl.IsleBar</code>，選一個就好。</li><li>在安裝程式中保持勾選 <i>連接 Claude Code / Codex / Antigravity</i>。Store 版請按膠囊上出現的 <i>按一下連接</i> 卡片。</li><li>照平常一樣在任何終端機啟動 Claude Code。從下一個問題開始，膠囊就會跟著顯示。</li></ol><p>Codex CLI 也會顯示同樣的三種狀態。連接後第一次啟動 Codex 時，它會詢問一次是否信任新的掛鉤，選擇 <i>Trust all and continue</i> 即可。Antigravity CLI 會顯示 <i>工作中</i> 和 <i>完成</i>。</p></section><section><h2>原理</h2><p>Claude Code 可以在「等待權限」、「完成」等時刻執行指令，這叫做掛鉤（hook）。連接時，IsleBar 會把自己的指令加到 <code>~/.claude/settings.json</code>。你的其他掛鉤不會被動到，檔案也會先備份。沒有任何資料離開你的電腦。</p><p>你也可以直接從工作列開始提問：點一下膠囊（或按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>），輸入後按 <kbd>Enter</kbd>，終端機就會開啟，Claude Code 直接開始工作。</p></section>",
+      "faq": [
+        ["可以關掉提示音嗎？", "勿擾模式時不會響。也可以在設定中讓它在遊戲或影片全螢幕時靜音。"],
+        ["我同時開了好幾個工作階段。", "會顯示最需要注意的那一個，小圓點表示還有其他的。"],
+        ["要怎麼取消連接？", "設定 › AI 裡有取消連接的開關。安裝程式版在解除安裝時只會移除 IsleBar 自己的掛鉤。Store 版請在解除安裝前先關掉這個開關。"]
+      ]
+    },
+    {
+      "slug": "now-playing-taskbar",
+      "title": "在 Windows 11 工作列顯示正在播放的歌曲 – IsleBar",
+      "h1": "在 Windows 11 工作列顯示正在播放的歌曲",
+      "link": "在工作列顯示正在播放的歌曲",
+      "description": "在 Windows 11 工作列搜尋框的位置看到目前的歌曲、專輯封面和播放按鈕。支援大多數音樂 App 和瀏覽器裡的 YouTube。免費。",
+      "answer": "想在 Windows 11 工作列顯示正在播放的歌曲，可以安裝免費開源（MIT）的動態島應用程式 IsleBar：它直接在電腦上執行、不需要帳號，不搭配 AI 也能使用（設定 › AI › <i>無</i>）。",
+      "lede": "想知道正在播哪首歌或想跳下一首，通常得打開音樂 App 或音量面板。IsleBar 把它放在工作列搜尋框的位置，視線本來就會經過的地方。",
+      "body": "<section><h2>你會看到什麼</h2><div class=\"shot\">{{pic:music:800:450:正在播放：專輯封面，以及染上專輯顏色的音樂條}}</div><ul><li>歌曲名稱、歌手和專輯封面。</li><li>音樂條和細細的播放進度線，染上專輯的顏色。</li><li>滑鼠移上去會出現 ⏮ ⏯ ⏭。</li></ul></section><section><h2>設定方法</h2><ol><li>安裝 IsleBar：GitHub 的安裝程式、Microsoft Store，或 <code>winget install ds3owl.IsleBar</code>，選一個就好。</li><li>播放音樂。不需要連接任何東西。</li></ol><p>IsleBar 讀取的是 Windows 媒體控制項顯示的資訊，所以大多數音樂 App，以及瀏覽器裡的 YouTube 等播放器都能用。</p></section><section><h2>同一個位置，大家輪流用</h2><p>你啟動的計時器、完成的下載、連上的耳機會短暫出現，然後回到歌曲。播放歌曲時如果 AI 工作完成，只有邊框變成綠色，歌曲仍然看得到。只想用音樂功能的話不需要任何 AI 工具：在設定 › AI 選擇 <i>無</i>，AI 相關的部分就會消失。</p></section>",
+      "faq": [
+        ["需要帳號嗎？", "不需要。IsleBar 不需要帳號，也不會把你的任何資料傳到別處。"],
+        ["會擋住工作列圖示嗎？", "不會。膠囊只放在原本搜尋框的位置，關閉 IsleBar 後搜尋框就會恢復原狀。"],
+        ["深色模式也能用嗎？", "可以。它會跟著 Windows 的淺色或深色模式。"]
+      ]
+    },
+    {
+      "slug": "pomodoro-timer-taskbar",
+      "title": "在 Windows 11 工作列放一個番茄鐘 – IsleBar",
+      "h1": "在 Windows 11 工作列放一個番茄鐘",
+      "link": "在工作列放一個番茄鐘",
+      "description": "在工作列輸入 25m 就能開始計時，也能用番茄鐘輪流專注和休息。倒數時間就顯示在 Windows 11 工作列搜尋框的位置。免費。",
+      "answer": "想在 Windows 11 工作列放一個番茄鐘，可以安裝免費開源（MIT）的 IsleBar：它把搜尋框變成動態島膠囊來顯示計時器和番茄鐘，直接在電腦上執行且不需要帳號。",
+      "lede": "時鐘 App 的計時器會被其他視窗蓋住，手機計時器又讓你離開螢幕。IsleBar 把倒數放在工作列上，不用切換視窗就能看一眼。",
+      "body": "<section><h2>輸入就能開始</h2><div class=\"shot\">{{pic:timer:800:450:在膠囊輸入 25m 就開始 25 分鐘計時}}</div><ol><li>點一下膠囊（或按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>）。</li><li>輸入時間後按 <kbd>Enter</kbd>：<code>25m</code>、<code>90s</code>、<code>1h 30m</code>，最長 24 小時。</li><li>膠囊開始倒數。滑鼠移上去會出現 ⏸ / ▶ 和 ✕。</li></ol></section><section><h2>番茄鐘</h2><p>在膠囊上按右鍵，選擇 <b>番茄鐘</b>。它會進行四輪 25 分鐘專注和 5 分鐘休息，最後是 15 分鐘長休息，並自動進入下一個階段。時間長度可在設定 › 計時器中修改。同一個選單裡還有快速計時器（預設 5 分鐘和 25 分鐘，可修改）和 <b>碼錶</b>。膠囊上的 ⌄ 按鈕也有快速計時器和番茄鐘。</p></section><section><h2>結束時</h2><p>會播放 Windows 通知音，膠囊顯示計時器已結束，並閃爍綠色邊框。在設定 › 計時器 › <i>計時器結束後顯示</i> 可以選擇保留多久：10 秒、1 分鐘、直到點擊，或自訂時間。如果正在播放音樂，歌曲會留在膠囊上，只用邊框提醒你。</p></section>",
+      "faq": [
+        ["只用計時器也需要 AI 工具嗎？", "不需要。計時器、音樂和通知都能單獨使用。只想用這些的話，在設定 › AI 選擇 <i>無</i>。"],
+        ["番茄鐘的時間可以改嗎？", "可以。專注、休息和長休息的時間都在設定 › 計時器中。"],
+        ["會有聲音嗎？", "會。計時器結束時會播放 Windows 通知音。"]
+      ]
+    }
+  ]
+}

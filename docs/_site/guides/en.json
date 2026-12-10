@@ -1,0 +1,57 @@
+{
+  "crumb": "Guides",
+  "get_title": "Get IsleBar",
+  "cta_download": "Download for Windows 11",
+  "cta_store": "Microsoft Store",
+  "cta_home": "What else it does",
+  "winget_line": "Or in a terminal: <code>winget install ds3owl.IsleBar</code> · Free · Open source (MIT)",
+  "more_title": "More guides",
+  "home_guides_title": "Guides",
+  "guides": [
+    {
+      "slug": "claude-code-notification-windows",
+      "title": "Get notified when Claude Code finishes on Windows – IsleBar",
+      "h1": "Get notified on Windows when Claude Code finishes",
+      "link": "Get notified on Windows when Claude Code finishes",
+      "description": "See on the Windows 11 taskbar when Claude Code, Codex or Antigravity is working or done, and when Claude Code or Codex needs your answer — with a chime when done. Free and open source.",
+      "answer": "To get notified on Windows 11 when Claude Code finishes, install IsleBar: a free, open-source taskbar pill that shows an orange border when Claude Code or Codex needs your answer, and a green border with a soft chime when Claude Code, Codex or Antigravity is done.",
+      "lede": "You ask Claude Code for something, switch to another window, and forget to check back. Or it stops halfway to ask for permission and waits there. IsleBar puts the answer to “is it done yet?” on the taskbar.",
+      "body": "<section><h2>What you will see</h2><div class=\"shot\">{{pic:hero:960:540:Claude working, then needs you with an orange border, then done with a green border}}</div><ul><li><b>Working</b> — the taskbar search box turns into a pill that says <i>Claude working</i> with your question.</li><li><b>Orange border — it needs you.</b> Claude Code is asking for permission or has a question. Answer it in the terminal and the pill goes back to <i>working</i>.</li><li><b>Green border — it is done</b>, with a soft chime. It stays green until you look at that terminal, click the bar, or close the session, so you won't miss it after a coffee break.</li><li><b>Red</b> — the plan's usage limit was reached (with the time it resets), or the turn stopped on an error.</li></ul></section><section><h2>Set it up</h2><ol><li>Install IsleBar: the installer from GitHub, the Microsoft Store, or <code>winget install ds3owl.IsleBar</code>.</li><li>In the installer, keep <i>Connect Claude Code / Codex / Antigravity</i> checked. With the Store version, click the card on the bar that says <i>click to connect</i>.</li><li>Start Claude Code in any terminal as usual. The pill follows it from the next question.</li></ol><p>Codex CLI gets the same three states. The first time you start Codex after connecting, it asks you to trust the new hooks once: choose <i>Trust all and continue</i>. Antigravity CLI shows <i>working</i> and <i>done</i>.</p></section><section><h2>How it works</h2><p>Claude Code can run a command at moments like “waiting for permission” and “finished” — these are called hooks. Connecting adds IsleBar's command to <code>~/.claude/settings.json</code>; your other hooks are left alone and the file is backed up first. Nothing leaves your PC.</p><p>You can also start the question from the taskbar: click the pill (or press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>), type, and press <kbd>Enter</kbd>. A terminal opens with Claude Code already working on it.</p></section>",
+      "faq": [
+        ["Can I turn the chime off?", "The chime stays quiet during Do Not Disturb, and Settings can mute it while a game or a video is full screen."],
+        ["I run several sessions at once.", "The most urgent one is shown, and a small dot tells you there is more."],
+        ["How do I disconnect it?", "Settings › AI has a switch to disconnect. Uninstalling the installer version also removes IsleBar's hooks, and only those; with the Store version, turn the switch off before you uninstall."]
+      ]
+    },
+    {
+      "slug": "now-playing-taskbar",
+      "title": "Show the song that is playing on the Windows 11 taskbar – IsleBar",
+      "h1": "Show the song that is playing on the Windows 11 taskbar",
+      "link": "Show the song that is playing on the taskbar",
+      "description": "See the current song, album art and play/pause controls right in the Windows 11 taskbar search box. Works with most music apps and with YouTube in the browser. Free.",
+      "answer": "To show the song that is playing on the Windows 11 taskbar, install IsleBar — a free, open-source (MIT) Dynamic Island pill that runs on your PC with no account and works without AI (Settings › AI › <i>None</i>).",
+      "lede": "To see which song is playing or to skip it, you usually open the music app or the volume flyout. IsleBar shows it in the taskbar search box, where your eyes already pass.",
+      "body": "<section><h2>What you will see</h2><div class=\"shot\">{{pic:music:800:450:Now playing with album art and level bars tinted to the album}}</div><ul><li>The song title and artist, with the album art.</li><li>Level bars and a thin progress line, tinted to the album's colour.</li><li>Hover the pill for ⏮ ⏯ ⏭.</li></ul></section><section><h2>Set it up</h2><ol><li>Install IsleBar: the installer from GitHub, the Microsoft Store, or <code>winget install ds3owl.IsleBar</code>.</li><li>Play something. There is nothing to connect.</li></ol><p>IsleBar reads what Windows' own media controls show, so it works with most music apps and with YouTube or other players in your browser.</p></section><section><h2>Other things share the same spot</h2><p>A timer you start, a download that finishes, or headphones connecting show for a moment, and then the song comes back. When an AI task finishes during a song, only the border turns green, so the music stays in view. You don't need any AI tool for music: in Settings › AI choose <i>None</i> and the AI parts go away.</p></section>",
+      "faq": [
+        ["Does it need an account?", "No. IsleBar needs no account and sends nothing about you anywhere."],
+        ["Does it cover my taskbar icons?", "No. The pill sits exactly where the taskbar search box already is, and the box goes back to normal when you close IsleBar."],
+        ["Does it work in dark mode?", "Yes. It follows Windows' light or dark mode."]
+      ]
+    },
+    {
+      "slug": "pomodoro-timer-taskbar",
+      "title": "A pomodoro timer on the Windows 11 taskbar – IsleBar",
+      "h1": "Put a pomodoro timer on the Windows 11 taskbar",
+      "link": "Put a pomodoro timer on the taskbar",
+      "description": "Start a timer by typing 25m in the taskbar, or run pomodoro rounds of focus and breaks. The countdown stays in the Windows 11 taskbar search box. Free.",
+      "answer": "To put a Pomodoro timer on the Windows 11 taskbar, install IsleBar — a free, open-source (MIT) app that turns the search box into a Dynamic Island pill for timers and Pomodoro, running on your PC with no account.",
+      "lede": "Clock app timers hide behind other windows, and a phone timer pulls you away from the screen. IsleBar keeps the countdown in the taskbar, where you can glance at it without switching windows.",
+      "body": "<section><h2>Start a timer by typing</h2><div class=\"shot\">{{pic:timer:800:450:Typing 25m into the bar starts a 25-minute timer}}</div><ol><li>Click the pill (or press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>).</li><li>Type a length and press <kbd>Enter</kbd>: <code>25m</code>, <code>90s</code>, <code>1h 30m</code> — up to 24 hours.</li><li>The pill counts down. Hover it for ⏸ / ▶ and ✕.</li></ol></section><section><h2>Pomodoro</h2><div class=\"shot\">{{pic:menu:560:244:The right-click menu: quick timers, pomodoro, stopwatch}}</div><p>Right-click the pill and choose <b>Pomodoro</b>. It runs four rounds of 25 minutes of focus with 5-minute breaks, then a 15-minute long break, and moves to the next part by itself. The lengths are in Settings › Timer. The same menu has quick timers (5 and 25 minutes, editable) and a <b>Stopwatch</b>. The ⌄ button on the pill has the quick timers and Pomodoro too.</p></section><section><h2>When it ends</h2><p>You hear the Windows notification sound and the pill shows that the timer is done with a blinking green border. Settings › Timer › <i>After a timer ends, show it for</i> sets how long it stays: 10 seconds, 1 minute, until you click, or your own time. If music is playing, the song stays on the pill and only the border tells you.</p></section>",
+      "faq": [
+        ["Do I need an AI tool for timers?", "No. Timers, music and notices work on their own. In Settings › AI choose <i>None</i> if you only want those."],
+        ["Can I change the pomodoro lengths?", "Yes — focus, break and long break are in Settings › Timer."],
+        ["Is there a sound?", "Yes, the Windows notification sound when a timer ends."]
+      ]
+    }
+  ]
+}

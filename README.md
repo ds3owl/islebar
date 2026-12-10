@@ -18,6 +18,8 @@
   &nbsp;·&nbsp; <a href="#install">Install</a>
 </p>
 
+<p align="center">or in a terminal: <code>winget install ds3owl.IsleBar</code></p>
+
 <p align="center">
   <img alt="Windows 11" src="https://img.shields.io/badge/Windows-11-0078D4">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-blue">
@@ -36,7 +38,7 @@
 > IsleBar runs on **Windows 11** (x64), with the taskbar search box shown as a box or an icon.
 
 > [!NOTE]
-> **This is an early version (0.1).** It is used daily on the author's PC, but your taskbar setup may differ. If something
+> IsleBar is used daily on the author's PC, but your taskbar setup may differ. If something
 > looks wrong, please [open an issue](../../issues/new/choose) — the installer version tells you on the bar when a fix is released.
 
 IsleBar replaces the taskbar search box with a pill you can actually type into, and the pill itself becomes the status
@@ -100,7 +102,7 @@ still see, from the corner of your eye, where it is.
   the pill goes straight back to *working*.
 - **Green border — it is done**, with a soft chime. It stays green until you look at that terminal, click the bar, or
   close the session, so you won't miss it after a coffee break.
-- Running several sessions? The most urgent one is shown and a small dot tells you there is more; right-click lists them all.
+- Running several sessions? The most urgent one is shown and a small dot tells you there is more.
 - **Usage limits and failures.** When Claude Code or Codex hits its plan's usage limit, the pill says so in red with the time it
   resets ("Claude usage limit · resets at 18:59") and keeps it up until then. A turn stopped by another error (sign-in expired,
   billing, busy servers) shows why. And the first time a 5-hour or weekly window passes 90%, a short heads-up appears.
@@ -235,6 +237,9 @@ Ten UI languages: English · 简体中文 · 繁體中文 · Français · Deutsc
 
 ## Install
 
+Three ways: the installer below, the [Microsoft Store](https://apps.microsoft.com/detail/9P1L4TH02NRQ), or
+`winget install ds3owl.IsleBar` in a terminal (it fetches the same installer).
+
 1. Download `IsleBar-Setup-<version>.exe` and run it. It installs for your user only (no admin rights) into
    `%LOCALAPPDATA%\IsleBar`, and bundles everything it needs (.NET and the Windows App SDK).
 2. Pick the options: **start IsleBar when I sign in**, and **connect Claude Code / Codex / Antigravity notifications** (see below).
@@ -334,6 +339,12 @@ Give an `--id` and push again with the same id to update one pill (without it, e
 `islebar.exe help` lists all commands. Files that haven't been touched for two minutes are ignored, so a crashed
 producer can't leave a stale pill behind. Windows PowerShell's `Out-File` writes UTF-16 — use
 `Set-Content -Encoding UTF8` (or the CLI) for the JSON route.
+
+## Guides
+
+- [Get notified on Windows when Claude Code finishes](https://ds3owl.github.io/islebar/guide/claude-code-notification-windows/)
+- [Show the song that is playing on the taskbar](https://ds3owl.github.io/islebar/guide/now-playing-taskbar/)
+- [Put a pomodoro timer on the taskbar](https://ds3owl.github.io/islebar/guide/pomodoro-timer-taskbar/)
 
 ## FAQ
 

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기 – IsleBar</title>
+<meta name="description" content="지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱과 브라우저의 유튜브에서 됩니다. 무료.">
+<link rel="canonical" href="https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/">
+<link rel="alternate" hreflang="en" href="https://ds3owl.github.io/islebar/guide/now-playing-taskbar/">
+<link rel="alternate" hreflang="ko" href="https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/">
+<link rel="alternate" hreflang="zh-Hant" href="https://ds3owl.github.io/islebar/zh-tw/guide/now-playing-taskbar/">
+<link rel="alternate" hreflang="x-default" href="https://ds3owl.github.io/islebar/guide/now-playing-taskbar/">
+<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기 – IsleBar">
+<meta property="og:description" content="지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱과 브라우저의 유튜브에서 됩니다. 무료.">
+<meta property="og:image" content="https://ds3owl.github.io/islebar/media/og.png">
+<meta property="og:url" content="https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ds3owl.github.io/islebar/media/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기",
+  "description": "지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱과 브라우저의 유튜브에서 됩니다. 무료.",
+  "inLanguage": "ko",
+  "url": "https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/",
+  "image": "https://ds3owl.github.io/islebar/media/og.png",
+  "dateModified": "2026-12-09",
+  "author": {
+    "@type": "Person",
+    "name": "ds3owl",
+    "url": "https://ds3owl.github.io/"
+  },
+  "about": {
+    "@type": "SoftwareApplication",
+    "name": "IsleBar",
+    "operatingSystem": "Windows 11",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://ds3owl.github.io/islebar/ko/",
+    "softwareVersion": "0.3.0",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "IsleBar",
+      "item": "https://ds3owl.github.io/islebar/ko/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기",
+      "item": "https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/"
+    }
+  ]
+}
+</script>
+<style>
+:root { --bg:#fbfbfd; --ink:#1d1d1f; --muted:#6e6e73; --card:#ffffff; --line:#e5e5ea; --accent:#0a66d6; --warn:#c77700; --ok:#1f8a3b; --bad:#c42b1c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#07070b; --ink:#f5f5f7; --muted:#a1a1aa; --card:#121219; --line:#26262f; --accent:#6aa8ff; --warn:#f0a541; --ok:#5fd17a; --bad:#ff5f57; } }
+:root[data-theme="dark"] { --bg:#07070b; --ink:#f5f5f7; --muted:#a1a1aa; --card:#121219; --line:#26262f; --accent:#6aa8ff; --warn:#f0a541; --ok:#5fd17a; --bad:#ff5f57; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--ink); }
+body { font-family:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif; line-height:1.55; }
+html:lang(ja) body { font-family:"Segoe UI Variable Display","Segoe UI","Yu Gothic UI","Meiryo","Hiragino Sans",system-ui,sans-serif; }
+html:lang(zh-Hans) body { font-family:"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; }
+html:lang(zh-Hant) body { font-family:"Segoe UI Variable Display","Segoe UI","Microsoft JhengHei UI","PingFang TC",system-ui,sans-serif; }
+html:lang(ko) body { font-family:"Segoe UI Variable Display","Segoe UI","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; word-break:keep-all; }
+a { color:var(--accent); text-decoration:none; }
+.wrap { max-width:1080px; margin:0 auto; padding:0 16px; }
+.home { padding:18px 0 0; font-size:14px; }
+.home a { color:var(--muted); }
+.home a:hover { color:var(--accent); }
+header { text-align:center; padding:72px 0 28px; }
+h1 { font-size:clamp(44px,8vw,88px); line-height:1; margin:0; letter-spacing:-.02em; }
+.lede { font-size:clamp(19px,2.6vw,26px); color:var(--muted); margin:16px auto 0; max-width:760px; }
+.cta { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:30px 0 8px; }
+.btn { display:inline-block; padding:13px 26px; border-radius:999px; font-weight:600; font-size:17px; }
+.btn.primary { background:var(--ink); color:var(--bg); }
+.film video { background:var(--bg); }
+.btn.ghost { border:1px solid var(--line); color:var(--ink); }
+.small { color:var(--muted); font-size:14px; }
+.version { margin-top:4px; } .film-text { margin:12px auto 0; max-width:860px; text-align:center; }
+.film { margin:34px auto 0; border-radius:18px; overflow:hidden; border:1px solid var(--line); background:#000; }
+.film video { display:block; width:100%; height:auto; }
+.need { margin:44px auto 0; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:14px; padding:18px 22px; }
+.need h2 { font-size:19px; margin:0 0 8px; }
+.need ul { margin:0; padding-left:20px; }
+.need li { margin:4px 0; }
+section h2.big { font-size:clamp(30px,4.6vw,46px); text-align:center; margin:84px 0 8px; letter-spacing:-.01em; }
+section p.sub { text-align:center; color:var(--muted); margin:0 auto 30px; max-width:640px; font-size:18px; }
+.grid { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
+.tile { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.tile img { display:block; width:100%; height:auto; }
+.tile div { padding:14px 18px 18px; }
+.tile b { font-size:18px; }
+.tile span { display:block; color:var(--muted); font-size:15px; margin-top:2px; }
+.feats { display:flex; flex-direction:column; gap:56px; margin-top:12px; }
+.feat { display:grid; grid-template-columns:1.25fr 1fr; gap:36px; align-items:center; }
+.feat:nth-child(even) .media { order:2; }
+.feat .media { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.feat > * { min-width:0; }
+.feat .media img { display:block; width:100%; max-width:100%; height:auto; }
+.feat h3 { font-size:clamp(24px,3vw,32px); margin:0 0 10px; letter-spacing:-.01em; }
+.feat p { margin:0 0 10px; color:var(--muted); font-size:17px; }
+.feat ul { margin:0; padding-left:20px; color:var(--muted); font-size:16px; }
+.feat li { margin:5px 0; }
+kbd { font:600 13px/1 "Segoe UI",system-ui,sans-serif; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:2px 6px; background:var(--card); color:var(--ink); }
+code { font-size:15px; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:1px 5px; color:var(--ink); }
+@media (max-width:720px) { .feat { grid-template-columns:1fr; gap:16px; } .feat:nth-child(even) .media { order:0; } }
+.faq { max-width:760px; margin:0 auto; }
+.faq h3 { font-size:18px; margin:26px 0 4px; }
+.faq p { margin:0; color:var(--muted); }
+.faq.guides ul { margin:8px 0 0; padding-left:20px; }
+.faq.guides li { margin:6px 0; font-size:17px; }
+.faq.help { max-width:none; }   /* the five help buttons fit on one line */
+nav.langs { margin:0 0 14px; line-height:2; }
+nav.langs a, nav.langs b { white-space:nowrap; }
+footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 40px; }
+@media (max-width:720px) { .grid { grid-template-columns:1fr; } header { padding-top:48px; } }
+</style>
+<style>
+.guide { max-width:760px; margin:0 auto; }
+.guide header { text-align:left; padding:40px 0 0; }
+.guide h1 { font-size:clamp(30px,4.4vw,44px); line-height:1.15; letter-spacing:-.015em; margin:0; }
+.guide .story { margin:14px 0 0; max-width:none; }
+.guide .lede { margin:14px 0 0; max-width:none; font-size:clamp(18px,2.2vw,21px); }
+.guide h2 { font-size:24px; margin:44px 0 10px; letter-spacing:-.01em; }
+.guide p, .guide li { font-size:17px; }
+.guide p { margin:0 0 12px; }
+.guide ol, .guide ul { padding-left:22px; margin:0 0 12px; }
+.guide li { margin:6px 0; }
+.guide .shot { margin:18px 0 6px; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.guide .shot img { display:block; width:100%; height:auto; }
+.guide .cta { justify-content:flex-start; margin:20px 0 6px; }
+.guide .winget { margin:6px 0 0; }
+.guide .faq { max-width:none; }
+.guide .more { list-style:none; padding:0; }
+.guide .more li { margin:8px 0; }
+.crumbs { font-size:14px; color:var(--muted); padding:18px 0 0; }
+.crumbs a { color:var(--muted); }
+.crumbs a:hover { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap guide">
+  <nav class="crumbs"><a href="../../../ko/">IsleBar</a> › 사용법</nav>
+  <header>
+    <h1>윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기</h1>
+    <p class="lede">Windows 11 작업 표시줄에 지금 재생 중인 노래를 띄우려면 무료 오픈소스(MIT) 앱 IsleBar를 설치하세요. 계정 없이 PC에서 돌아가고, 설정 › AI에서 <i>없음</i>을 고르면 AI 없이도 쓸 수 있습니다.</p>
+    <p class="story">무슨 노래가 나오는지 보거나 넘기려면 보통 음악 앱이나 볼륨 창을 열어야 합니다. IsleBar는 늘 눈이 지나가는 작업 표시줄 검색창 자리에 보여 줍니다.</p>
+  </header>
+<section><h2>이렇게 보입니다</h2><div class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../media/ko/music-dark.webp"><img src="../../../media/ko/music-light.webp" alt="앨범 커버와 앨범 색으로 물든 막대가 있는 재생 중 화면" loading="lazy" width="800" height="450"></picture></div><ul><li>노래 제목과 가수, 앨범 커버가 보입니다.</li><li>음악 막대와 얇은 재생 위치 줄이 앨범 색으로 물듭니다.</li><li>마우스를 올리면 ⏮ ⏯ ⏭ 버튼이 나옵니다.</li></ul></section><section><h2>설정 방법</h2><ol><li>IsleBar를 설치합니다. GitHub 설치 파일, Microsoft Store, <code>winget install ds3owl.IsleBar</code> 중 편한 것으로 받으면 됩니다.</li><li>음악을 틉니다. 따로 연결할 것은 없습니다.</li></ol><p>IsleBar는 윈도우의 미디어 컨트롤이 보여 주는 정보를 읽습니다. 그래서 대부분의 음악 앱과 브라우저의 유튜브 같은 플레이어에서 됩니다.</p></section><section><h2>같은 자리를 함께 씁니다</h2><p>시작한 타이머, 끝난 다운로드, 연결된 헤드폰은 잠깐 보였다가 다시 노래로 돌아옵니다. 노래가 나오는 중에 AI 작업이 끝나면 테두리만 초록으로 바뀌어서 노래는 그대로 보입니다. 음악만 쓸 때는 AI 도구가 없어도 됩니다. 설정 › AI에서 <i>없음</i>을 고르면 AI 관련 부분이 사라집니다.</p></section>
+  <section>
+    <h2>IsleBar 받기</h2>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">Windows 11용 다운로드</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
+      <a class="btn ghost" href="../../../ko/">다른 기능 보기</a>
+    </div>
+    <p class="small winget">터미널에서는 <code>winget install ds3owl.IsleBar</code> · 무료 · 오픈소스(MIT)</p>
+  </section>
+  <section class="faq">
+    <h2>자주 묻는 질문</h2>
+    <h3>계정이 필요한가요?</h3><p>아니요. 계정이 필요 없고, 나에 대한 정보를 어디에도 보내지 않습니다.</p>
+    <h3>작업 표시줄 아이콘을 가리나요?</h3><p>아니요. 원래 검색창이 있던 자리에만 놓이고, IsleBar를 끄면 검색창이 원래대로 돌아옵니다.</p>
+    <h3>다크 모드에서도 되나요?</h3><p>네. 윈도우의 밝은 모드와 어두운 모드를 따라갑니다.</p>
+  </section>
+  <section>
+    <h2>다른 사용법</h2>
+    <ul class="more">
+      <li><a href="../../../ko/guide/claude-code-notification-windows/">윈도우에서 Claude Code 작업이 끝나면 알림 받기</a></li>
+      <li><a href="../../../ko/guide/pomodoro-timer-taskbar/">작업 표시줄에 뽀모도로 타이머 띄우기</a></li>
+    </ul>
+  </section>
+  <footer>
+    <nav class="langs" aria-label="Language"><a href="../../../guide/now-playing-taskbar/" hreflang="en">English</a> · <b>한국어</b> · <a href="../../../zh-tw/guide/now-playing-taskbar/" hreflang="zh-Hant">繁體中文</a></nav>
+    IsleBar는 비공식 개인 프로젝트로, Microsoft, Anthropic, OpenAI, Google과 관련이 없으며 그들의 승인을 받지 않았습니다.<br>
+    Windows는 Microsoft의 상표입니다. “Claude”와 “Claude Code”는 Anthropic PBC, “OpenAI”와 “Codex”는 OpenAI의 상표입니다. “Antigravity”와 “Gemini”는 Google LLC의 상표입니다. 바에 보이는 로고는 사용자 PC에 이미 설치된 프로그램에서 읽어 옵니다.
+  </footer>
+</div>
+</body>
+</html>
