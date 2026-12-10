@@ -167,6 +167,33 @@ internal sealed class OptionsFlyout : Window
 internal static class PopupPlacement
 {
     /// <summary>
+    /// The fill of the long-question cards (preview and compose box), over their acrylic. A text box draws its caret by inverting
+    /// what XAML has drawn under it, and over a bare acrylic backdrop that is nothing — the caret came out white and vanished on a
+    /// light screen once Shift+Enter opened the compose box (owner 12-09; measured: no fill or alpha 128 white caret, alpha 200
+    /// dark grey, 240 near black like a native caret). The bar's own input box shows its caret because the pill is drawn under it. The preview gets the same fill so the two
+    /// cards look alike.
+    /// </summary>
+    public static Windows.UI.Color CardFill(ElementTheme theme) => theme == ElementTheme.Dark
+        ? Microsoft.UI.ColorHelper.FromArgb(240, 32, 32, 32)
+        : Microsoft.UI.ColorHelper.FromArgb(240, 243, 243, 243);
+
+    /// <summary>Paints <paramref name="panel"/> with <see cref="CardFill"/>, following the theme.</summary>
+    public static void FillCard(Panel panel)
+    {
+        panel.Background = new SolidColorBrush(CardFill(panel.ActualTheme));
+        // Loading (before the first frame), not Loaded: a window opened after a theme switch drew one frame in the old colours
+        panel.Loading += static (s, _) => Retint(s);
+        panel.ActualThemeChanged += static (s, _) => Retint(s);
+        static void Retint(object s)
+        {
+            if (s is Panel p && p.Background is SolidColorBrush b)
+            {
+                b.Color = CardFill(p.ActualTheme);
+            }
+        }
+    }
+
+    /// <summary>
     /// Whether the mouse is over this popup right now. A click on a popup takes activation from the bar even with NOACTIVATE,
     /// and the bar ended typing on that — closing the popup before the click arrived (file results did nothing, a click on the
     /// long-question preview wiped the question; 10-03). The bar checks this before ending typing.

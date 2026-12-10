@@ -75,6 +75,12 @@ internal static class CrashReports
             return;
         }
 
+#if DEBUG
+        // A dev build (run_dev.ps1) is not what people run: its crashes went out labelled "release" with the last version
+        // number and showed up in Sentry as a user's crash (12-07). They stay in the local log instead.
+        AppLog.Write("crash reports: off in a Debug build — crashes stay in this log");
+        return;
+#else
         try
         {
             SentrySdk.Init(options =>
@@ -102,6 +108,7 @@ internal static class CrashReports
         {
             AppLog.Write("crash reports: could not start — " + ex.Message);
         }
+#endif
     }
 
     private static void Stop()

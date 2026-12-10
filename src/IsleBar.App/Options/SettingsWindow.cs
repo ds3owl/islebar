@@ -290,13 +290,27 @@ internal sealed class SettingsWindow : Window
 
         // What the arrow (⌄) menu shows (issue #3): the AI options (not without an agent) and the timers
         On(Tab.General);
-        Section(_text.ArrowSection);
+        // the heading itself switches the arrow on and off (user 12-08: before, it went only once both rows below were off, which
+        // not everyone would find; on the heading, not a row of its own); off, the rows below keep their values, greyed
+        var arrow = ToggleRow(_text.ArrowSection, () => _settings.ArrowShow, v => _settings.ArrowShow = v, heading: true);
+
+        var rows = new List<ToggleSwitch>();
         if (_settings.HasAgent)
         {
-            ToggleRow(_text.ArrowAi, () => _settings.ArrowAi, v => _settings.ArrowAi = v);
+            rows.Add(ToggleRow(_text.ArrowAi, () => _settings.ArrowAi, v => _settings.ArrowAi = v));
         }
 
-        ToggleRow(_text.ArrowTimers, () => _settings.ArrowTimers, v => _settings.ArrowTimers = v);
+        rows.Add(ToggleRow(_text.ArrowTimers, () => _settings.ArrowTimers, v => _settings.ArrowTimers = v));
+        void Grey()
+        {
+            foreach (var row in rows)
+            {
+                row.IsEnabled = arrow.IsOn;
+            }
+        }
+
+        Grey();
+        arrow.Toggled += (_, _) => Grey();
 
         BuildRest();
     }
@@ -650,6 +664,10 @@ internal sealed class SettingsWindow : Window
         Section(_text.MouseSection);
         ToggleRow(_text.WheelModes, () => _settings.WheelModes, v => _settings.WheelModes = v);
 
+        // user 12-09: matching apps from the Start menu above the files
+        Section(_text.AppsSection);
+        ToggleRow(_text.SearchApps, () => _settings.SearchApps, v => _settings.SearchApps = v);
+
         // Web search engine: auto (per-language default) + this language's engines. A manually chosen engine not in the list (chosen under another language) is shown too
         Section(_text.WebEngine);
         var engines = new ComboBox { MinWidth = 220 };
@@ -925,14 +943,22 @@ internal sealed class SettingsWindow : Window
     }
 
     /// <summary>A row with a name + an on/off toggle on the right.</summary>
-    private ToggleSwitch ToggleRow(string label, Func<bool> get, Action<bool> set)
+    private ToggleSwitch ToggleRow(string label, Func<bool> get, Action<bool> set, bool heading = false)
     {
         // label and switch in their own columns: long labels (the crash-report and Claude Code rows in Korean) ran under the
         // switch; now they wrap (seen 10-03)
-        var line = new Grid { Margin = new Thickness(0, 1, 0, 1), ColumnSpacing = 12 };
+        // heading: a section title with its own switch (the arrow menu, 12-08) — bold and spaced exactly like Section() (user
+        // "is the spacing matched too?"): the switch, taller than the title, hangs over the line's top and bottom instead of making it taller
+        var line = new Grid { Margin = heading ? new Thickness(0, 10, 0, 4) : new Thickness(0, 1, 0, 1), ColumnSpacing = 12 };
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        line.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+        line.Children.Add(new TextBlock
+        {
+            Text = label,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            FontWeight = heading ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+        });
         var toggle = new ToggleSwitch
         {
             IsOn = get(),
@@ -940,6 +966,7 @@ internal sealed class SettingsWindow : Window
             OffContent = "",
             MinWidth = 0,
             HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = heading ? new Thickness(0, -10, 0, -10) : new Thickness(0),
         };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, label);   // unnamed for screen readers before (10-01)
         toggle.Toggled += (_, _) =>

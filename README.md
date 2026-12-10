@@ -3,7 +3,7 @@
 <p align="center">
   <b>Dynamic Island for the Windows 11 taskbar: music, timers, notifications, search — and AI status.</b><br>
   See what is happening right where the search box already is — the song, a countdown, a download, a quick notice — and
-  whether Claude Code, Codex or Antigravity is working, needs you, or is done.
+  when Claude Code, Codex or Antigravity is working or done, and when Claude Code or Codex needs you.
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇&nbsp;Download for Windows&nbsp;11</b></a>
-  &nbsp;·&nbsp; <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
+  &nbsp;·&nbsp; <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ?cid=readme">Microsoft Store</a>
   &nbsp;·&nbsp; <a href="https://ds3owl.github.io/islebar/">Website</a>
   &nbsp;·&nbsp; <a href="#what-it-does">Features</a>
   &nbsp;·&nbsp; <a href="#install">Install</a>
@@ -29,7 +29,7 @@
 
 > [!TIP]
 > **Works great with**
-> - **[Claude Code](https://code.claude.com/docs/en/overview)**, **[Codex CLI](https://github.com/openai/codex)** or **[Antigravity CLI](https://antigravity.google/docs/cli)** — ask from the bar and see *working · needs you · done*. Another AI CLI can be added in Settings › AI.
+> - **[Claude Code](https://code.claude.com/docs/en/overview)**, **[Codex CLI](https://github.com/openai/codex)** or **[Antigravity CLI](https://antigravity.google/docs/cli)** — ask from the bar and see *working · needs you · done* (Antigravity: *working · done*). Another AI CLI can be added in Settings › AI (reports done only).
 > - **[Everything](https://www.voidtools.com/downloads/)** (voidtools, free) — press <kbd>Tab</kbd> to search every file on your PC instantly.
 > - **Any web browser** — web search results open there.
 >
@@ -159,7 +159,11 @@ above the taskbar as you type, from every drive, powered by [Everything](https:/
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/websearch-dark.webp"><img src="docs/media/websearch-light.webp" width="560" alt="Tab switches the bar to web search"></picture></p>
 
-- Everything must be installed and running; if it isn't, the bar says so.
+- **Apps come first.** The apps whose names match — Store apps such as Calculator too — sit above the files with their
+  own icons, and <kbd>Enter</kbd> opens them like the Start menu does. App search does not need Everything, and apps are
+  found by their English names as well (*calc* finds Calculator on non-English Windows). Settings › Search ›
+  *Show apps in file search* turns this off.
+- Everything must be installed and running for the files; if it isn't, the bar says so (apps still show).
 - Settings › Search sets the order <kbd>Tab</kbd> goes through (and turns modes off). *Scroll to switch modes* (off by
   default) lets the mouse wheel over the empty box step through them, in the same order.
 
@@ -202,9 +206,10 @@ low battery, or an agent stopped by its usage limit or an error — and **green*
 stays plain. The words on the pill say the same thing, so the colour is never the only sign. Settings › Appearance ›
 *Border colours* lets you pick other colours for done, needs an answer, warning and drop.
 
-**Missed one?** Right-click the bar › *Recent notices* shows the last five, newest first (from the keyboard: the menu key
-or <kbd>Shift</kbd>+<kbd>F10</kbd> in the empty box). Settings › Notices › *Show recent notices on hover* (off by
-default) opens the list when the mouse rests on the pill for a second. Copied items are masked as in the notice, and
+**Missed one?** Right-click the bar › *Recent notices* lists every notice since IsleBar started, newest first, and
+scrolls when there are more than fit (from the keyboard: the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> in the empty
+box). Settings › Notices › *Show recent notices on hover* (off by default) opens the list when the mouse rests on the
+pill for a second. Copied items are masked as in the notice, and
 *Include copied items* leaves them out. The list lives in memory only; *Clear* empties it.
 
 ### Light and dark
@@ -335,8 +340,8 @@ producer can't leave a stale pill behind. Windows PowerShell's `Out-File` writes
 **Is it free?** Yes — free and open source (MIT). No account, no ads.
 
 **How do I get notified when Claude Code, Codex or Antigravity finishes on Windows?** Install IsleBar and connect
-them (one checkbox in setup). The bar turns orange when the agent needs your answer and green with a soft chime when
-it is done — no more watching the terminal.
+them (one checkbox in setup). The bar turns orange when Claude Code or Codex needs your answer and green with a soft
+chime when the task is done — no more watching the terminal.
 
 **Do I need Claude Code, Codex or Antigravity?** Only for the AI part (asking from the bar and seeing *working · needs you · done*).
 Music, timers, downloads, notices and web search work without them; file search needs [Everything](https://www.voidtools.com/).

@@ -17,11 +17,14 @@ public sealed record ModelAliasUpdate(bool Checked, bool Changed, IReadOnlyList<
 
 /// <summary>
 /// Checks the alias list once at startup and every 6 hours after.
+/// The list Claude Code keeps for this account comes first (<see cref="ClaudeModelCache"/>, user 12-08) — it is a local file, so
+/// it is read at every start; the docs are fetched only when it can't be read, and then at most every 6 hours.
 /// If the fetch fails or looks wrong, the list is left alone (buttons disappearing is the worst case).
 /// <b>If saving fails, Changed is not reported</b> — a restart would still see the same list,
 /// leading to an endless restart loop (the same reason we hit in the Python version).
 /// </summary>
-public sealed class ModelAliasUpdater(ConfigStore store, IModelAliasSource source)
+/// <param name="account">The account's own list, or null when it can't be read (tests: none, so the docs are used).</param>
+public sealed class ModelAliasUpdater(ConfigStore store, IModelAliasSource source, Func<IReadOnlyList<string>?>? account = null)
 {
     /// <summary>Check interval.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromHours(6);
@@ -42,13 +45,17 @@ public sealed class ModelAliasUpdater(ConfigStore store, IModelAliasSource sourc
         DateTimeOffset now, bool force = false, CancellationToken cancellationToken = default)
     {
         var settings = _store.Load();
-        if (!force && !IsDue(settings.ModelsChecked, now))
+        var found = account?.Invoke();
+        if (found is null && !force && !IsDue(settings.ModelsChecked, now))
         {
             return new ModelAliasUpdate(Checked: false, Changed: false, settings.Models, Saved: false);
         }
 
-        var markdown = await _source.FetchAsync(cancellationToken).ConfigureAwait(false);
-        var found = ModelAliasParser.Parse(markdown);
+        if (found is null)
+        {
+            var markdown = await _source.FetchAsync(cancellationToken).ConfigureAwait(false);
+            found = ModelAliasParser.Parse(markdown);
+        }
 
         var changed = false;
         IReadOnlyList<string> resulting = settings.Models;

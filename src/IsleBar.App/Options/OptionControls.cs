@@ -71,9 +71,15 @@ internal static class OptionControls
     {
         var values = settings.ValuesFor(settings.Agent);
         var (choices, labels) = ChoicesFor(settings, text, key);
-        if (key is LaunchOptionDefs.Model or LaunchOptionDefs.Effort)
+        if (key is LaunchOptionDefs.Model)
         {
-            return Dropdown(values, text, key, choices, labels, compact, changed);
+            var (older, olderLabels) = OlderModels(settings);
+            return Dropdown(values, text, key, choices, labels, compact, changed, older, olderLabels);
+        }
+
+        if (key is LaunchOptionDefs.Effort)
+        {
+            return Dropdown(values, text, key, choices, labels, compact, changed, [], []);
         }
 
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
@@ -118,12 +124,16 @@ internal static class OptionControls
         return panel;
     }
 
+    /// <summary>What the "Older versions" item stands for in the list of values (no model is called this).</summary>
+    private const string OlderItem = "\u0001older";
+
     /// <summary>
     /// The model or effort list. A model the list doesn't have can be typed into it (models come out almost daily); a value
-    /// chosen earlier that the list no longer has stays shown as an item of its own.
+    /// chosen earlier that the list no longer has stays shown as an item of its own. The older versions of the models wait behind
+    /// one "Older versions" item that opens them in place (user 12-08) — open from the start when one of them is the choice.
     /// </summary>
     private static ComboBox Dropdown(LaunchOptions values, LanguageStrings text, string key, IReadOnlyList<string> choices,
-        IReadOnlyList<string> labels, bool compact, Action changed)
+        IReadOnlyList<string> labels, bool compact, Action changed, IReadOnlyList<string> older, IReadOnlyList<string> olderLabels)
     {
         var typed = key == LaunchOptionDefs.Model;
         var combo = new ComboBox
@@ -139,6 +149,23 @@ internal static class OptionControls
             combo.Items.Add(label);
         }
 
+        if (older.Count > 0)
+        {
+            if (older.Contains(Get(values, key)))
+            {
+                shown.AddRange(older);
+                foreach (var label in olderLabels)
+                {
+                    combo.Items.Add(label);
+                }
+            }
+            else
+            {
+                shown.Add(OlderItem);
+                combo.Items.Add(text.ModelOlder);
+            }
+        }
+
         if (Get(values, key) is { Length: > 0 } own && !shown.Contains(own))
         {
             // typed earlier, or a level this list no longer has: an item of its own (Text set before the list is on screen was
@@ -148,13 +175,36 @@ internal static class OptionControls
         }
 
         combo.SelectedIndex = Math.Max(0, shown.IndexOf(Get(values, key)));
+        var opening = false;
         combo.SelectionChanged += (_, _) =>
         {
-            if (combo.SelectedIndex >= 0)
+            if (opening || combo.SelectedIndex < 0)
             {
-                Set(values, key, shown[combo.SelectedIndex]);
-                changed();
+                return;
             }
+
+            var at = combo.SelectedIndex;
+            if (shown[at] != OlderItem)
+            {
+                Set(values, key, shown[at]);
+                changed();
+                return;
+            }
+
+            // "Older versions": put the choice back, open them where the item was, and keep the list open
+            opening = true;
+            combo.SelectedIndex = Math.Max(0, shown.IndexOf(Get(values, key)));
+            shown.RemoveAt(at);
+            combo.Items.RemoveAt(at);
+            shown.InsertRange(at, older);
+            for (var i = 0; i < olderLabels.Count; i++)
+            {
+                combo.Items.Insert(at + i, olderLabels[i]);
+            }
+
+            combo.SelectedIndex = Math.Max(0, shown.IndexOf(Get(values, key)));
+            opening = false;
+            combo.DispatcherQueue.TryEnqueue(() => combo.IsDropDownOpen = true);
         };
         if (typed)
         {
@@ -191,14 +241,8 @@ internal static class OptionControls
         {
             case LaunchOptionDefs.Model:
             {
-                var models = settings.ModelsFor(settings.Agent);
-                var choices = LaunchOptionDefs.ModelChoices(models);
-                // Claude's aliases read as names (Opus, Fable); the others' ids (gpt-6.1-sol, gemini-4-hydrogen) look odd with just the
-                // first letter capitalized, so use them as-is
-                IReadOnlyList<string> labels = settings.Agent != AgentKind.Claude
-                    ? [text.Model.Choices[0], .. models]
-                    : text.ModelFor(models).Choices;
-                return (choices, labels);
+                var models = Lineup(settings).Newest;
+                return (LaunchOptionDefs.ModelChoices(models), [text.Model.Choices[0], .. models.Select(m => ModelLabel(settings, m, false))]);
             }
 
             case LaunchOptionDefs.Session:
@@ -215,6 +259,41 @@ internal static class OptionControls
             default:
                 return (LaunchOptionDefs.PermChoices, text.Perm.Choices);
         }
+    }
+
+    /// <summary>
+    /// The model list split into the newest of each model name and the older versions (user 12-08) — for Claude, Codex and
+    /// Antigravity, whose ids follow their maker's pattern. An added agent's list stays as it is.
+    /// </summary>
+    private static (IReadOnlyList<string> Newest, IReadOnlyList<string> Older) Lineup(IsleBarSettings settings)
+    {
+        var models = settings.ModelsFor(settings.Agent);
+        return settings.Agent is AgentKind.Claude or AgentKind.Codex or AgentKind.Antigravity
+            ? Core.Models.ModelLineup.Split(models)
+            : (models, []);
+    }
+
+    private static (IReadOnlyList<string> Choices, IReadOnlyList<string> Labels) OlderModels(IsleBarSettings settings)
+    {
+        var older = Lineup(settings).Older;
+        return (older, [.. older.Select(m => ModelLabel(settings, m, true))]);
+    }
+
+    /// <summary>
+    /// How a model reads in the list, by one rule for Claude, Codex and Antigravity (user 12-08): Opus, Sol, Mythos; Opus 4.8 and
+    /// Sol 6 among the older ones; Antigravity, which mixes makers, with the maker in front (Gemini Neon, Claude Opus). An id that
+    /// doesn't tell its model shows the name its agent gave it (<c>gemini-pro-orchestrator</c> → "Orchestrator (Carbon)"), else
+    /// the id. An added agent's models stay ids.
+    /// </summary>
+    private static string ModelLabel(IsleBarSettings settings, string model, bool older)
+    {
+        if (settings.Agent is AgentKind.Claude or AgentKind.Codex or AgentKind.Antigravity
+            && Core.Models.ModelLineup.Label(model, older, withMaker: settings.Agent == AgentKind.Antigravity) is { } label)
+        {
+            return label;
+        }
+
+        return settings.ModelNameFor(settings.Agent, model) ?? model;
     }
 
     private static string Get(LaunchOptions values, string key) => key switch

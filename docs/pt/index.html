@@ -46,14 +46,34 @@
   "downloadUrl": "https://github.com/ds3owl/islebar/releases/latest",
   "image": "https://ds3owl.github.io/islebar/media/og.png",
   "url": "https://ds3owl.github.io/islebar/pt/",
-  "softwareVersion": "0.2.0",
-  "dateModified": "2026-12-03",
+  "softwareVersion": "0.3.0",
+  "dateModified": "2026-12-09",
   "screenshot": "https://ds3owl.github.io/islebar/media/og.png",
   "installUrl": "https://apps.microsoft.com/detail/9P1L4TH02NRQ",
+  "softwareRequirements": "Windows 11 (x64)",
+  "releaseNotes": "https://github.com/ds3owl/islebar/releases",
+  "featureList": [
+    "Pergunte pela barra de tarefas.",
+    "Solte um arquivo e pergunte.",
+    "Codex e Antigravity também.",
+    "Timers em dois toques.",
+    "Qualquer arquivo, na hora.",
+    "Downloads num relance.",
+    "Música nas cores do álbum.",
+    "Avisos discretos.",
+    "Claro e escuro."
+  ],
+  "sameAs": [
+    "https://github.com/ds3owl/islebar",
+    "https://apps.microsoft.com/detail/9P1L4TH02NRQ"
+  ],
   "author": {
     "@type": "Person",
     "name": "ds3owl",
-    "url": "https://ds3owl.github.io/"
+    "url": "https://ds3owl.github.io/",
+    "sameAs": [
+      "https://github.com/ds3owl"
+    ]
   }
 }
 </script>
@@ -63,6 +83,22 @@
   "@type": "FAQPage",
   "inLanguage": "pt-BR",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "O que é o IsleBar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "O IsleBar é um app grátis e de código aberto (MIT) para Windows 11 (x64) que transforma a caixa de pesquisa da barra de tarefas em uma pílula Dynamic Island para música, timers, downloads, notificações, pesquisa e IA. Inclui Pomodoro, busca de apps instalados e na web, busca de arquivos com o Everything e status do Claude Code, do Codex ou do Antigravity. Roda no seu PC sem conta; relatórios de falha são opcionais (opt-in)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como instalo o IsleBar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Instale o IsleBar no Windows 11 (x64) pela Microsoft Store, com winget install ds3owl.IsleBar ou usando o instalador no GitHub. A versão da Store é assinada pela Microsoft; o instalador do GitHub não tem assinatura de código, então o Windows pode mostrar O Windows protegeu o computador (Mais informações → Executar assim mesmo)."
+      }
+    },
     {
       "@type": "Question",
       "name": "É grátis?",
@@ -76,7 +112,7 @@
       "name": "Como ser avisado no Windows quando o Claude Code, o Codex ou o Antigravity terminar?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Instale o IsleBar e conecte o Claude Code / Codex / Antigravity (uma caixa no instalador). A barra fica laranja quando o agente precisa da sua resposta e verde com um som suave quando termina."
+        "text": "Instale o IsleBar e conecte o Claude Code / Codex / Antigravity (uma caixa no instalador). A barra fica laranja quando o Claude Code ou o Codex precisa da sua resposta e verde com um som suave quando a tarefa termina."
       }
     },
     {
@@ -122,6 +158,18 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "IsleBar",
+  "inLanguage": "pt-BR",
+  "description": "O vídeo mostra os status do Claude Code (trabalhando, precisa de você em laranja e pronto em verde), uma captura de tela arrastada para a barra para fazer uma pergunta longa, um terminal abrindo com o Claude trabalhando, e o Codex e o Antigravity prontos. Em seguida aparecem um timer iniciado pelo menu ⌄, apps e arquivos encontrados ao digitar, um download, uma notificação (fones de ouvido conectados), música nas cores do álbum e o modo escuro.",
+  "uploadDate": "2026-12-09",
+  "thumbnailUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-pt-light.jpg",
+  "contentUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-pt-light.mp4"
+}
+</script>
 
 <style>
 :root { --bg:#fbfbfd; --ink:#1d1d1f; --muted:#6e6e73; --card:#ffffff; --line:#e5e5ea; --accent:#0a66d6; --warn:#c77700; --ok:#1f8a3b; --bad:#c42b1c; }
@@ -148,6 +196,7 @@ h1 { font-size:clamp(44px,8vw,88px); line-height:1; margin:0; letter-spacing:-.0
 .film video { background:var(--bg); }
 .btn.ghost { border:1px solid var(--line); color:var(--ink); }
 .small { color:var(--muted); font-size:14px; }
+.version { margin-top:4px; } .film-text { margin:12px auto 0; max-width:860px; text-align:center; }
 .film { margin:34px auto 0; border-radius:18px; overflow:hidden; border:1px solid var(--line); background:#000; }
 .film video { display:block; width:100%; height:auto; }
 .need { margin:44px auto 0; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:14px; padding:18px 22px; }
@@ -190,26 +239,28 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <nav class="home"><a href="https://ds3owl.github.io/">← ds3owl</a></nav>
   <header>
     <h1>IsleBar</h1>
-    <p class="lede">Dynamic Island para a barra de tarefas do Windows&nbsp;11: música, timers, notificações, pesquisa — e o status da IA.</p>
+    <p class="lede">O IsleBar transforma a caixa de pesquisa da barra de tarefas do Windows&nbsp;11 em uma Dynamic Island: música, timers, notificações, pesquisa — e o status da IA.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">Baixar para Windows 11</a>
-      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ?cid=site">Microsoft Store</a>
       <a class="btn ghost" href="https://github.com/ds3owl/islebar">Ver no GitHub</a>
     </div>
     <div class="small">Grátis · Código aberto (MIT) · Sem conta · Privado por padrão</div>
+    <div class="small version">Versão <a href="https://github.com/ds3owl/islebar/releases/tag/v0.3.0">0.3.0</a> · Atualizado em <time datetime="2026-12-09">2026-12-09</time></div>
     <div class="film">
       <video id="film" poster="../media/films/IsleBar-pt-light.jpg" autoplay muted loop playsinline controls preload="metadata"
-             aria-label="Vídeo do IsleBar: uma captura de tela solta na barra, uma pergunta longa, Claude trabalhando no terminal, precisa de você, pronto, Codex, timers, arquivos, downloads, notificações, música, modo claro e escuro">
+             aria-label="Vídeo do IsleBar: uma captura de tela arrastada para a barra, uma pergunta longa, Claude trabalhando no terminal, precisa de você, pronto, Codex, timers, arquivos, downloads, notificações, música, modo claro e escuro">
         <source src="../media/films/IsleBar-pt-light.av1.mp4" type='video/mp4; codecs="av01.0.09M.08"'>
         <source src="../media/films/IsleBar-pt-light.mp4" type="video/mp4">
       </video>
     </div>
+    <p class="small film-text">O vídeo mostra os status do Claude Code (trabalhando, precisa de você em laranja e pronto em verde), uma captura de tela arrastada para a barra para fazer uma pergunta longa, um terminal abrindo com o Claude trabalhando, e o Codex e o Antigravity prontos. Em seguida aparecem um timer iniciado pelo menu ⌄, apps e arquivos encontrados ao digitar, um download, uma notificação (fones de ouvido conectados), música nas cores do álbum e o modo escuro.</p>
   </header>
 
   <div class="need">
     <h2>Combina muito bem com</h2>
     <ul>
-      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — pergunte pela barra e veja: trabalhando · precisa de você · pronto. Outra ferramenta de IA de linha de comando pode ser adicionada em Configurações › IA.</li>
+      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — pergunte pela barra e veja: trabalhando · precisa de você · pronto (Antigravity: trabalhando · pronto). Outra ferramenta de IA de linha de comando pode ser adicionada em Configurações › IA (avisa só quando termina).</li>
       <li><b><a href="https://www.voidtools.com/downloads/">Everything</a></b> (voidtools, grátis) — aperte Tab para buscar na hora qualquer arquivo do seu PC.</li>
       <li><b>Qualquer navegador</b> — os resultados da pesquisa na web abrem nele.</li>
     </ul>
@@ -218,7 +269,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
 
   <section>
     <h2 class="big">Saiba onde seu agente está.</h2>
-    <p class="sub">Trabalhando. Precisa de você. Pronto. A caixa de pesquisa avisa — assim você pode desviar o olhar enquanto o Claude Code, o Codex ou o Antigravity trabalha. Borda laranja quer dizer que ele espera sua resposta; verde quer dizer que terminou.</p>
+    <p class="sub">Trabalhando. Precisa de você. Pronto. A caixa de pesquisa avisa — assim você pode desviar o olhar enquanto o Claude Code, o Codex ou o Antigravity trabalha. Borda laranja quer dizer que o Claude Code ou o Codex espera sua resposta; verde quer dizer que a tarefa terminou.</p>
     <div class="tile"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/hero-dark.webp"><img src="../media/pt/hero-light.webp" alt="Claude trabalhando, depois precisa de você (laranja), depois pronto (verde)" loading="lazy" width="960" height="540"></picture></div>
   </section>
 
@@ -227,21 +278,23 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
     <p class="sub">A pílula fica onde a caixa de pesquisa sempre esteve. Só muda o que está dentro.</p>
     <div class="feats">
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/ask-dark.webp"><img src="../media/pt/ask-light.webp" alt="Digitando uma pergunta na barra de tarefas" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Pergunte pela barra de tarefas.</h3><p>Clique na pílula ou pressione <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>, digite o que você quer fazer e pressione <kbd>Enter</kbd>. Um terminal se abre e roda o Claude Code, o Codex ou o Antigravity com a sua pergunta.</p><ul><li><kbd>↑</kbd> <kbd>↓</kbd> trazem de volta suas últimas 50 perguntas.</li><li>Perguntas longas ganham uma prévia acima da barra; <kbd>Shift</kbd>+<kbd>Enter</kbd> abre uma caixa de várias linhas.</li><li>O botão ⌄ guarda suas opções: sessão, modelo, esforço, permissões, controle remoto.</li><li>As listas de modelos e de esforço vêm do próprio agente, então modelos novos aparecem sem atualizar o IsleBar.</li><li>Outra ferramenta de IA? Configurações › IA › <i>Adicionar o seu…</i> — informe o comando dela e copie a linha <code>islebar push</code> para o hook dela para ver <i>pronto</i>.</li></ul></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/drop-dark.webp"><img src="../media/pt/drop-light.webp" alt="Uma captura de tela solta na barra, anexada à pergunta" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Solte um arquivo e pergunte.</h3><p>Solte uma captura de tela ou um log na pílula — o caminho vai para a caixa, pronto para a sua pergunta.</p><ul><li>Defina um <i>Comando ao soltar</i> nas Configurações para que soltar faça outra coisa.</li><li>Como eu uso: os arquivos que solto vão direto para o meu celular pelo Telegram, por meio de um pequeno script que eu mesmo fiz.</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/drop-dark.webp"><img src="../media/pt/drop-light.webp" alt="Uma captura de tela arrastada para a barra, anexada à pergunta" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Solte um arquivo e pergunte.</h3><p>Solte uma captura de tela ou um log na pílula — o caminho vai para a caixa, pronto para a sua pergunta.</p><ul><li>Defina um <i>Comando ao soltar</i> nas Configurações para que soltar faça outra coisa.</li><li>Como eu uso: os arquivos que solto vão direto para o meu celular pelo Telegram, por meio de um pequeno script que eu mesmo fiz.</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/codex-dark.webp"><img src="../media/pt/codex-light.webp" alt="Codex trabalhando, depois pronto" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Codex e Antigravity também.</h3><p>O Codex CLI ganha exatamente o mesmo <i>trabalhando · precisa de você · pronto</i>. O ícone dele é lido da extensão do Codex que já está no seu PC — o IsleBar não inclui nenhum logo da OpenAI.</p><p>O Antigravity (Gemini) mostra <i>trabalhando</i> e <i>pronto</i>. Ele não tem um hook para o momento em que pede permissão, então nessa hora continua em <i>trabalhando</i>.</p><ul><li><b style="color:var(--warn)">Laranja</b> — o agente está perguntando algo. Responda no terminal e ele volta a trabalhar.</li><li><b style="color:var(--ok)">Verde</b> — pronto, com um som suave. Fica até você olhar, clicar ou fechar a sessão.</li><li>Várias sessões? A mais urgente aparece, e um pontinho indica que há mais.</li><li><b style="color:var(--bad)">Vermelho</b> — o limite de uso do plano foi atingido (com o horário em que renova) ou uma execução parou por erro, com o motivo. Aos 90% de uma janela, você recebe um aviso antes.</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/timer-dark.webp"><img src="../media/pt/timer-light.webp" alt="Digite 25m para iniciar um timer" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Timers em dois toques.</h3><p>Digite <code>25m</code>, <code>90s</code> ou <code>1h 30m</code> e pressione <kbd>Enter</kbd>. Só os dígitos que mudam rolam.</p><ul><li>Passe o mouse para pausar e parar. Quando termina, toca um som e a pílula mostra <i>⏱ Concluído</i> com uma borda verde — por 10 segundos, um minuto ou até você clicar (Configurações › Temporizador).</li><li>Clique com o botão direito para timers rápidos, <b>Pomodoro</b> (25 / 5 / 15 minutos, ajustáveis) e um <b>Cronômetro</b>.</li></ul></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/files-dark.webp"><img src="../media/pt/files-light.webp" alt="Busca instantânea de arquivos acima da barra de tarefas" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Qualquer arquivo, na hora.</h3><p>Pressione <kbd>Tab</kbd> e digite — resultados de todas as unidades aparecem acima da barra de tarefas enquanto você digita, com a força do <a href="https://www.voidtools.com/">Everything</a>.</p><ul><li><kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> mostra no Explorador de Arquivos, <kbd>Esc</kbd> volta.</li><li><kbd>Tab</kbd> de novo para pesquisar na web, com um buscador adequado ao seu idioma.</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/files-dark.webp"><img src="../media/pt/files-light.webp" alt="Busca instantânea de arquivos acima da barra de tarefas" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Qualquer arquivo, na hora.</h3><p>Pressione <kbd>Tab</kbd> e digite — resultados de todas as unidades aparecem acima da barra de tarefas enquanto você digita, com a força do <a href="https://www.voidtools.com/">Everything</a>.</p><ul><li>Os apps correspondentes aparecem primeiro, com o ícone — inclusive os da Store, mesmo sem o Everything.</li><li><kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> mostra no Explorador de Arquivos, <kbd>Esc</kbd> volta.</li><li><kbd>Tab</kbd> de novo para pesquisar na web, com um buscador adequado ao seu idioma.</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/downloads-dark.webp"><img src="../media/pt/downloads-light.webp" alt="Um download em andamento, depois concluído" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Downloads num relance.</h3><p>Downloads do Chrome, Edge, Firefox e outros navegadores aparecem enquanto rodam, e com <i>Pronto</i> e o nome do arquivo quando terminam. Clique para ver o arquivo no Explorador de Arquivos.</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/music-dark.webp"><img src="../media/pt/music-light.webp" alt="Música tocando com capa do álbum e controles" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Música nas cores do álbum.</h3><p>Spotify, YouTube no navegador e a maioria dos players aparecem com capa do álbum, barras de nível e uma linha de progresso na cor do álbum. Passe o mouse para ⏮ ⏯ ⏭.</p><p>Se um agente terminar no meio da música, a borda verde acende sem esconder a música.</p></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/notices-dark.webp"><img src="../media/pt/notices-light.webp" alt="Fones de ouvido conectados" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Avisos discretos.</h3><p>Fones de ouvido, carregamento, internet, texto copiado, CPU ou memória sobrecarregadas, sessões de foco, eventos da agenda, microfone ou câmera em uso — cada um aparece por um instante e depois sai do caminho. Sem pop-ups.</p><p>Cada cor tem um só significado: <b style="color:var(--warn)">laranja</b> quando um agente espera sua resposta, <b style="color:var(--bad)">vermelho</b> quando algo precisa de atenção — bateria fraca, ou um agente parado pelo limite de uso ou por um erro — e <b style="color:var(--ok)">verde</b> quando algo terminou. O som fica mudo no Não Perturbe e pode ser silenciado em jogos e vídeos em tela cheia.</p><p>Perdeu algum? Clique com o botão direito na pílula › <i>Notificações recentes</i> mostra os últimos cinco. A lista também pode abrir quando o mouse para sobre a pílula (Configurações › Notificações).</p></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/notices-dark.webp"><img src="../media/pt/notices-light.webp" alt="Fones de ouvido conectados" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Avisos discretos.</h3><p>Fones de ouvido, carregamento, internet, texto copiado, CPU ou memória sobrecarregadas, sessões de foco, eventos da agenda, microfone ou câmera em uso — cada um aparece por um instante e depois sai do caminho. Sem pop-ups.</p><p>Cada cor tem um só significado: <b style="color:var(--warn)">laranja</b> quando um agente espera sua resposta, <b style="color:var(--bad)">vermelho</b> quando algo precisa de atenção — bateria fraca, ou um agente parado pelo limite de uso ou por um erro — e <b style="color:var(--ok)">verde</b> quando algo terminou. O som fica mudo no Não Perturbe e pode ser silenciado em jogos e vídeos em tela cheia.</p><p>Perdeu algum? Clique com o botão direito na pílula › <i>Notificações recentes</i> mostra todos desde que o IsleBar foi aberto; role para ver os mais antigos. A lista também pode abrir quando o mouse para sobre a pílula (Configurações › Notificações).</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/pt/theme-dark.webp"><img src="../media/pt/theme-light.webp" alt="Modo claro e escuro" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Claro e escuro.</h3><p>O IsleBar segue o tema do Windows e muda de cor no instante em que você troca — sem reiniciar.</p></div></div>
     </div>
   </section>
 
   <section class="faq">
     <h2 class="big">Perguntas</h2>
+    <h3>O que é o IsleBar?</h3><p>O IsleBar é um app grátis e de código aberto (MIT) para Windows 11 (x64) que transforma a caixa de pesquisa da barra de tarefas em uma pílula Dynamic Island para música, timers, downloads, notificações, pesquisa e IA. Inclui Pomodoro, busca de apps instalados e na web, busca de arquivos com o Everything e status do Claude Code, do Codex ou do Antigravity. Roda no seu PC sem conta; relatórios de falha são opcionais (opt-in).</p>
+    <h3>Como instalo o IsleBar?</h3><p>Instale o IsleBar no Windows 11 (x64) pela <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>, com <code>winget install ds3owl.IsleBar</code> ou usando o instalador no <a href="https://github.com/ds3owl/islebar/releases/latest">GitHub</a>. A versão da Store é assinada pela Microsoft; o instalador do GitHub não tem assinatura de código, então o Windows pode mostrar <i>O Windows protegeu o computador</i> (<i>Mais informações</i> → <i>Executar assim mesmo</i>).</p>
     <h3>É grátis?</h3><p>Sim — grátis e de código aberto sob a Licença MIT. Correções, ideias e feedback são bem-vindos no GitHub.</p>
-    <h3>Como ser avisado no Windows quando o Claude Code, o Codex ou o Antigravity terminar?</h3><p>Instale o IsleBar e conecte o Claude Code / Codex / Antigravity (uma caixa no instalador). A barra fica laranja quando o agente precisa da sua resposta e verde com um som suave quando termina.</p>
+    <h3>Como ser avisado no Windows quando o Claude Code, o Codex ou o Antigravity terminar?</h3><p>Instale o IsleBar e conecte o Claude Code / Codex / Antigravity (uma caixa no instalador). A barra fica laranja quando o Claude Code ou o Codex precisa da sua resposta e verde com um som suave quando a tarefa termina.</p>
     <h3>Preciso do Claude Code, do Codex ou do Antigravity?</h3><p>Só para a parte de IA — perguntar pela barra e ver trabalhando · precisa de você · pronto. Música, timers, downloads e avisos funcionam sem eles; a busca de arquivos precisa do Everything. Não usa nenhum deles? Escolha <i>Nenhum</i> em Configurações › IA e as opções de IA somem.</p>
     <h3>Ele envia meus dados para algum lugar?</h3><p>Não. Ele roda no seu PC. Os relatórios de falha são opcionais e levam só o erro, as versões e dados básicos do aparelho — nunca títulos, arquivos, prompts ou seu IP. <a href="../privacy.html">Política de privacidade</a>.</p>
     <h3>O Windows diz “O Windows protegeu o computador”.</h3><p>Escolha <i>Mais informações → Executar assim mesmo</i>, ou instale o IsleBar pela <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>, onde ele é assinado pela Microsoft.</p>
@@ -264,7 +317,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <footer>
     <nav class="langs" aria-label="Language"><a href="../" data-lang="en" hreflang="en">English</a> · <a href="../ko/" data-lang="ko" hreflang="ko">한국어</a> · <a href="../ja/" data-lang="ja" hreflang="ja">日本語</a> · <a href="../zh/" data-lang="zh" hreflang="zh-Hans">简体中文</a> · <a href="../zh-tw/" data-lang="zht" hreflang="zh-Hant">繁體中文</a> · <a href="../fr/" data-lang="fr" hreflang="fr">Français</a> · <a href="../de/" data-lang="de" hreflang="de">Deutsch</a> · <a href="../it/" data-lang="it" hreflang="it">Italiano</a> · <b>Português</b> · <a href="../es/" data-lang="es" hreflang="es">Español</a></nav>
     <a href="../privacy.html">Privacidade</a> ·
-    O IsleBar é um projeto pessoal não oficial, sem afiliação nem endosso da Microsoft, Anthropic ou OpenAI.<br>
+    O IsleBar é um projeto pessoal não oficial, sem afiliação nem endosso da Microsoft, Anthropic, OpenAI ou Google.<br>
     Windows é uma marca registrada da Microsoft. “Claude” e “Claude Code” são marcas registradas da Anthropic PBC; “OpenAI” e “Codex” são marcas registradas da OpenAI. “Antigravity” e “Gemini” são marcas registradas da Google LLC. Os logos exibidos na barra são lidos de softwares já instalados no PC do usuário.
   </footer>
 </div>

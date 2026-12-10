@@ -252,8 +252,8 @@ internal sealed class PromptPreviewWindow
             Content = _panel;
             // To edit a long question, a click opens the compose box (10-03). On release, and only once the click is over: opened on the
             // press, the box was activated while the button was still down on this window and closed again at once (seen on PC 10-03).
-            // handledEventsToo: the scroll viewer marks pointer events handled; a transparent background makes the whole card clickable.
-            _panel.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            // handledEventsToo: the scroll viewer marks pointer events handled; a background (the card fill) makes the whole card clickable.
+            PopupPlacement.FillCard(_panel);   // the compose box's fill (a background also makes the whole card clickable)
             _panel.AddHandler(UIElement.PointerReleasedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) =>
                 DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => Clicked?.Invoke())), handledEventsToo: true);
 

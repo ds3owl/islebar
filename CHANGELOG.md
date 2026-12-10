@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.3.0 (2026-12-09)
+
+### New
+- File search finds apps too: the apps whose names match come first, with their own icons, above the files — the way
+  the taskbar search box opens apps by name. App search does not need Everything, and Store apps
+  (Calculator, Settings) are included. An app is found by its English name as well (*calc* finds Calculator on non-English Windows). Settings › Search ›
+  *Show apps in file search* turns it off.
+- Antigravity gets its own mark on the pill, like Claude and Codex: when Google's Antigravity IDE is installed, IsleBar
+  takes the mark from the IDE's own files. IsleBar still ships no vendor logo, so without the IDE the Windows glyphs stay.
+- Claude's model list now comes from Claude Code itself — the models your account may use — instead of the four public
+  aliases in the docs, so a model only some accounts get shows up too. The docs are still the fallback.
+- The *Arrow (⌄) menu* heading in Settings (General) has its own switch: off hides the ⌄ on the pill in one go. Before, it
+  hid only once every item of its menu was off.
+
+### Changed
+- The right-click menu no longer lists *Dismiss: …* items. Finished notices, transfers and timers have their ✕ on hover,
+  and a closed session's *working* goes by itself; a long session name stretched the whole menu to the right.
+- The ⌄ stays while a notice lights the border (*Claude done*, a permission question): nothing on the pill slides 20 px
+  left and back as the notice comes and goes. It now shows or hides by the setting alone.
+- Model lists show one entry per model, its newest version; older versions wait behind *Older versions* at the end of
+  the list (Claude, Codex and Antigravity). Models read as names instead of ids, by one rule for all three: *Sol*,
+  *Opus*, *Sol 6* among the older ones, and in Antigravity, which mixes makers, *Gemini Neon* and *Claude Opus*.
+  Antigravity's orchestrators show their own names, such as *Orchestrator (Carbon)*.
+- A message card (Windows notification, KakaoTalk) is one card now: a newer message takes its place. The earlier ones no
+  longer pile up as a deck peeking out behind it, and a tap opens the app instead of spreading the deck into a list —
+  *Recent notices* already shows them all, spread out.
+- *Recent notices* keeps every notice since IsleBar started instead of the last five, and the list scrolls when there are
+  more than fit. It still lives in memory only, and *Clear* empties it.
+- With *Show recent notices on hover* on, resting on the pill opens the list even when it is empty ("No recent notices"),
+  so the hover always answers. Resting on the music buttons (⏮⏯⏭) doesn't count: you are reaching for them, not for
+  the list.
+
+### Fixed
+- Coming back from typing to a playing song, the progress line no longer shrinks and grows back half a second later, and
+  the title no longer starts cut short.
+- When a task finishes while a song holds the pill, only the green border lights: the song no longer slides 20 px left
+  and back, because ⌄ now stays in place.
+
 ## 0.2.0 (2026-12-03)
 
 From this release on, new features raise the middle number (0.3.0) and fix-only releases the last one (0.2.1).

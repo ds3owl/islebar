@@ -5,23 +5,23 @@
   "og_title": "IsleBar — Dynamic Island per Windows 11",
   "og_description": "Dynamic Island per la barra delle applicazioni di Windows 11: musica, timer, notifiche, ricerca — e lo stato dell'IA. Gratis e open source.",
   "ld_description": "Dynamic Island per la barra delle applicazioni di Windows 11: musica, timer, notifiche, ricerca — e lo stato dell'IA.",
-  "lede": "Dynamic Island per la barra delle applicazioni di Windows&nbsp;11: musica, timer, notifiche, ricerca — e lo stato dell'IA.",
+  "lede": "IsleBar trasforma la casella di ricerca della barra delle applicazioni di Windows&nbsp;11 in una Dynamic Island: musica, timer, notifiche, ricerca — e lo stato dell'IA.",
   "cta_download": "Scarica per Windows 11",
   "cta_github": "Vedi su GitHub",
   "cta_store": "Microsoft Store",
   "tagline": "Gratis · Open source (MIT) · Nessun account · Privato per impostazione predefinita",
-  "film_label": "Video di IsleBar: uno screenshot trascinato sulla barra, una domanda lunga, Claude al lavoro in un terminale, serve te, fatto, Codex, timer, file, download, notifiche, musica, modalità chiara e scura",
+  "film_label": "Video di IsleBar: uno screenshot trascinato sulla barra, una domanda lunga, Claude al lavoro in un terminale, ti aspetta, fatto, Codex, timer, file, download, notifiche, musica, modalità chiara e scura",
   "works_title": "Funziona alla grande con",
   "or": "o",
-  "works_agents": "chiedi dalla barra e guarda: al lavoro · serve te · fatto. Un altro strumento AI a riga di comando si aggiunge in Impostazioni › IA.",
+  "works_agents": "chiedi dalla barra e guarda: al lavoro · ti aspetta · fatto (Antigravity: al lavoro · fatto). Un altro strumento AI a riga di comando si aggiunge in Impostazioni › IA (segnala solo fatto).",
   "everything_note": "voidtools, gratis",
   "works_everything": "premi Tab per cercare all'istante ogni file sul tuo PC.",
   "works_browser_name": "Qualsiasi browser",
   "works_browser": "i risultati della ricerca web si aprono lì.",
   "works_os": "IsleBar funziona su Windows 11 (x64), con la casella di ricerca della barra mostrata come casella o come icona.",
   "agent_title": "Sappi sempre a che punto è il tuo agente.",
-  "agent_sub": "Al lavoro. Serve te. Fatto. Te lo dice la casella di ricerca — così puoi distogliere lo sguardo mentre Claude Code, Codex o Antigravity lavora. Un bordo arancione vuol dire che aspetta una tua risposta; verde vuol dire che ha finito.",
-  "hero_alt": "Claude al lavoro, poi serve te (arancione), poi fatto (verde)",
+  "agent_sub": "Al lavoro. Ti aspetta. Fatto. Te lo dice la casella di ricerca — così puoi distogliere lo sguardo mentre Claude Code, Codex o Antigravity lavora. Un bordo arancione vuol dire che Claude Code o Codex aspetta una tua risposta; verde vuol dire che il lavoro è finito.",
+  "hero_alt": "Claude al lavoro, poi ti aspetta (arancione), poi fatto (verde)",
   "box_title": "Una casella. E tutto il resto.",
   "box_sub": "La pillola resta dove c'era sempre la casella di ricerca. Cambia solo quello che c'è dentro.",
   "features": [
@@ -41,7 +41,7 @@
       "media": "codex",
       "alt": "Codex al lavoro, poi fatto",
       "title": "Anche Codex e Antigravity.",
-      "body": "<p>Codex CLI ha esattamente lo stesso <i>al lavoro · serve te · fatto</i>. Il suo logo viene letto dall'estensione Codex già presente sul tuo PC — IsleBar non include alcun logo OpenAI.</p><p>Antigravity (Gemini) mostra <i>al lavoro</i> e <i>fatto</i>. Non ha un hook per il momento in cui chiede un permesso, quindi in quel momento resta su <i>al lavoro</i>.</p><ul><li><b style=\"color:var(--warn)\">Arancione</b> — l'agente ti sta chiedendo qualcosa. Rispondi nel terminale e torna al lavoro.</li><li><b style=\"color:var(--ok)\">Verde</b> — fatto, con un suono delicato. Resta finché non guardi, fai clic o chiudi la sessione.</li><li>Più sessioni? Si vede la più urgente, e un puntino ti dice che ce ne sono altre.</li><li><b style=\"color:var(--bad)\">Rosso</b> — raggiunto il limite di utilizzo del piano (con l'orario in cui si azzera) o un turno fermato da un errore, con il motivo. Al 90% di una finestra arriva prima un avviso.</li></ul>"
+      "body": "<p>Codex CLI ha esattamente lo stesso <i>al lavoro · ti aspetta · fatto</i>. Il suo logo viene letto dall'estensione Codex già presente sul tuo PC — IsleBar non include alcun logo OpenAI.</p><p>Antigravity (Gemini) mostra <i>al lavoro</i> e <i>fatto</i>. Non ha un hook per il momento in cui chiede un permesso, quindi in quel momento resta su <i>al lavoro</i>.</p><ul><li><b style=\"color:var(--warn)\">Arancione</b> — l'agente ti sta chiedendo qualcosa. Rispondi nel terminale e torna al lavoro.</li><li><b style=\"color:var(--ok)\">Verde</b> — fatto, con un suono delicato. Resta finché non guardi, fai clic o chiudi la sessione.</li><li>Più sessioni? Si vede la più urgente, e un puntino ti dice che ce ne sono altre.</li><li><b style=\"color:var(--bad)\">Rosso</b> — raggiunto il limite di utilizzo del piano (con l'orario in cui si azzera) o un turno fermato da un errore, con il motivo. Al 90% di una finestra arriva prima un avviso.</li></ul>"
     },
     {
       "media": "timer",
@@ -53,7 +53,7 @@
       "media": "files",
       "alt": "Ricerca istantanea dei file sopra la barra delle applicazioni",
       "title": "Ogni file, all'istante.",
-      "body": "<p>Premi <kbd>Tab</kbd> e scrivi — i risultati da tutte le unità compaiono sopra la barra mentre digiti, grazie a <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li><kbd>Enter</kbd> apre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> mostra il file in Esplora file, <kbd>Esc</kbd> ti riporta indietro.</li><li>Ancora <kbd>Tab</kbd> per la ricerca web, con un motore adatto alla tua lingua.</li></ul>"
+      "body": "<p>Premi <kbd>Tab</kbd> e scrivi — i risultati da tutte le unità compaiono sopra la barra mentre digiti, grazie a <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li>Le app corrispondenti vengono prima, con la loro icona — anche quelle dello Store, persino senza Everything.</li><li><kbd>Enter</kbd> apre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> mostra il file in Esplora file, <kbd>Esc</kbd> ti riporta indietro.</li><li>Ancora <kbd>Tab</kbd> per la ricerca web, con un motore adatto alla tua lingua.</li></ul>"
     },
     {
       "media": "downloads",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Cuffie collegate",
       "title": "Notifiche discrete.",
-      "body": "<p>Cuffie, ricarica, internet, testo copiato, CPU o memoria sotto sforzo, sessioni di concentrazione, eventi del calendario, microfono o fotocamera in uso — ognuno compare per un attimo, poi si fa da parte. Nessun pop-up.</p><p>Ogni colore ha un solo significato: <b style=\"color:var(--warn)\">arancione</b> quando un agente aspetta la tua risposta, <b style=\"color:var(--bad)\">rosso</b> quando serve intervenire — batteria scarica, o un agente fermato dal limite di utilizzo o da un errore — e <b style=\"color:var(--ok)\">verde</b> quando qualcosa è finito. Con “Non disturbare” il suono resta muto e si può silenziare durante giochi e video a schermo intero.</p><p>Ne hai persa una? Clic destro sulla pillola › <i>Notifiche recenti</i> mostra le ultime cinque. Può anche aprirsi quando il mouse resta sulla pillola (Impostazioni › Notifiche).</p>"
+      "body": "<p>Cuffie, ricarica, internet, testo copiato, CPU o memoria sotto sforzo, sessioni di concentrazione, eventi del calendario, microfono o fotocamera in uso — ognuno compare per un attimo, poi si fa da parte. Nessun pop-up.</p><p>Ogni colore ha un solo significato: <b style=\"color:var(--warn)\">arancione</b> quando un agente aspetta la tua risposta, <b style=\"color:var(--bad)\">rosso</b> quando serve intervenire — batteria scarica, o un agente fermato dal limite di utilizzo o da un errore — e <b style=\"color:var(--ok)\">verde</b> quando qualcosa è finito. Con “Non disturbare” il suono resta muto e si può silenziare durante giochi e video a schermo intero.</p><p>Ne hai persa una? Clic destro sulla pillola › <i>Notifiche recenti</i> mostra tutte quelle arrivate dall'avvio di IsleBar; scorri per le più vecchie. Può anche aprirsi quando il mouse resta sulla pillola (Impostazioni › Notifiche).</p>"
     },
     {
       "media": "theme",
@@ -83,16 +83,24 @@
   "faq_title": "Domande",
   "faq": [
     [
+      "Cos'è IsleBar?",
+      "IsleBar è un'app gratuita e open source (MIT) per Windows 11 (x64) che trasforma la casella di ricerca della barra delle applicazioni in una pillola Dynamic Island per musica, timer, download, notifiche, ricerca e IA. Include Pomodoro, ricerca di app installate e sul web, ricerca file con Everything e stato di Claude Code, Codex o Antigravity. Funziona sul tuo PC senza account; i report di crash sono facoltativi (opt-in)."
+    ],
+    [
+      "Come installo IsleBar?",
+      "Installa IsleBar su Windows 11 (x64) dal <a href=\"https://apps.microsoft.com/detail/9P1L4TH02NRQ\">Microsoft Store</a>, con <code>winget install ds3owl.IsleBar</code> o tramite l'installer su <a href=\"https://github.com/ds3owl/islebar/releases/latest\">GitHub</a>. La versione dello Store è firmata da Microsoft; l'installer di GitHub non è firmato digitalmente, quindi Windows può mostrare <i>PC protetto da Windows</i> (<i>Ulteriori informazioni</i> → <i>Esegui comunque</i>)."
+    ],
+    [
       "È gratis?",
       "Sì — gratuito e open source con licenza MIT. Correzioni, idee e feedback sono sempre benvenuti su GitHub."
     ],
     [
       "Come ricevo un avviso su Windows quando Claude Code, Codex o Antigravity ha finito?",
-      "Installa IsleBar e collega Claude Code / Codex / Antigravity (una casella nel setup). La barra diventa arancione quando l'agente aspetta la tua risposta e verde con un suono leggero quando ha finito."
+      "Installa IsleBar e collega Claude Code / Codex / Antigravity (una casella nel setup). La barra diventa arancione quando Claude Code o Codex aspetta la tua risposta e verde con un suono leggero quando il lavoro è finito."
     ],
     [
       "Mi servono Claude Code, Codex o Antigravity?",
-      "Solo per la parte AI — chiedere dalla barra e vedere al lavoro · serve te · fatto. Musica, timer, download e notifiche funzionano anche senza; la ricerca file richiede Everything. Non ne usi nessuno? Scegli <i>Nessuno</i> in Impostazioni › IA e le opzioni IA spariscono."
+      "Solo per la parte AI — chiedere dalla barra e vedere al lavoro · ti aspetta · fatto. Musica, timer, download e notifiche funzionano anche senza; la ricerca file richiede Everything. Non ne usi nessuno? Scegli <i>Nessuno</i> in Impostazioni › IA e le opzioni IA spariscono."
     ],
     [
       "Invia i miei dati da qualche parte?",
@@ -119,6 +127,8 @@
   "help_email": "Email",
   "help_sponsor": "Sostieni",
   "privacy": "Privacy",
-  "footer_unofficial": "IsleBar è un progetto amatoriale non ufficiale, non affiliato né approvato da Microsoft, Anthropic o OpenAI.",
-  "footer_trademarks": "Windows è un marchio di Microsoft. “Claude” e “Claude Code” sono marchi di Anthropic PBC; “OpenAI” e “Codex” sono marchi di OpenAI. “Antigravity” e “Gemini” sono marchi di Google LLC. I loghi mostrati nella barra vengono letti da software già installato sul PC dell'utente."
+  "footer_unofficial": "IsleBar è un progetto amatoriale non ufficiale, non affiliato né approvato da Microsoft, Anthropic, OpenAI o Google.",
+  "footer_trademarks": "Windows è un marchio di Microsoft. “Claude” e “Claude Code” sono marchi di Anthropic PBC; “OpenAI” e “Codex” sono marchi di OpenAI. “Antigravity” e “Gemini” sono marchi di Google LLC. I loghi mostrati nella barra vengono letti da software già installato sul PC dell'utente.",
+  "version_line": "Versione {version} · Aggiornato: {date}",
+  "film_text": "Il video mostra gli stati di Claude Code (al lavoro, ti aspetta in arancione, fatto in verde), uno screenshot trascinato sulla barra per fare una domanda lunga, un terminale che si apre con Claude al lavoro e Codex e Antigravity che finiscono. Seguono un timer avviato dal menu ⌄, app e file trovati scrivendo, un download, una notifica (cuffie collegate), la musica nei colori dell'album e la modalità scura."
 }

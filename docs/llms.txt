@@ -1,0 +1,19 @@
+# IsleBar
+
+> IsleBar is a free, open-source (MIT) app for Windows 11 (x64) that turns the taskbar search box into a Dynamic Island: it shows the song that is playing, timers, downloads and notifications, searches files and apps, and shows when Claude Code, Codex or Antigravity is working or done, and when Claude Code or Codex needs your answer.
+
+- Price: free. No account. Runs on the PC; crash reports are opt-in.
+- Install: Microsoft Store (https://apps.microsoft.com/detail/9P1L4TH02NRQ), `winget install ds3owl.IsleBar`, or the installer from GitHub releases.
+- Languages: English, Simplified Chinese, Traditional Chinese, French, German, Italian, Japanese, Korean, Portuguese, Spanish.
+- AI agents: Claude Code and Codex CLI (working, needs an answer, done), Antigravity CLI (working, done), and other CLIs in Settings › AI (done only, via notify command). Orange border = needs an answer; green border with a chime = done. Without any agent, choose None in Settings › AI.
+- Ask from the taskbar: click the pill or press Ctrl+Alt+C, type, press Enter — a terminal opens and runs the agent with the question.
+- Search: Tab switches to file search and web search. In file search, matching installed apps (Store apps included) show above the files and do not need Everything; file results need Everything by voidtools.
+- Timers: type a time such as 25m, or use the ⌄ menu; Pomodoro included.
+
+## Links
+
+- [Website](https://ds3owl.github.io/islebar/): features, film, questions and answers, in ten languages
+- [Source code and issues](https://github.com/ds3owl/islebar)
+- [Release notes](https://github.com/ds3owl/islebar/releases)
+- [Microsoft Store](https://apps.microsoft.com/detail/9P1L4TH02NRQ)
+- [Privacy policy](https://ds3owl.github.io/islebar/privacy.html)

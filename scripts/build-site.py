@@ -55,6 +55,7 @@ def build(code, path, lang, locale, own_name, en):
     hreflang += f'\n<link rel="alternate" hreflang="x-default" href="{SITE}">'
     links = ' · '.join(
         (f'<b>{n}</b>' if c == code else f'<a href="{root}{p}" data-lang="{c}" hreflang="{l}">{n}</a>') for c, p, l, _, n in LANGS)
+    strip = lambda s: re.sub(r'<[^>]+>', '', s)
     ld_app = json.dumps({
         '@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'IsleBar', 'operatingSystem': 'Windows 11',
         'applicationCategory': 'UtilitiesApplication', 'inLanguage': lang, 'description': t['ld_description'],
@@ -62,9 +63,13 @@ def build(code, path, lang, locale, own_name, en):
         'downloadUrl': 'https://github.com/ds3owl/islebar/releases/latest', 'image': SITE + 'media/og.png', 'url': SITE + path,
         'softwareVersion': VERSION, 'dateModified': RELEASED, 'screenshot': SITE + 'media/og.png',
         'installUrl': 'https://apps.microsoft.com/detail/9P1L4TH02NRQ',
-        'author': {'@type': 'Person', 'name': 'ds3owl', 'url': 'https://ds3owl.github.io/'},
+        # for AI answer engines as much as for search (12-09 GEO/AEO): what it needs, what it does (the feature headings shown
+        # on the page, so the markup matches the visible text), where the release notes and its other official pages are
+        'softwareRequirements': 'Windows 11 (x64)', 'releaseNotes': 'https://github.com/ds3owl/islebar/releases',
+        'featureList': [strip(f['title']) for f in t['features']],
+        'sameAs': ['https://github.com/ds3owl/islebar', 'https://apps.microsoft.com/detail/9P1L4TH02NRQ'],
+        'author': {'@type': 'Person', 'name': 'ds3owl', 'url': 'https://ds3owl.github.io/', 'sameAs': ['https://github.com/ds3owl']},
     }, ensure_ascii=False, indent=2)
-    strip = lambda s: re.sub(r'<[^>]+>', '', s)
     ld_faq = json.dumps({
         '@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': lang,
         'mainEntity': [{'@type': 'Question', 'name': strip(q), 'acceptedAnswer': {'@type': 'Answer', 'text': strip(a)}} for q, a in t['faq']],
@@ -84,7 +89,16 @@ def build(code, path, lang, locale, own_name, en):
     with open(os.path.join(DOCS, '_site', 'style.css.html'), encoding='utf-8') as f:
         style = f.read()
     page = re.sub(r'\{\{pic:(\w+):(\d+):(\d+):(\w+)\}\}', lambda m: picture(code, root, m[1], m[2], m[3], t[m[4]]), page)
-    values = {**t, 'html_lang': lang, 'og_locale': locale, 'canonical': SITE + path, 'hreflang': hreflang, 'film': code,
+    rel = f'https://github.com/ds3owl/islebar/releases/tag/v{VERSION}'
+    version_html = t['version_line'].replace('{version}', f'<a href="{rel}">{VERSION}</a>').replace(
+        '{date}', f'<time datetime="{RELEASED}">{RELEASED}</time>')
+    ld_video = json.dumps({
+        '@context': 'https://schema.org', '@type': 'VideoObject', 'name': 'IsleBar', 'inLanguage': lang,
+        'description': strip(t['film_text']), 'uploadDate': RELEASED,
+        'thumbnailUrl': f'{SITE}media/films/IsleBar-{code}-light.jpg',
+        'contentUrl': f'{SITE}media/films/IsleBar-{code}-light.mp4',
+    }, ensure_ascii=False, indent=2)
+    values = {**t, 'version_html': version_html, 'ld_video': ld_video, 'html_lang': lang, 'og_locale': locale, 'canonical': SITE + path, 'hreflang': hreflang, 'film': code,
               'root': root, 'features': feats, 'faq_html': faq, 'lang_links': links, 'ld_app': ld_app, 'ld_faq': ld_faq,
               'redirect': redirect, 'style': style}
     page = re.sub(r'\{\{(\w+)\}\}', lambda m: str(values[m[1]]), page)

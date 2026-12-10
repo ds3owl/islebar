@@ -5,22 +5,22 @@
   "og_title": "IsleBar — Dynamic Island para Windows 11",
   "og_description": "Dynamic Island para la barra de tareas de Windows 11: música, temporizadores, notificaciones, búsqueda — y el estado de la IA. Gratis y de código abierto.",
   "ld_description": "Dynamic Island para la barra de tareas de Windows 11: música, temporizadores, notificaciones, búsqueda — y el estado de la IA.",
-  "lede": "Dynamic Island para la barra de tareas de Windows&nbsp;11: música, temporizadores, notificaciones, búsqueda — y el estado de la IA.",
+  "lede": "IsleBar convierte el cuadro de búsqueda de la barra de tareas de Windows&nbsp;11 en una Dynamic Island: música, temporizadores, notificaciones, búsqueda — y el estado de la IA.",
   "cta_download": "Descargar para Windows 11",
   "cta_github": "Ver en GitHub",
   "cta_store": "Microsoft Store",
   "tagline": "Gratis · Código abierto (MIT) · Sin cuenta · Privado por defecto",
-  "film_label": "Vídeo de IsleBar: una captura soltada en la barra, una pregunta larga, Claude trabajando en un terminal, te necesita, listo, Codex, temporizadores, archivos, descargas, avisos, música, modo claro y oscuro",
+  "film_label": "Vídeo de IsleBar: una captura arrastrada a la barra, una pregunta larga, Claude trabajando en un terminal, te necesita, listo, Codex, temporizadores, archivos, descargas, avisos, música, modo claro y oscuro",
   "works_title": "Funciona genial con",
   "or": "o",
-  "works_agents": "pregunta desde la barra y mira: trabajando · te necesita · listo. Otra herramienta de IA de línea de comandos se puede añadir en Configuración › IA.",
+  "works_agents": "pregunta desde la barra y mira: trabajando · te necesita · listo (Antigravity: trabajando · listo). Otra herramienta de IA de línea de comandos se puede añadir en Configuración › IA (solo avisa cuando termina).",
   "everything_note": "voidtools, gratis",
   "works_everything": "pulsa Tab para buscar al instante cualquier archivo de tu PC.",
   "works_browser_name": "Cualquier navegador",
   "works_browser": "ahí se abren los resultados de la búsqueda web.",
   "works_os": "IsleBar funciona en Windows 11 (x64), con el cuadro de búsqueda de la barra de tareas mostrado como cuadro o como icono.",
   "agent_title": "Sabe en qué está tu agente.",
-  "agent_sub": "Trabajando. Te necesita. Listo. El cuadro de búsqueda te lo dice — así puedes apartar la vista mientras Claude Code, Codex o Antigravity trabaja. Un borde naranja significa que espera tu respuesta; verde, que ha terminado.",
+  "agent_sub": "Trabajando. Te necesita. Listo. El cuadro de búsqueda te lo dice — así puedes apartar la vista mientras Claude Code, Codex o Antigravity trabaja. Un borde naranja significa que Claude Code o Codex espera tu respuesta; verde, que la tarea ha terminado.",
   "hero_alt": "Claude trabajando, luego te necesita (naranja), luego listo (verde)",
   "box_title": "Un cuadro. Y todo lo demás.",
   "box_sub": "La píldora se queda donde siempre estuvo el cuadro de búsqueda. Solo cambia lo que hay dentro.",
@@ -33,7 +33,7 @@
     },
     {
       "media": "drop",
-      "alt": "Una captura soltada en la barra, adjunta a la pregunta",
+      "alt": "Una captura arrastrada a la barra, adjunta a la pregunta",
       "title": "Suelta un archivo y pregunta.",
       "body": "<p>Suelta una captura o un log en la píldora — su ruta aparece en el cuadro, lista para tu pregunta.</p><ul><li>Define un <i>Comando al soltar</i> en Configuración para que soltar haga otra cosa.</li><li>Cómo lo uso yo: los archivos que suelto van directos a mi móvil por Telegram, mediante un pequeño script que hice yo mismo.</li></ul>"
     },
@@ -53,7 +53,7 @@
       "media": "files",
       "alt": "Búsqueda instantánea de archivos sobre la barra de tareas",
       "title": "Cualquier archivo, al instante.",
-      "body": "<p>Pulsa <kbd>Tab</kbd> y escribe — los resultados de todas las unidades aparecen sobre la barra de tareas mientras escribes, gracias a <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li><kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> lo muestra en el Explorador de archivos, <kbd>Esc</kbd> te devuelve.</li><li><kbd>Tab</kbd> otra vez para buscar en la web, con un buscador acorde a tu idioma.</li></ul>"
+      "body": "<p>Pulsa <kbd>Tab</kbd> y escribe — los resultados de todas las unidades aparecen sobre la barra de tareas mientras escribes, gracias a <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li>Las aplicaciones que coinciden salen primero, con su icono — también las de la Store, incluso sin Everything.</li><li><kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> lo muestra en el Explorador de archivos, <kbd>Esc</kbd> te devuelve.</li><li><kbd>Tab</kbd> otra vez para buscar en la web, con un buscador acorde a tu idioma.</li></ul>"
     },
     {
       "media": "downloads",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Auriculares conectados",
       "title": "Avisos discretos.",
-      "body": "<p>Auriculares, carga, internet, texto copiado, CPU o memoria al límite, sesiones de concentración, eventos del calendario, micrófono o cámara en uso — cada uno aparece un momento y luego se aparta. Sin ventanas emergentes.</p><p>Cada color significa una sola cosa: <b style=\"color:var(--warn)\">naranja</b> cuando un agente espera tu respuesta, <b style=\"color:var(--bad)\">rojo</b> cuando hay que actuar — batería baja, o un agente detenido por su límite de uso o un error — y <b style=\"color:var(--ok)\">verde</b> cuando algo terminó. El sonido se silencia en No molestar y puede silenciarse en juegos y vídeos a pantalla completa.</p><p>¿Se te pasó alguno? Clic derecho en la píldora › <i>Notificaciones recientes</i> muestra los cinco últimos. También puede abrirse al dejar el ratón sobre la píldora (Configuración › Notificaciones).</p>"
+      "body": "<p>Auriculares, carga, internet, texto copiado, CPU o memoria al límite, sesiones de concentración, eventos del calendario, micrófono o cámara en uso — cada uno aparece un momento y luego se aparta. Sin ventanas emergentes.</p><p>Cada color significa una sola cosa: <b style=\"color:var(--warn)\">naranja</b> cuando un agente espera tu respuesta, <b style=\"color:var(--bad)\">rojo</b> cuando hay que actuar — batería baja, o un agente detenido por su límite de uso o un error — y <b style=\"color:var(--ok)\">verde</b> cuando algo terminó. El sonido se silencia en No molestar y puede silenciarse en juegos y vídeos a pantalla completa.</p><p>¿Se te pasó alguno? Clic derecho en la píldora › <i>Notificaciones recientes</i> muestra todos desde que se abrió IsleBar; desplázate para ver los anteriores. También puede abrirse al dejar el ratón sobre la píldora (Configuración › Notificaciones).</p>"
     },
     {
       "media": "theme",
@@ -83,12 +83,20 @@
   "faq_title": "Preguntas",
   "faq": [
     [
+      "¿Qué es IsleBar?",
+      "IsleBar es una aplicación gratuita y de código abierto (MIT) para Windows 11 (x64) que convierte el cuadro de búsqueda de la barra de tareas en una píldora Dynamic Island para música, temporizadores, descargas, notificaciones, búsqueda e IA. Incluye Pomodoro, búsqueda de aplicaciones instaladas y en la web, búsqueda de archivos con Everything y el estado de Claude Code, Codex o Antigravity. Funciona en tu PC sin cuenta; los informes de fallos son opcionales (opt-in)."
+    ],
+    [
+      "¿Cómo instalo IsleBar?",
+      "Instala IsleBar en Windows 11 (x64) desde <a href=\"https://apps.microsoft.com/detail/9P1L4TH02NRQ\">Microsoft Store</a>, ejecutando <code>winget install ds3owl.IsleBar</code> o con el instalador de <a href=\"https://github.com/ds3owl/islebar/releases/latest\">GitHub</a>. La versión de la Store está firmada por Microsoft; el instalador de GitHub no tiene firma de código, así que Windows puede mostrar <i>Windows protegió su PC</i> (<i>Más información</i> → <i>Ejecutar de todas formas</i>)."
+    ],
+    [
       "¿Es gratis?",
       "Sí — gratis y de código abierto bajo la Licencia MIT. Correcciones, ideas y comentarios son bienvenidos en GitHub."
     ],
     [
       "¿Cómo recibo un aviso en Windows cuando Claude Code, Codex o Antigravity termina?",
-      "Instala IsleBar y conecta Claude Code / Codex / Antigravity (una casilla en el instalador). La barra se pone naranja cuando el agente necesita tu respuesta y verde con un sonido suave cuando termina."
+      "Instala IsleBar y conecta Claude Code / Codex / Antigravity (una casilla en el instalador). La barra se pone naranja cuando Claude Code o Codex necesita tu respuesta y verde con un sonido suave cuando la tarea termina."
     ],
     [
       "¿Necesito Claude Code, Codex o Antigravity?",
@@ -119,6 +127,8 @@
   "help_email": "Correo",
   "help_sponsor": "Patrocinar",
   "privacy": "Privacidad",
-  "footer_unofficial": "IsleBar es un proyecto personal no oficial, sin afiliación ni respaldo de Microsoft, Anthropic ni OpenAI.",
-  "footer_trademarks": "Windows es una marca comercial de Microsoft. “Claude” y “Claude Code” son marcas comerciales de Anthropic PBC; “OpenAI” y “Codex” son marcas comerciales de OpenAI. “Antigravity” y “Gemini” son marcas comerciales de Google LLC. Los logotipos que se muestran en la barra se leen de software ya instalado en el PC del usuario."
+  "footer_unofficial": "IsleBar es un proyecto personal no oficial, sin afiliación ni respaldo de Microsoft, Anthropic, OpenAI ni Google.",
+  "footer_trademarks": "Windows es una marca comercial de Microsoft. “Claude” y “Claude Code” son marcas comerciales de Anthropic PBC; “OpenAI” y “Codex” son marcas comerciales de OpenAI. “Antigravity” y “Gemini” son marcas comerciales de Google LLC. Los logotipos que se muestran en la barra se leen de software ya instalado en el PC del usuario.",
+  "version_line": "Versión {version} · Actualizado: {date}",
+  "film_text": "El vídeo muestra los estados de Claude Code (trabajando, te necesita en naranja y listo en verde), una captura arrastrada a la barra para hacer una pregunta larga, un terminal que se abre con Claude trabajando, y Codex y Antigravity listos. Después aparecen un temporizador iniciado desde el menú ⌄, aplicaciones y archivos encontrados al escribir, una descarga, un aviso (auriculares conectados), música con los colores del álbum y el modo oscuro."
 }

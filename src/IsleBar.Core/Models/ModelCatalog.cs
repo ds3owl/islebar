@@ -104,12 +104,47 @@ public static partial class ModelCatalog
     /// <summary>The first word of every line that looks like a model id, in order, without repeats.</summary>
     public static IReadOnlyList<string> ParseLines(string? output)
     {
-        if (string.IsNullOrWhiteSpace(output))
+        var ids = new List<string>();
+        foreach (var (id, _) in ModelLines(output))
         {
-            return [];
+            if (!ids.Contains(id, StringComparer.Ordinal))
+            {
+                ids.Add(id);
+            }
         }
 
-        var ids = new List<string>();
+        return ids.Count > MaxModels ? ids[..MaxModels] : ids;
+    }
+
+    /// <summary>
+    /// The name each line gives after its id (<c>gemini-pro-orchestrator\tOrchestrator (Carbon)</c> → "Orchestrator (Carbon)",
+    /// user 12-08). Lines with only an id give none.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ParseLineNames(string? output)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (id, rest) in ModelLines(output))
+        {
+            if (IsModelName(rest) && names.Count < MaxModels)
+            {
+                names.TryAdd(id, rest);
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>Whether a model's name may be shown: one short line.</summary>
+    public static bool IsModelName(string? name) => name is { Length: > 0 and <= 60 } n && n.Trim() == n && !n.Any(char.IsControl);
+
+    /// <summary>Each line that starts with a model id: the id and the rest of the line (trimmed, maybe empty).</summary>
+    private static IEnumerable<(string Id, string After)> ModelLines(string? output)
+    {
+        if (string.IsNullOrWhiteSpace(output))
+        {
+            yield break;
+        }
+
         foreach (var raw in output.Split('\n'))
         {
             var line = raw.Trim();
@@ -130,13 +165,11 @@ public static partial class ModelCatalog
                 continue;   // "Note: …", or a table's header row ("NAME  ID  SIZE" of ollama list) — review 12-02
             }
 
-            if (first.Length > 0 && IsId(first) && !ids.Contains(first, StringComparer.Ordinal))
+            if (first.Length > 0 && IsId(first))
             {
-                ids.Add(first);
+                yield return (first, cut < 0 ? string.Empty : line[cut..].Trim());
             }
         }
-
-        return ids.Count > MaxModels ? ids[..MaxModels] : ids;
     }
 
     /// <summary>

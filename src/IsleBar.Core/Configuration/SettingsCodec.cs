@@ -29,10 +29,12 @@ public static class SettingsCodec
     private const string KeyQuickTimers = "quick_timers";
     private const string KeyTimerDoneHold = "timer_done_hold";
     private const string KeyArrowAi = "arrow_ai";
+    private const string KeyArrowShow = "arrow_show";
     private const string KeyArrowTimers = "arrow_timers";
     private const string KeyWheelModes = "wheel_modes";
     private const string KeyRecentHover = "recent_hover";
     private const string KeyRecentClipboard = "recent_clipboard";
+    private const string KeySearchApps = "search_apps";
     private const string KeyBorderDone = "border_done";
     private const string KeyBorderAsk = "border_ask";
     private const string KeyBorderAlarm = "border_alarm";
@@ -46,6 +48,7 @@ public static class SettingsCodec
     private const string KeyModelsChecked = "models_checked";
     private const string KeyAgentModels = "agent_models";
     private const string KeyAgentEfforts = "agent_efforts";
+    private const string KeyAgentModelNames = "agent_model_names";
     private const string KeyAgentValues = "agent_values";
     private const string KeyCustomAgents = "custom_agents";
     private const string KeyFlags = "flags";     // very old version
@@ -126,10 +129,12 @@ public static class SettingsCodec
 
         s.StyleGlass = AsBool(raw[KeyStyleGlass]) ?? s.StyleGlass;
         s.ArrowAi = AsBool(raw[KeyArrowAi]) ?? s.ArrowAi;
+        s.ArrowShow = AsBool(raw[KeyArrowShow]) ?? s.ArrowShow;
         s.ArrowTimers = AsBool(raw[KeyArrowTimers]) ?? s.ArrowTimers;
         s.WheelModes = AsBool(raw[KeyWheelModes]) ?? s.WheelModes;
         s.RecentHover = AsBool(raw[KeyRecentHover]) ?? s.RecentHover;
         s.RecentClipboard = AsBool(raw[KeyRecentClipboard]) ?? s.RecentClipboard;
+        s.SearchApps = AsBool(raw[KeySearchApps]) ?? s.SearchApps;
         s.BorderDone = Ui.BorderColors.Normalize(AsString(raw[KeyBorderDone]));   // not a colour = default
         s.BorderAsk = Ui.BorderColors.Normalize(AsString(raw[KeyBorderAsk]));
         s.BorderAlarm = Ui.BorderColors.Normalize(AsString(raw[KeyBorderAlarm]));
@@ -285,6 +290,29 @@ public static class SettingsCodec
             }
         }
 
+        if (raw[KeyAgentModelNames] is JsonObject named)
+        {
+            foreach (var (agent, node) in named)
+            {
+                if (Owns(agent) && node is JsonObject byModel)
+                {
+                    var map = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var (model, name) in byModel.Take(Models.ModelCatalog.MaxModels))
+                    {
+                        if (Models.ModelCatalog.IsUsableName(model) && AsString(name) is { } text && Models.ModelCatalog.IsModelName(text))
+                        {
+                            map[model] = text;
+                        }
+                    }
+
+                    if (map.Count > 0)
+                    {
+                        s.AgentModelNames[agent] = map;
+                    }
+                }
+            }
+        }
+
         if (raw[KeyAgentValues] is JsonObject all)
         {
             foreach (var (agent, node) in all)
@@ -387,6 +415,19 @@ public static class SettingsCodec
         }
 
         raw[KeyAgentEfforts] = agentEfforts;
+        var agentModelNames = new JsonObject();
+        foreach (var (agent, byModel) in s.AgentModelNames)
+        {
+            var names = new JsonObject();
+            foreach (var (model, name) in byModel)
+            {
+                names[model] = name;
+            }
+
+            agentModelNames[agent] = names;
+        }
+
+        raw[KeyAgentModelNames] = agentModelNames;
         var agentValues = new JsonObject();
         foreach (var (agent, values) in s.AgentValues)
         {
@@ -417,10 +458,12 @@ public static class SettingsCodec
         raw[KeyDropCommand] = s.DropCommand;
         raw[KeyStyleGlass] = s.StyleGlass;
         raw[KeyArrowAi] = s.ArrowAi;
+        raw[KeyArrowShow] = s.ArrowShow;
         raw[KeyArrowTimers] = s.ArrowTimers;
         raw[KeyWheelModes] = s.WheelModes;
         raw[KeyRecentHover] = s.RecentHover;
         raw[KeyRecentClipboard] = s.RecentClipboard;
+        raw[KeySearchApps] = s.SearchApps;
         raw[KeyBorderDone] = Ui.BorderColors.Normalize(s.BorderDone);
         raw[KeyBorderAsk] = Ui.BorderColors.Normalize(s.BorderAsk);
         raw[KeyBorderAlarm] = Ui.BorderColors.Normalize(s.BorderAlarm);

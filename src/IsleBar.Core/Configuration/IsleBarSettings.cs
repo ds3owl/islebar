@@ -107,6 +107,12 @@ public sealed class IsleBarSettings
     /// </summary>
     public Dictionary<string, Dictionary<string, List<string>>> AgentEfforts { get; set; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The names an agent gave its models, by agent (<c>agy models</c>: <c>gemini-pro-orchestrator</c> → "Orchestrator (Carbon)",
+    /// user 12-08) — shown for an id that doesn't tell which model it is.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, string>> AgentModelNames { get; set; } = new(StringComparer.Ordinal);
+
     /// <summary>Launch options of Antigravity and of the agents the person added, by agent. Claude and Codex keep their own.</summary>
     public Dictionary<string, LaunchOptions> AgentValues { get; set; } = new(StringComparer.Ordinal);
 
@@ -172,6 +178,10 @@ public sealed class IsleBarSettings
     /// <summary>The arrow (⌄) menu shows the AI launch options (issue #3). On by default; hidden anyway with the "None" agent.</summary>
     public bool ArrowAi { get; set; } = true;
 
+    /// <summary>The arrow (⌄) itself, the switch on the "Arrow (⌄) menu" heading — off hides it whatever it would show (user 12-08: emptying the menu was the only way, and not
+    /// everyone would find it).</summary>
+    public bool ArrowShow { get; set; } = true;
+
     /// <summary>The arrow (⌄) menu shows quick timers and Pomodoro (issue #3). On by default.</summary>
     public bool ArrowTimers { get; set; } = true;
 
@@ -187,6 +197,9 @@ public sealed class IsleBarSettings
 
     /// <summary>The recent notices include copied items (masked as in the copy notice, issue #5). On by default.</summary>
     public bool RecentClipboard { get; set; } = true;
+
+    /// <summary>File search shows matching apps from the Start menu above the files (user 12-09). On by default.</summary>
+    public bool SearchApps { get; set; } = true;
 
     /// <summary>Border colour of a finished task or timer: "#RRGGBB", or empty for the theme's green (the default).</summary>
     public string BorderDone { get; set; } = "";
@@ -260,6 +273,23 @@ public sealed class IsleBarSettings
         }
     }
 
+    /// <summary>The name an agent gave one of its models, or null.</summary>
+    public string? ModelNameFor(string? agent, string model)
+        => agent is not null && AgentModelNames.TryGetValue(agent, out var names) && names.TryGetValue(model, out var name) ? name : null;
+
+    /// <summary>Stores the names an agent gave its models (empty = it named none: the old ones go).</summary>
+    public void SetModelNames(string agent, IReadOnlyDictionary<string, string> names)
+    {
+        if (names.Count == 0)
+        {
+            AgentModelNames.Remove(agent);
+        }
+        else
+        {
+            AgentModelNames[agent] = names.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        }
+    }
+
     /// <summary>Stores a model list an agent gave about itself.</summary>
     public void SetRawModels(string agent, IReadOnlyList<string> models)
     {
@@ -302,6 +332,8 @@ public sealed class IsleBarSettings
         AgentModels = AgentModels.ToDictionary(p => p.Key, p => p.Value.ToList(), StringComparer.Ordinal),
         AgentEfforts = AgentEfforts.ToDictionary(p => p.Key,
             p => p.Value.ToDictionary(q => q.Key, q => q.Value.ToList(), StringComparer.Ordinal), StringComparer.Ordinal),
+        AgentModelNames = AgentModelNames.ToDictionary(p => p.Key,
+            p => p.Value.ToDictionary(q => q.Key, q => q.Value, StringComparer.Ordinal), StringComparer.Ordinal),
         AgentValues = AgentValues.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal),
         CustomAgents = [.. CustomAgents.Select(a => a.Clone())],
         NotifyPower = NotifyPower,
@@ -319,10 +351,12 @@ public sealed class IsleBarSettings
         DropCommand = DropCommand,
         StyleGlass = StyleGlass,
         ArrowAi = ArrowAi,
+        ArrowShow = ArrowShow,
         ArrowTimers = ArrowTimers,
         WheelModes = WheelModes,
         RecentHover = RecentHover,
         RecentClipboard = RecentClipboard,
+        SearchApps = SearchApps,
         BorderDone = BorderDone,
         BorderAsk = BorderAsk,
         BorderAlarm = BorderAlarm,

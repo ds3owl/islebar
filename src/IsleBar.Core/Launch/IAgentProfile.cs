@@ -96,6 +96,9 @@ public interface IAgentProfile
     /// <summary>Turns that command's output into the model list (button order). Empty when it can't be read.</summary>
     IReadOnlyList<string> ParseModels(string output) => [];
 
+    /// <summary>The names the same output gives the models (agy: "Orchestrator (Carbon)"). Empty when it gives none.</summary>
+    IReadOnlyDictionary<string, string> ParseNames(string output) => new Dictionary<string, string>();
+
     /// <summary>The effort levels each model has, when the same output tells them (Codex). Empty otherwise.</summary>
     IReadOnlyDictionary<string, IReadOnlyList<string>> ParseEfforts(string output) => Models.ModelCatalog.NoEfforts;
 

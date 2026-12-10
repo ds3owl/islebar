@@ -98,12 +98,25 @@ internal sealed class ResultsWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        grid.Children.Add(new FontIcon
+        var glyph = new FontIcon
         {
-            Glyph = hit.IsFolder ? "" : "",   // folder / document (same glyphs as the Python version)
+            Glyph = hit.App is not null ? "" : hit.IsFolder ? "" : "",   // app / folder / document
             FontSize = 16,
             VerticalAlignment = VerticalAlignment.Center,
-        });
+        };
+        grid.Children.Add(glyph);
+        if (hit.App is { } app)
+        {
+            // the app's own icon from the shell once it is read (cached per app); the glyph stays if there is none
+            var icon = new Image { Width = 20, Height = 20, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            grid.Children.Add(icon);
+            AppIcon.Resolve(app.Id, source =>
+            {
+                icon.Source = source;
+                icon.Visibility = Visibility.Visible;
+                glyph.Visibility = Visibility.Collapsed;
+            });
+        }
 
         var text = new StackPanel();
         text.Children.Add(new TextBlock { Text = hit.Name, TextTrimming = TextTrimming.CharacterEllipsis });

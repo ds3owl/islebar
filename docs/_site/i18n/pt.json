@@ -5,22 +5,22 @@
   "og_title": "IsleBar — Dynamic Island para Windows 11",
   "og_description": "Dynamic Island para a barra de tarefas do Windows 11: música, timers, notificações, pesquisa — e o status da IA. Grátis e open source.",
   "ld_description": "Dynamic Island para a barra de tarefas do Windows 11: música, timers, notificações, pesquisa — e o status da IA.",
-  "lede": "Dynamic Island para a barra de tarefas do Windows&nbsp;11: música, timers, notificações, pesquisa — e o status da IA.",
+  "lede": "O IsleBar transforma a caixa de pesquisa da barra de tarefas do Windows&nbsp;11 em uma Dynamic Island: música, timers, notificações, pesquisa — e o status da IA.",
   "cta_download": "Baixar para Windows 11",
   "cta_github": "Ver no GitHub",
   "cta_store": "Microsoft Store",
   "tagline": "Grátis · Código aberto (MIT) · Sem conta · Privado por padrão",
-  "film_label": "Vídeo do IsleBar: uma captura de tela solta na barra, uma pergunta longa, Claude trabalhando no terminal, precisa de você, pronto, Codex, timers, arquivos, downloads, notificações, música, modo claro e escuro",
+  "film_label": "Vídeo do IsleBar: uma captura de tela arrastada para a barra, uma pergunta longa, Claude trabalhando no terminal, precisa de você, pronto, Codex, timers, arquivos, downloads, notificações, música, modo claro e escuro",
   "works_title": "Combina muito bem com",
   "or": "ou",
-  "works_agents": "pergunte pela barra e veja: trabalhando · precisa de você · pronto. Outra ferramenta de IA de linha de comando pode ser adicionada em Configurações › IA.",
+  "works_agents": "pergunte pela barra e veja: trabalhando · precisa de você · pronto (Antigravity: trabalhando · pronto). Outra ferramenta de IA de linha de comando pode ser adicionada em Configurações › IA (avisa só quando termina).",
   "everything_note": "voidtools, grátis",
   "works_everything": "aperte Tab para buscar na hora qualquer arquivo do seu PC.",
   "works_browser_name": "Qualquer navegador",
   "works_browser": "os resultados da pesquisa na web abrem nele.",
   "works_os": "O IsleBar roda no Windows 11 (x64), com a caixa de pesquisa da barra de tarefas exibida como caixa ou ícone.",
   "agent_title": "Saiba onde seu agente está.",
-  "agent_sub": "Trabalhando. Precisa de você. Pronto. A caixa de pesquisa avisa — assim você pode desviar o olhar enquanto o Claude Code, o Codex ou o Antigravity trabalha. Borda laranja quer dizer que ele espera sua resposta; verde quer dizer que terminou.",
+  "agent_sub": "Trabalhando. Precisa de você. Pronto. A caixa de pesquisa avisa — assim você pode desviar o olhar enquanto o Claude Code, o Codex ou o Antigravity trabalha. Borda laranja quer dizer que o Claude Code ou o Codex espera sua resposta; verde quer dizer que a tarefa terminou.",
   "hero_alt": "Claude trabalhando, depois precisa de você (laranja), depois pronto (verde)",
   "box_title": "Uma caixa. E todo o resto também.",
   "box_sub": "A pílula fica onde a caixa de pesquisa sempre esteve. Só muda o que está dentro.",
@@ -33,7 +33,7 @@
     },
     {
       "media": "drop",
-      "alt": "Uma captura de tela solta na barra, anexada à pergunta",
+      "alt": "Uma captura de tela arrastada para a barra, anexada à pergunta",
       "title": "Solte um arquivo e pergunte.",
       "body": "<p>Solte uma captura de tela ou um log na pílula — o caminho vai para a caixa, pronto para a sua pergunta.</p><ul><li>Defina um <i>Comando ao soltar</i> nas Configurações para que soltar faça outra coisa.</li><li>Como eu uso: os arquivos que solto vão direto para o meu celular pelo Telegram, por meio de um pequeno script que eu mesmo fiz.</li></ul>"
     },
@@ -53,7 +53,7 @@
       "media": "files",
       "alt": "Busca instantânea de arquivos acima da barra de tarefas",
       "title": "Qualquer arquivo, na hora.",
-      "body": "<p>Pressione <kbd>Tab</kbd> e digite — resultados de todas as unidades aparecem acima da barra de tarefas enquanto você digita, com a força do <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li><kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> mostra no Explorador de Arquivos, <kbd>Esc</kbd> volta.</li><li><kbd>Tab</kbd> de novo para pesquisar na web, com um buscador adequado ao seu idioma.</li></ul>"
+      "body": "<p>Pressione <kbd>Tab</kbd> e digite — resultados de todas as unidades aparecem acima da barra de tarefas enquanto você digita, com a força do <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li>Os apps correspondentes aparecem primeiro, com o ícone — inclusive os da Store, mesmo sem o Everything.</li><li><kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> mostra no Explorador de Arquivos, <kbd>Esc</kbd> volta.</li><li><kbd>Tab</kbd> de novo para pesquisar na web, com um buscador adequado ao seu idioma.</li></ul>"
     },
     {
       "media": "downloads",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Fones de ouvido conectados",
       "title": "Avisos discretos.",
-      "body": "<p>Fones de ouvido, carregamento, internet, texto copiado, CPU ou memória sobrecarregadas, sessões de foco, eventos da agenda, microfone ou câmera em uso — cada um aparece por um instante e depois sai do caminho. Sem pop-ups.</p><p>Cada cor tem um só significado: <b style=\"color:var(--warn)\">laranja</b> quando um agente espera sua resposta, <b style=\"color:var(--bad)\">vermelho</b> quando algo precisa de atenção — bateria fraca, ou um agente parado pelo limite de uso ou por um erro — e <b style=\"color:var(--ok)\">verde</b> quando algo terminou. O som fica mudo no Não Perturbe e pode ser silenciado em jogos e vídeos em tela cheia.</p><p>Perdeu algum? Clique com o botão direito na pílula › <i>Notificações recentes</i> mostra os últimos cinco. A lista também pode abrir quando o mouse para sobre a pílula (Configurações › Notificações).</p>"
+      "body": "<p>Fones de ouvido, carregamento, internet, texto copiado, CPU ou memória sobrecarregadas, sessões de foco, eventos da agenda, microfone ou câmera em uso — cada um aparece por um instante e depois sai do caminho. Sem pop-ups.</p><p>Cada cor tem um só significado: <b style=\"color:var(--warn)\">laranja</b> quando um agente espera sua resposta, <b style=\"color:var(--bad)\">vermelho</b> quando algo precisa de atenção — bateria fraca, ou um agente parado pelo limite de uso ou por um erro — e <b style=\"color:var(--ok)\">verde</b> quando algo terminou. O som fica mudo no Não Perturbe e pode ser silenciado em jogos e vídeos em tela cheia.</p><p>Perdeu algum? Clique com o botão direito na pílula › <i>Notificações recentes</i> mostra todos desde que o IsleBar foi aberto; role para ver os mais antigos. A lista também pode abrir quando o mouse para sobre a pílula (Configurações › Notificações).</p>"
     },
     {
       "media": "theme",
@@ -83,12 +83,20 @@
   "faq_title": "Perguntas",
   "faq": [
     [
+      "O que é o IsleBar?",
+      "O IsleBar é um app grátis e de código aberto (MIT) para Windows 11 (x64) que transforma a caixa de pesquisa da barra de tarefas em uma pílula Dynamic Island para música, timers, downloads, notificações, pesquisa e IA. Inclui Pomodoro, busca de apps instalados e na web, busca de arquivos com o Everything e status do Claude Code, do Codex ou do Antigravity. Roda no seu PC sem conta; relatórios de falha são opcionais (opt-in)."
+    ],
+    [
+      "Como instalo o IsleBar?",
+      "Instale o IsleBar no Windows 11 (x64) pela <a href=\"https://apps.microsoft.com/detail/9P1L4TH02NRQ\">Microsoft Store</a>, com <code>winget install ds3owl.IsleBar</code> ou usando o instalador no <a href=\"https://github.com/ds3owl/islebar/releases/latest\">GitHub</a>. A versão da Store é assinada pela Microsoft; o instalador do GitHub não tem assinatura de código, então o Windows pode mostrar <i>O Windows protegeu o computador</i> (<i>Mais informações</i> → <i>Executar assim mesmo</i>)."
+    ],
+    [
       "É grátis?",
       "Sim — grátis e de código aberto sob a Licença MIT. Correções, ideias e feedback são bem-vindos no GitHub."
     ],
     [
       "Como ser avisado no Windows quando o Claude Code, o Codex ou o Antigravity terminar?",
-      "Instale o IsleBar e conecte o Claude Code / Codex / Antigravity (uma caixa no instalador). A barra fica laranja quando o agente precisa da sua resposta e verde com um som suave quando termina."
+      "Instale o IsleBar e conecte o Claude Code / Codex / Antigravity (uma caixa no instalador). A barra fica laranja quando o Claude Code ou o Codex precisa da sua resposta e verde com um som suave quando a tarefa termina."
     ],
     [
       "Preciso do Claude Code, do Codex ou do Antigravity?",
@@ -119,6 +127,8 @@
   "help_email": "E-mail",
   "help_sponsor": "Apoiar",
   "privacy": "Privacidade",
-  "footer_unofficial": "O IsleBar é um projeto pessoal não oficial, sem afiliação nem endosso da Microsoft, Anthropic ou OpenAI.",
-  "footer_trademarks": "Windows é uma marca registrada da Microsoft. “Claude” e “Claude Code” são marcas registradas da Anthropic PBC; “OpenAI” e “Codex” são marcas registradas da OpenAI. “Antigravity” e “Gemini” são marcas registradas da Google LLC. Os logos exibidos na barra são lidos de softwares já instalados no PC do usuário."
+  "footer_unofficial": "O IsleBar é um projeto pessoal não oficial, sem afiliação nem endosso da Microsoft, Anthropic, OpenAI ou Google.",
+  "footer_trademarks": "Windows é uma marca registrada da Microsoft. “Claude” e “Claude Code” são marcas registradas da Anthropic PBC; “OpenAI” e “Codex” são marcas registradas da OpenAI. “Antigravity” e “Gemini” são marcas registradas da Google LLC. Os logos exibidos na barra são lidos de softwares já instalados no PC do usuário.",
+  "version_line": "Versão {version} · Atualizado em {date}",
+  "film_text": "O vídeo mostra os status do Claude Code (trabalhando, precisa de você em laranja e pronto em verde), uma captura de tela arrastada para a barra para fazer uma pergunta longa, um terminal abrindo com o Claude trabalhando, e o Codex e o Antigravity prontos. Em seguida aparecem um timer iniciado pelo menu ⌄, apps e arquivos encontrados ao digitar, um download, uma notificação (fones de ouvido conectados), música nas cores do álbum e o modo escuro."
 }

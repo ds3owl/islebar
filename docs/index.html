@@ -46,14 +46,34 @@
   "downloadUrl": "https://github.com/ds3owl/islebar/releases/latest",
   "image": "https://ds3owl.github.io/islebar/media/og.png",
   "url": "https://ds3owl.github.io/islebar/",
-  "softwareVersion": "0.2.0",
-  "dateModified": "2026-12-03",
+  "softwareVersion": "0.3.0",
+  "dateModified": "2026-12-09",
   "screenshot": "https://ds3owl.github.io/islebar/media/og.png",
   "installUrl": "https://apps.microsoft.com/detail/9P1L4TH02NRQ",
+  "softwareRequirements": "Windows 11 (x64)",
+  "releaseNotes": "https://github.com/ds3owl/islebar/releases",
+  "featureList": [
+    "Ask from the taskbar.",
+    "Drop a file, then ask.",
+    "Codex and Antigravity, too.",
+    "Timers in two keystrokes.",
+    "Every file, instantly.",
+    "Downloads, at a glance.",
+    "Music, tinted to the album.",
+    "Quiet notices.",
+    "Light and dark."
+  ],
+  "sameAs": [
+    "https://github.com/ds3owl/islebar",
+    "https://apps.microsoft.com/detail/9P1L4TH02NRQ"
+  ],
   "author": {
     "@type": "Person",
     "name": "ds3owl",
-    "url": "https://ds3owl.github.io/"
+    "url": "https://ds3owl.github.io/",
+    "sameAs": [
+      "https://github.com/ds3owl"
+    ]
   }
 }
 </script>
@@ -63,6 +83,22 @@
   "@type": "FAQPage",
   "inLanguage": "en",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is IsleBar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "IsleBar is a free, open-source (MIT) Windows 11 (x64) app that turns the taskbar search box into a Dynamic Island pill for music, timers, downloads, notifications, search and AI. It includes Pomodoro, installed app and web search, file search with Everything, and Claude Code, Codex or Antigravity status. It runs on your PC — no account, opt-in crash reports."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I install IsleBar?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Install IsleBar on Windows 11 (x64) from the Microsoft Store, with winget install ds3owl.IsleBar, or using the installer from GitHub. The Store version is signed by Microsoft; the GitHub installer is not code-signed, so Windows may show Windows protected your PC (More info → Run anyway)."
+      }
+    },
     {
       "@type": "Question",
       "name": "Is it free?",
@@ -76,7 +112,7 @@
       "name": "How do I get notified when Claude Code, Codex or Antigravity finishes on Windows?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Install IsleBar and connect Claude Code / Codex / Antigravity (one checkbox in setup). The bar turns orange when the agent needs your answer and green with a soft chime when it is done — no terminal-watching."
+        "text": "Install IsleBar and connect Claude Code / Codex / Antigravity (one checkbox in setup). The bar turns orange when Claude Code or Codex needs your answer and green with a soft chime when the task is done — no terminal-watching."
       }
     },
     {
@@ -122,6 +158,18 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "IsleBar",
+  "inLanguage": "en",
+  "description": "The film shows Claude Code states (working, needs you in orange, done in green), a screenshot dropped on the bar to ask a long question, a terminal opening with Claude working, and Codex and Antigravity done. Next come a timer started from the ⌄ menu, apps and files found by typing, a download, a headphones-connected notification, music in the album colour, and dark mode.",
+  "uploadDate": "2026-12-09",
+  "thumbnailUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-en-light.jpg",
+  "contentUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-en-light.mp4"
+}
+</script>
 <script>(function(){try{var s=localStorage.getItem("islebar-lang");if(s)return;}catch(e){}var map={"ko": "ko/", "ja": "ja/", "zh": "zh/", "zht": "zh-tw/", "fr": "fr/", "de": "de/", "it": "it/", "pt": "pt/", "es": "es/"};var list=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"];for(var i=0;i<list.length;i++){var l=(list[i]||"").toLowerCase();if(l.indexOf("zh")===0){location.replace(/tw|hk|mo|hant/.test(l)?map.zht:map.zh);return;}var b=l.split("-")[0];if(b==="en")return;if(map[b]){location.replace(map[b]);return;}}})();</script>
 <style>
 :root { --bg:#fbfbfd; --ink:#1d1d1f; --muted:#6e6e73; --card:#ffffff; --line:#e5e5ea; --accent:#0a66d6; --warn:#c77700; --ok:#1f8a3b; --bad:#c42b1c; }
@@ -148,6 +196,7 @@ h1 { font-size:clamp(44px,8vw,88px); line-height:1; margin:0; letter-spacing:-.0
 .film video { background:var(--bg); }
 .btn.ghost { border:1px solid var(--line); color:var(--ink); }
 .small { color:var(--muted); font-size:14px; }
+.version { margin-top:4px; } .film-text { margin:12px auto 0; max-width:860px; text-align:center; }
 .film { margin:34px auto 0; border-radius:18px; overflow:hidden; border:1px solid var(--line); background:#000; }
 .film video { display:block; width:100%; height:auto; }
 .need { margin:44px auto 0; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:14px; padding:18px 22px; }
@@ -190,13 +239,14 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <nav class="home"><a href="https://ds3owl.github.io/">← ds3owl</a></nav>
   <header>
     <h1>IsleBar</h1>
-    <p class="lede">Dynamic Island for the Windows&nbsp;11 taskbar: music, timers, notifications, search — and AI status.</p>
+    <p class="lede">IsleBar turns the Windows&nbsp;11 taskbar search box into a Dynamic Island: music, timers, notifications, search — and AI status.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">Download for Windows 11</a>
-      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ?cid=site">Microsoft Store</a>
       <a class="btn ghost" href="https://github.com/ds3owl/islebar">View on GitHub</a>
     </div>
     <div class="small">Free · Open source (MIT) · No account · Private by default</div>
+    <div class="small version">Version <a href="https://github.com/ds3owl/islebar/releases/tag/v0.3.0">0.3.0</a> · Updated <time datetime="2026-12-09">2026-12-09</time></div>
     <div class="film">
       <video id="film" poster="media/films/IsleBar-en-light.jpg" autoplay muted loop playsinline controls preload="metadata"
              aria-label="IsleBar film: a screenshot dropped on the bar, a long question, Claude working in a terminal, needs you, done, Codex, timers, files, downloads, notifications, music, light and dark mode">
@@ -204,12 +254,13 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
         <source src="media/films/IsleBar-en-light.mp4" type="video/mp4">
       </video>
     </div>
+    <p class="small film-text">The film shows Claude Code states (working, needs you in orange, done in green), a screenshot dropped on the bar to ask a long question, a terminal opening with Claude working, and Codex and Antigravity done. Next come a timer started from the ⌄ menu, apps and files found by typing, a download, a headphones-connected notification, music in the album colour, and dark mode.</p>
   </header>
 
   <div class="need">
     <h2>Works great with</h2>
     <ul>
-      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — ask from the bar and see working · needs you · done. Another AI CLI can be added in Settings › AI.</li>
+      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — ask from the bar and see working · needs you · done (Antigravity: working · done). Another AI CLI can be added in Settings › AI (reports done only).</li>
       <li><b><a href="https://www.voidtools.com/downloads/">Everything</a></b> (voidtools, free) — press Tab to search every file on your PC instantly.</li>
       <li><b>Any web browser</b> — web search results open there.</li>
     </ul>
@@ -218,7 +269,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
 
   <section>
     <h2 class="big">Know where your agent is.</h2>
-    <p class="sub">Working. Needs you. Done. The search box tells you — so you can look away while Claude Code, Codex or Antigravity works. An orange edge means it is waiting for your answer; green means it has finished.</p>
+    <p class="sub">Working. Needs you. Done. The search box tells you — so you can look away while Claude Code, Codex or Antigravity works. An orange edge means Claude Code or Codex is waiting for your answer; green means the task is done.</p>
     <div class="tile"><picture><source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.webp"><img src="media/hero-light.webp" alt="Claude working, then needs you (orange), then done (green)" loading="lazy" width="960" height="540"></picture></div>
   </section>
 
@@ -230,18 +281,20 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/drop-dark.webp"><img src="media/drop-light.webp" alt="A screenshot dropped on the bar, attached to the question" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Drop a file, then ask.</h3><p>Drop a screenshot or a log on the pill — its path lands in the box, ready for your question.</p><ul><li>Set a <i>Drop command</i> in Settings to make dropping do something else.</li><li>How I use it: dropped files go straight to my phone over Telegram, through a small script of my own.</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/codex-dark.webp"><img src="media/codex-light.webp" alt="Codex working, then done" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Codex and Antigravity, too.</h3><p>Codex CLI gets exactly the same <i>working · needs you · done</i>. Its mark is read from the Codex extension already on your PC — IsleBar ships no OpenAI logo.</p><p>Antigravity (Gemini) shows <i>working</i> and <i>done</i>. It has no hook for the moment it asks for permission, so it stays on <i>working</i> then.</p><ul><li><b style="color:var(--warn)">Orange</b> — the agent is asking you something. Answer in the terminal and it goes back to working.</li><li><b style="color:var(--ok)">Green</b> — done, with a soft chime. It stays until you look, click, or close the session.</li><li>Several sessions? The most urgent one shows, and a small dot means there is more.</li><li><b style="color:var(--bad)">Red</b> — the plan's usage limit was hit (with the time it resets) or a turn stopped on an error, and why. At 90% of a usage window you get a heads-up first.</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/timer-dark.webp"><img src="media/timer-light.webp" alt="Type 25m to start a timer" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Timers in two keystrokes.</h3><p>Type <code>25m</code>, <code>90s</code> or <code>1h 30m</code> and press <kbd>Enter</kbd>. Only the digits that change roll over.</p><ul><li>Hover for pause and stop. When it ends you hear a sound and the pill shows <i>⏱ Done</i> with a green border — for 10 seconds, a minute, or until you click (Settings › Timer).</li><li>Right-click for quick timers, <b>Pomodoro</b> (25 / 5 / 15 minutes, adjustable) and a <b>Stopwatch</b>.</li></ul></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/files-dark.webp"><img src="media/files-light.webp" alt="Instant file search above the taskbar" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Every file, instantly.</h3><p>Press <kbd>Tab</kbd> and type — matches from every drive appear above the taskbar as you type, powered by <a href="https://www.voidtools.com/">Everything</a>.</p><ul><li><kbd>Enter</kbd> opens, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in File Explorer, <kbd>Esc</kbd> takes you back.</li><li><kbd>Tab</kbd> again for web search, with an engine that fits your language.</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/files-dark.webp"><img src="media/files-light.webp" alt="Instant file search above the taskbar" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Every file, instantly.</h3><p>Press <kbd>Tab</kbd> and type — matches from every drive appear above the taskbar as you type, powered by <a href="https://www.voidtools.com/">Everything</a>.</p><ul><li>Apps come first, with their own icons — Store apps too, even without Everything.</li><li><kbd>Enter</kbd> opens, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in File Explorer, <kbd>Esc</kbd> takes you back.</li><li><kbd>Tab</kbd> again for web search, with an engine that fits your language.</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/downloads-dark.webp"><img src="media/downloads-light.webp" alt="A download in progress, then done" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Downloads, at a glance.</h3><p>Downloads from Chrome, Edge, Firefox and other browsers show while they run, and <i>Done</i> with the file name when they finish. Click to see the file in File Explorer.</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/music-dark.webp"><img src="media/music-light.webp" alt="Now playing with album art and controls" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Music, tinted to the album.</h3><p>Spotify, YouTube in your browser and most players show with album art, level bars and a progress line in the album's colour. Hover for ⏮ ⏯ ⏭.</p><p>If an agent finishes mid-song, the green border lights up without hiding the music.</p></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/notices-dark.webp"><img src="media/notices-light.webp" alt="Headphones connected" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Quiet notices.</h3><p>Headphones, charging, internet, copied text, heavy CPU or memory, focus sessions, calendar events, microphone or camera in use — each shows for a moment, then gets out of the way. No pop-ups.</p><p>Colours mean one thing each: <b style="color:var(--warn)">orange</b> when an agent needs your answer, <b style="color:var(--bad)">red</b> when something needs fixing — a low battery, or an agent stopped by its usage limit or an error — and <b style="color:var(--ok)">green</b> when something is done. The chime stays quiet during Do Not Disturb, and can be muted over full-screen games and videos.</p><p>Missed one? Right-click the pill › <i>Recent notices</i> shows the last five. It can also open when the mouse rests on the pill (Settings › Notices).</p></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/notices-dark.webp"><img src="media/notices-light.webp" alt="Headphones connected" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Quiet notices.</h3><p>Headphones, charging, internet, copied text, heavy CPU or memory, focus sessions, calendar events, microphone or camera in use — each shows for a moment, then gets out of the way. No pop-ups.</p><p>Colours mean one thing each: <b style="color:var(--warn)">orange</b> when an agent needs your answer, <b style="color:var(--bad)">red</b> when something needs fixing — a low battery, or an agent stopped by its usage limit or an error — and <b style="color:var(--ok)">green</b> when something is done. The chime stays quiet during Do Not Disturb, and can be muted over full-screen games and videos.</p><p>Missed one? Right-click the pill › <i>Recent notices</i> lists every notice since IsleBar started; scroll for older ones. It can also open when the mouse rests on the pill (Settings › Notices).</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="media/theme-dark.webp"><img src="media/theme-light.webp" alt="Light and dark mode" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Light and dark.</h3><p>IsleBar follows your Windows theme and recolours itself the moment you switch — no restart.</p></div></div>
     </div>
   </section>
 
   <section class="faq">
     <h2 class="big">Questions</h2>
+    <h3>What is IsleBar?</h3><p>IsleBar is a free, open-source (MIT) Windows 11 (x64) app that turns the taskbar search box into a Dynamic Island pill for music, timers, downloads, notifications, search and AI. It includes Pomodoro, installed app and web search, file search with Everything, and Claude Code, Codex or Antigravity status. It runs on your PC — no account, opt-in crash reports.</p>
+    <h3>How do I install IsleBar?</h3><p>Install IsleBar on Windows 11 (x64) from the <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>, with <code>winget install ds3owl.IsleBar</code>, or using the installer from <a href="https://github.com/ds3owl/islebar/releases/latest">GitHub</a>. The Store version is signed by Microsoft; the GitHub installer is not code-signed, so Windows may show <i>Windows protected your PC</i> (<i>More info</i> → <i>Run anyway</i>).</p>
     <h3>Is it free?</h3><p>Yes — free and open source under the MIT License. Fixes, ideas and feedback are welcome on GitHub.</p>
-    <h3>How do I get notified when Claude Code, Codex or Antigravity finishes on Windows?</h3><p>Install IsleBar and connect Claude Code / Codex / Antigravity (one checkbox in setup). The bar turns orange when the agent needs your answer and green with a soft chime when it is done — no terminal-watching.</p>
+    <h3>How do I get notified when Claude Code, Codex or Antigravity finishes on Windows?</h3><p>Install IsleBar and connect Claude Code / Codex / Antigravity (one checkbox in setup). The bar turns orange when Claude Code or Codex needs your answer and green with a soft chime when the task is done — no terminal-watching.</p>
     <h3>Do I need Claude Code, Codex or Antigravity?</h3><p>Only for the AI part — asking from the bar and seeing working · needs you · done. Music, timers, downloads and notices work without them; file search needs Everything. Don't use any of them? Choose <i>None</i> in Settings › AI and the AI options go away.</p>
     <h3>Does it send my data anywhere?</h3><p>No. It runs on your PC. Crash reports are opt-in and carry only the error, versions and basic device info — never titles, files, prompts or your IP. <a href="privacy.html">Privacy policy</a>.</p>
     <h3>Windows says “Windows protected your PC”.</h3><p>Choose <i>More info → Run anyway</i>, or get IsleBar from the <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>, which Microsoft signs.</p>
@@ -264,7 +317,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <footer>
     <nav class="langs" aria-label="Language"><b>English</b> · <a href="ko/" data-lang="ko" hreflang="ko">한국어</a> · <a href="ja/" data-lang="ja" hreflang="ja">日本語</a> · <a href="zh/" data-lang="zh" hreflang="zh-Hans">简体中文</a> · <a href="zh-tw/" data-lang="zht" hreflang="zh-Hant">繁體中文</a> · <a href="fr/" data-lang="fr" hreflang="fr">Français</a> · <a href="de/" data-lang="de" hreflang="de">Deutsch</a> · <a href="it/" data-lang="it" hreflang="it">Italiano</a> · <a href="pt/" data-lang="pt" hreflang="pt-BR">Português</a> · <a href="es/" data-lang="es" hreflang="es">Español</a></nav>
     <a href="privacy.html">Privacy</a> ·
-    IsleBar is an unofficial hobby project, not affiliated with or endorsed by Microsoft, Anthropic or OpenAI.<br>
+    IsleBar is an unofficial hobby project, not affiliated with or endorsed by Microsoft, Anthropic, OpenAI or Google.<br>
     Windows is a trademark of Microsoft. “Claude” and “Claude Code” are trademarks of Anthropic PBC; “OpenAI” and “Codex” are trademarks of OpenAI. “Antigravity” and “Gemini” are trademarks of Google LLC. Logos shown in the bar are read from software already installed on the user's PC.
   </footer>
 </div>

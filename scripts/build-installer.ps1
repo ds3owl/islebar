@@ -2,12 +2,12 @@
 # target PC) and the single-file CLI into build\, then compiles installer\IsleBar.iss with Inno Setup 6.
 #
 #   .\scripts\build-installer.ps1                 # version 0.1.0
-#   .\scripts\build-installer.ps1 -Version 0.2.0
+#   .\scripts\build-installer.ps1 -Version 0.3.0
 #
 # Not signed: without a code-signing certificate Windows SmartScreen warns on first run ("unknown publisher"), and a PC with
 # Smart App Control on blocks the unsigned exe. Sign build\app\IsleBar.App.exe, build\bin\islebar.exe and the setup exe with
 # signtool before publishing once a certificate is available.
-param([string]$Version = '0.2.0')
+param([string]$Version = '0.3.0')
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot

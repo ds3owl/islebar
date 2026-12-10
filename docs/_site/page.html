@@ -24,6 +24,9 @@
 <script type="application/ld+json">
 {{ld_faq}}
 </script>
+<script type="application/ld+json">
+{{ld_video}}
+</script>
 {{redirect}}
 {{style}}
 </head>
@@ -35,10 +38,11 @@
     <p class="lede">{{lede}}</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">{{cta_download}}</a>
-      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">{{cta_store}}</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ?cid=site">{{cta_store}}</a>
       <a class="btn ghost" href="https://github.com/ds3owl/islebar">{{cta_github}}</a>
     </div>
     <div class="small">{{tagline}}</div>
+    <div class="small version">{{version_html}}</div>
     <div class="film">
       <video id="film" poster="{{root}}media/films/IsleBar-{{film}}-light.jpg" autoplay muted loop playsinline controls preload="metadata"
              aria-label="{{film_label}}">
@@ -46,6 +50,7 @@
         <source src="{{root}}media/films/IsleBar-{{film}}-light.mp4" type="video/mp4">
       </video>
     </div>
+    <p class="small film-text">{{film_text}}</p>
   </header>
 
   <div class="need">

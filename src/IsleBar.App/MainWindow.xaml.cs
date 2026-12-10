@@ -129,6 +129,7 @@ public sealed partial class MainWindow : Window
 
         ApplyFonts();
         ApplyTheme();
+        LeadSlot.Children.Add(AntigravityGlyph);   // on top of the glyph, like the Claude/Codex marks; collapsed until used
         LoadAgentMarks();
         UpdateLeadIcon();
         SetMode(HomeMode());   // start in the default mode too (first in Tab order)
@@ -1232,6 +1233,10 @@ public sealed partial class MainWindow : Window
     private void ShowIslandText(ActivityState state, string prefix, string name)
     {
         ShowClockDigits(null);   // the timer digit slot is only for timers
+        // lay the pill out before reading the middle column: right after typing it still had the input box's width (the Tab hint
+        // and folder take the right side), so a music title was cut to that narrower slot and widened a tick later — the slot
+        // visibly jumped on every return from typing (user 12-08, recorded frame by frame)
+        PillBody.UpdateLayout();
         var width = AvailableTextWidth();
         ClipMarquee(width);
         var full = prefix + name;
@@ -1497,7 +1502,6 @@ public sealed partial class MainWindow : Window
         };
         _animator.UpdateGlow(key, color);
         _glowKey = key;
-        _alerting = key is not null && !_typing;
     }
 
     /// <summary>The border lit now (its key) — a click acknowledges a background completion only when that is what shows.</summary>
@@ -1506,7 +1510,6 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Previous island content is still leaving (no redraw meanwhile).</summary>
     private bool _swapping;
-    private bool _alerting;
 
     /// <summary>Glow key of a finished task that isn't the pill's primary (e.g. music is playing) — lights the completion border without hiding the song.</summary>
     private string? _backgroundDoneKey;
@@ -1836,19 +1839,24 @@ public sealed partial class MainWindow : Window
         }
 
         var codex = state.AgentLabel == "Codex";
-        if (state.AgentLabel != "Claude" && !codex)
+        var antigravity = state.AgentLabel == "Antigravity";
+        if (state.AgentLabel != "Claude" && !codex && !antigravity)
         {
-            return;   // Antigravity ships no mark of its own (agy.exe has no icon) and added agents have none — keep ✓/🔔
+            return;   // added agents have no mark — keep ✓/🔔
         }
 
-        if (codex ? CodexGlyph.Source is null : _claudeGlyph is null)
+        var missing = codex ? CodexGlyph.Source is null
+            : antigravity ? AntigravityGlyph.Source is null   // agy.exe has no icon; the mark comes from the Antigravity IDE when installed
+            : _claudeGlyph is null;
+        if (missing)
         {
             return;   // no mark on this PC → keep ✓/🔔
         }
 
         ClaudeGlyphImage.Source = _claudeGlyph;
-        ClaudeGlyphImage.Visibility = codex ? Visibility.Collapsed : Visibility.Visible;
+        ClaudeGlyphImage.Visibility = codex || antigravity ? Visibility.Collapsed : Visibility.Visible;
         CodexGlyph.Visibility = codex ? Visibility.Visible : Visibility.Collapsed;
+        AntigravityGlyph.Visibility = antigravity ? Visibility.Visible : Visibility.Collapsed;
         LeadIcon.Visibility = Visibility.Collapsed;
     }
 
@@ -2018,11 +2026,23 @@ public sealed partial class MainWindow : Window
     private const int AttachFailuresBeforeFallback = 3;   // tries are 2 s apart
     private int _attachFailures;
 
+    /// <summary>
+    /// Draws the pill, then the progress line. The line comes last, after a layout pass: its length follows the middle column,
+    /// and drawn first it read the column as the content before had left it — right after typing, the input box's narrower one.
+    /// That width even passed as "settled" (two ticks alike) and was kept, so the music line shrank on every return from typing
+    /// and grew back half a second later (user 12-08, recorded frame by frame: 60 → 51 → 61 px).
+    /// </summary>
     private void RenderIsland()
+    {
+        RenderIslandContent();
+        PillBody.UpdateLayout();
+        UpdateProgressLine();
+    }
+
+    private void RenderIslandContent()
     {
         _animator.Breathe(_snapshot.IsActive && !_typing && _snapshot.Primary?.Kind == ActivityKind.AgentWorking);
         ApplyStyle();
-        UpdateProgressLine();
         GlowRing.Visibility = _typing ? Visibility.Collapsed : Visibility.Visible;   // the island is hidden while typing, so the border goes too
         UpdateGlow();
         UpdateHoverButtons();
@@ -2298,9 +2318,6 @@ public sealed partial class MainWindow : Window
             : $"{total / 60}:{total % 60:00}";
     }
 
-    private static string DirectionGlyph(ActivityState state)
-        => state.Direction == TransferDirection.Incoming ? "⬇" : "⬆";
-
     /// <summary>Left icon. The text uses no emoji (blue boxes, overlaps), so the icon conveys kind, direction and result.</summary>
     private static string GlyphFor(ActivityState state) => state.Kind switch
     {
@@ -2484,7 +2501,27 @@ public sealed partial class MainWindow : Window
             _codexMarkFromStore = true;
             _ = LoadStoreCodexMarkAsync(_codexMarkLoad, _theme.Icon);
         }
+
+        // Antigravity: the IDE's own one-colour mark, as it ships (not repainted), like the Codex extension's
+        var antigravity = AntigravityMark.Find(
+            AntigravityMark.DefaultRoots(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)),
+            ThemeColors.FromSystem().Light);
+        AntigravityGlyph.Source = antigravity is null ? null : new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri(antigravity));
     }
+
+    /// <summary>
+    /// Antigravity: the mark from the user's own Antigravity IDE (<see cref="AntigravityMark"/>) — IsleBar ships no Google logo.
+    /// Built here rather than in MainWindow.xaml: added there, the dev build crashed while connecting the XAML (12-07).
+    /// </summary>
+    private readonly Microsoft.UI.Xaml.Controls.Image AntigravityGlyph = new()
+    {
+        Width = 20,
+        Height = 20,
+        Margin = new Thickness(-1.5),
+        Visibility = Visibility.Collapsed,
+    };
 
     /// <summary>The Codex mark is (being) taken from the Store app rather than the VS Code extension.</summary>
     private bool _codexMarkFromStore;
@@ -2702,7 +2739,10 @@ public sealed partial class MainWindow : Window
         // While an island shows, drop ⌄ entirely — just hiding it left an empty gap (user feedback 09-30), and showing it on hover
         // pushes the album art around. Launch options are reached via the ⌄ that appears when you click the search box to type.
         // ⌄ is always visible (user feedback 09-30: with matched spacing it's fine next to the album — consistency). Clicking it opens settings even with an island.
-        var show = !_alerting && ArrowHasContent;   // hide ⌄ during alerts (when the border lights up) — next to the agent mark it looks bad (user feedback 09-30)
+        // ⌄ follows the setting alone, alerts included (user 12-08: shown when set to show, hidden when set to hide). It used to go
+        // while a border lit (09-30, when a small ✓ sat next to it and the two looked flimsy; the ✓ is the agent mark now), and
+        // every alert slid the mark, album, title and progress line 20 px left and back (recorded 12-08).
+        var show = ArrowHasContent;
         ChevronButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         // When ⌄ is visible, every mode uses the same "pill edge – ⌄ – icon (album)" spacing (user feedback 09-30: align everything to ⌄).
         // Without ⌄ (music and other islands), the album sits 8 from the pill edge (user: just right as is) — measured from the slot center.
@@ -2881,7 +2921,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// Hover for the recent list (setting, off by default): the mouse resting on the pill for a second opens it, without focus,
-    /// once per rest and only with something to show; it closes when the mouse has been off both the pill and the list a moment.
+    /// once per rest, also with nothing to show (the empty list, as after Clear); it closes when the mouse has been off both the pill and the list a moment.
     /// Watched from the cursor position each tick, not pointer events — the pill's hover events miss moves that come from outside.
     /// Not while typing, with a menu, the arrow menu or the compose window open, or with a mouse button held; typing or the menu
     /// closes it.
@@ -2921,8 +2961,15 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (OverMusicControls(cursor))
+        {
+            // resting on ⏮⏯⏭ is reaching for them, not for the list (user 12-08) — the second starts over once off them
+            _restingSince = null;
+            return;
+        }
+
         _restingSince ??= now;
-        if (_restShown || now - _restingSince < TimeSpan.FromSeconds(1) || !_settings.RecentHover || _recent.Items.Count == 0
+        if (_restShown || now - _restingSince < TimeSpan.FromSeconds(1) || !_settings.RecentHover
             || _typing || _menuOpen || _flyout is not null || _compose is not null || _recentFlyout is not null || NativeMethods.MouseButtonDown())
         {
             return;
@@ -2932,6 +2979,24 @@ public sealed partial class MainWindow : Window
         ShowRecent(hover: true);
     }
 
+    /// <summary>
+    /// Whether the cursor is over the music buttons (⏮⏯⏭) while they show. Their column only, over the pill's whole height —
+    /// a cursor just above or below a button is still reaching for it.
+    /// </summary>
+    private bool OverMusicControls(NativeMethods.POINT cursor)
+    {
+        if (_snapshot.Primary?.Kind != ActivityKind.Music || HoverActions.Visibility != Visibility.Visible
+            || HoverActions.XamlRoot is not { } root || !NativeMethods.GetWindowRect(_taskbar.OuterWindow, out var pill))
+        {
+            return false;
+        }
+
+        var box = HoverActions.TransformToVisual(null)
+            .TransformBounds(new Windows.Foundation.Rect(0, 0, HoverActions.ActualWidth, HoverActions.ActualHeight));
+        var scale = root.RasterizationScale;
+        return cursor.X >= pill.Left + (box.Left * scale) && cursor.X < pill.Left + (box.Right * scale);
+    }
+
     private static bool Inside(IntPtr window, NativeMethods.POINT point)
         => NativeMethods.GetWindowRect(window, out var r) && point.X >= r.Left && point.X < r.Right && point.Y >= r.Top && point.Y < r.Bottom;
 
@@ -2939,7 +3004,7 @@ public sealed partial class MainWindow : Window
     private bool ArrowShowsAi => _settings.HasAgent && _settings.ArrowAi;
 
     /// <summary>The arrow menu has something to show — otherwise the arrow is hidden (issue #3). Settings stay in the right-click menu.</summary>
-    private bool ArrowHasContent => ArrowShowsAi || _settings.ArrowTimers;
+    private bool ArrowHasContent => _settings.ArrowShow && (ArrowShowsAi || _settings.ArrowTimers);   // "Show the arrow" off: none (12-08)
 
     /// <summary>The timer buttons in the arrow menu: the quick timers from settings, then Pomodoro (issue #3) — the same as the right-click menu.</summary>
     private List<(string Label, Action Start)> ArrowTimerItems()
@@ -3037,6 +3102,7 @@ public sealed partial class MainWindow : Window
             _settings.CodexModels = fresh.CodexModels;
             _settings.AgentModels = fresh.AgentModels;
             _settings.AgentEfforts = fresh.AgentEfforts;
+            _settings.AgentModelNames = fresh.AgentModelNames;
             _settings.ModelsChecked = fresh.ModelsChecked;
         }
     }
@@ -3093,10 +3159,12 @@ public sealed partial class MainWindow : Window
         var agentIcon = !island && _mode == BarMode.Claude;
         var spark = agentIcon && _settings.Agent == AgentKind.Claude && _claudeGlyph is not null;
         var blossom = agentIcon && _settings.Agent == AgentKind.Codex && CodexGlyph.Source is not null;
+        var arch = agentIcon && _settings.Agent == AgentKind.Antigravity && AntigravityGlyph.Source is not null;
         ClaudeGlyphImage.Source = _claudeGlyph;
         ClaudeGlyphImage.Visibility = spark ? Visibility.Visible : Visibility.Collapsed;
         CodexGlyph.Visibility = blossom ? Visibility.Visible : Visibility.Collapsed;
-        LeadIcon.Visibility = spark || blossom ? Visibility.Collapsed : Visibility.Visible;
+        AntigravityGlyph.Visibility = arch ? Visibility.Visible : Visibility.Collapsed;
+        LeadIcon.Visibility = spark || blossom || arch ? Visibility.Collapsed : Visibility.Visible;
         if (!island)
         {
             LeadIcon.Glyph = ModeGlyph(_mode);
@@ -3551,8 +3619,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     /// <summary>
     /// Grows the expanded card for every message notice we haven't shown yet — fed the whole activity list, not just the
-    /// primary one, so a burst of messages all reach the card and stack (relying on the single primary dropped the middle
-    /// ones — user 09-30). The high-water mark on UpdatedAt means each message opens once, and an older one resurfacing
+    /// primary one, so the newest of a burst reaches the card (relying on the single primary dropped some — user 09-30). The high-water mark on UpdatedAt means each message opens once, and an older one resurfacing
     /// (e.g. after the pill's X removes a newer one) does not re-open it.
     /// </summary>
     private void ExpandIfMessage(IReadOnlyList<ActivityState> items)
@@ -3646,7 +3713,8 @@ public sealed partial class MainWindow : Window
         var mark = next != BarMode.Claude ? null
             : _settings.Agent == AgentKind.Codex ? CodexGlyph.Source
             : _settings.Agent == AgentKind.Claude ? _claudeGlyph
-            : null;   // Antigravity and added agents: the chat glyph
+            : _settings.Agent == AgentKind.Antigravity ? AntigravityGlyph.Source
+            : null;   // added agents (and Antigravity without its IDE): the chat glyph
         TabNextMark.Source = mark;
         TabNextMark.Visibility = mark is null ? Visibility.Collapsed : Visibility.Visible;
         TabNextIcon.Visibility = mark is null ? Visibility.Visible : Visibility.Collapsed;
@@ -3680,10 +3748,15 @@ public sealed partial class MainWindow : Window
 
     private void OpenHit(FileHit hit, bool revealInFolder)
     {
-        TaskbarHost.Log($"file search: open {(revealInFolder ? "(reveal) " : string.Empty)}{System.IO.Path.GetExtension(hit.FullPath)}");
+        TaskbarHost.Log(hit.App is not null ? "file search: open an app"
+            : $"file search: open {(revealInFolder ? "(reveal) " : string.Empty)}{System.IO.Path.GetExtension(hit.FullPath)}");
         try
         {
-            if (revealInFolder)
+            if (hit.App is { } app)
+            {
+                AppCatalog.Open(app);
+            }
+            else if (revealInFolder)
             {
                 System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{hit.FullPath}\"");
             }
@@ -3731,7 +3804,24 @@ public sealed partial class MainWindow : Window
     {
         _requestedQuery = query;
         _fileSearch.Request(query);
+        if (_settings.SearchApps)
+        {
+            AppCatalog.Refresh(() => _ui.TryEnqueue(() =>
+            {
+                if (_mode == BarMode.Files && _typing && Entry.Text.Trim() is { Length: > 0 } now)
+                {
+                    RequestSearch(now);
+                }
+            }));
+        }
     }
+
+    /// <summary>Apps whose names match, as result rows above the files (user 12-09). None while the setting is off.</summary>
+    private List<FileHit> AppHits(string query)
+        => !_settings.SearchApps ? []
+            : IsleBar.Core.Search.AppMatch.Find(AppCatalog.Apps, query)
+                .Select(a => new FileHit(a.Name, _text.AppKind, false, a))
+                .ToList();
 
     /// <summary>Called from the search thread → <b>marshals to the UI thread</b> to draw. Results for stale input are dropped.</summary>
     private void OnSearchResult(long seq, IReadOnlyList<FileHit> hits, SearchProblem problem)
@@ -3740,6 +3830,13 @@ public sealed partial class MainWindow : Window
             if (seq != _fileSearch.LatestSeq || _mode != BarMode.Files)
             {
                 return;
+            }
+
+            // matching apps first, then the files, in the same short list
+            var apps = AppHits(_requestedQuery);
+            if (apps.Count > 0)
+            {
+                hits = apps.Concat(hits).Take(EverythingSdk.MaxResults).ToList();
             }
 
             if (_openWhenReady is { } open)
@@ -3794,7 +3891,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>
     /// Asks the chosen agent for its own models (Codex, Antigravity, an agent the person added — user 12-02) and keeps a list that
-    /// changed, in memory and in the file. Claude's aliases still come from the docs (<see cref="UpdateModelAliasesAsync"/>).
+    /// changed, in memory and in the file. Claude's list comes from its model catalog or the docs (<see cref="UpdateModelAliasesAsync"/>).
     /// </summary>
     private async Task RefreshAgentModelsAsync()
     {
@@ -3808,7 +3905,9 @@ public sealed partial class MainWindow : Window
     private async Task UpdateModelAliasesAsync()
     {
         using var source = new HttpModelAliasSource();
-        var update = await new ModelAliasUpdater(_store, source).RunOnceAsync(DateTimeOffset.UtcNow);
+        // the account's own list (Claude Code's model catalog, user 12-08) first, the docs when it can't be read
+        var update = await new ModelAliasUpdater(_store, source, () => ClaudeModelCache.Read(ClaudeModelCache.DefaultFolder))
+            .RunOnceAsync(DateTimeOffset.UtcNow);
         if (update.Changed)
         {
             // Relaunch with the new buttons — but not under someone typing: the question in the box (or the compose box) was lost
@@ -3822,7 +3921,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private const int MenuDismissBase = 100;
     private const int MenuQuit = 1;
     private const int MenuQuickBase = 20;   // quick timers (from settings, up to 6)
     private const int MenuPomodoro = 13;
@@ -4023,20 +4121,9 @@ public sealed partial class MainWindow : Window
 
     private void ShowContextMenu(bool fromKeyboard = false)
     {
-        var live = _activities.Read(DateTimeOffset.UtcNow)
-            .Where(a => a.SourcePath is { } path && File.Exists(path))
-            .ToList();
+        // No "Dismiss: …" items any more (user 12-08: not needed — finished notices, transfers and timers have their ✕ on hover,
+        // a closed session's "working" goes by itself, and a long session name stretched the whole menu to the right)
         var items = new List<(int, string?)>();
-        for (var i = 0; i < live.Count; i++)
-        {
-            items.Add((MenuDismissBase + i, $"{_text.Dismiss}: {DescribeForMenu(live[i])}"));
-        }
-
-        if (items.Count > 0)
-        {
-            items.Add((0, null));
-        }
-
         var quick = _settings.QuickTimers.Take(6).ToList();
         for (var q = 0; q < quick.Count; q++)
         {
@@ -4144,41 +4231,7 @@ public sealed partial class MainWindow : Window
         {
             StartTimer(TimerParser.ToStopwatch(now, _text.Stopwatch));
         }
-        else if (chosen >= MenuDismissBase && chosen - MenuDismissBase < live.Count)
-        {
-            try
-            {
-                File.Delete(live[chosen - MenuDismissBase].SourcePath!);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-            }
-        }
     }
-
-    /// <summary>Short label for the menu: "⏱ 24:59" · "Claude done · islebar" · "📥 a.jpg".</summary>
-    private string DescribeForMenu(ActivityState state)
-    {
-        var now = DateTimeOffset.UtcNow;
-        return state.Kind switch
-        {
-            ActivityKind.Timer when TimerParser.Elapsed(state, now) is { } went => $"⏱ {FormatClock(went)}",
-            ActivityKind.Timer => TimerRemaining(state, now) is { } left && left > TimeSpan.Zero
-                ? $"⏱ {FormatClock(left)}"
-                : $"⏱ {_text.Done}",
-            ActivityKind.AgentDone => AgentMenuLabel(state, _text.AgentDone),
-            ActivityKind.AgentPermission => AgentMenuLabel(state, _text.NeedsAnswer),
-            // "working" fell through to the transfer arrow ("Dismiss: ↑ session") — design check 10-01
-            ActivityKind.AgentWorking => AgentMenuLabel(state, _text.Working),
-            // notices and errors fell through to the transfer arrow too ("Dismiss: ↑ IsleBar" for the connect card — review 11-03)
-            ActivityKind.Notice or ActivityKind.Error => string.IsNullOrEmpty(state.Title) ? state.Name ?? "" : state.Title,
-            _ => $"{DirectionGlyph(state)} {state.Name}",
-        };
-    }
-
-    /// <summary>"Claude done · name", or without the trailing " · " when the session has no name.</summary>
-    private static string AgentMenuLabel(ActivityState state, string word)
-        => string.IsNullOrEmpty(state.Name) ? $"{state.AgentLabel} {word}" : $"{state.AgentLabel} {word} · {state.Name}";
 
     private void RequestExit(int code)
     {

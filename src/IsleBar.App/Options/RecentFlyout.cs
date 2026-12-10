@@ -9,19 +9,29 @@ using Microsoft.UI.Xaml.Media;
 namespace IsleBar.App.Options;
 
 /// <summary>
-/// The recent-notices list above the search box (issue #5): the last few notices, newest first, and a Clear button that
-/// forgets them. Opened from the right-click menu (mouse or keyboard) it takes focus: Esc or clicking elsewhere closes it.
+/// The recent-notices list above the search box (issue #5): every notice since the bar started, newest first, scrolling when
+/// there are more than fit (user 12-06: with a scroll the count doesn't matter), and a Clear button that forgets them. Opened from the right-click menu (mouse or keyboard) it takes focus: Esc or clicking elsewhere closes it.
 /// Opened by resting the mouse on the pill it does not take focus and closes when the mouse leaves (the bar watches that);
 /// a click inside makes it a normal focused list.
 /// </summary>
 internal sealed class RecentFlyout : Window
 {
     private const int WidthDip = 320;
+    private const int ScrollLaneDip = 16;       // the right padding, same as the left: the bar runs down its middle
+    private const int ThumbWidthDip = 4;        // at rest: a slim bar that stays out of the way (user 12-07: "thinner")
+    private const int ThumbHoverWidthDip = 6;   // a little wider under the mouse or while dragged, so it is easy to grab
+    private const int ThumbMinHeightDip = 28;
+    private const int MaxRowsHeightDip = 440;   // the rows scroll past this (and never past the screen top)
 
     private readonly RecentNotices _recent;
     private readonly LanguageStrings _text;
     private readonly StackPanel _panel;
     private readonly StackPanel _rows = new() { Spacing = 8 };
+    private readonly ScrollViewer _scroller;
+    private readonly Border _thumb;
+    private bool _thumbHover;
+    private double? _dragFromY;      // where a drag on the scroll bar started (pointer Y), and the offset then
+    private double _dragFromOffset;
     private readonly Button _clear;
     private readonly ContentControl _root;   // takes the focus when Clear can't (empty list): Esc then still closes it
     private int _anchorX;
@@ -48,7 +58,74 @@ internal sealed class RecentFlyout : Window
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
         _panel.Children.Add(new TextBlock { Text = text.RecentNotices, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        _panel.Children.Add(_rows);
+        // Our own scroll bar: the system one was drawn over the times and shrank to a hairline when the mouse wasn't on it
+        // (user 12-07: "overlaps the text", "too thin"). It is a slim rounded bar in its own lane, shown only when the list
+        // is longer than fits; the wheel, touch and dragging in the lane scroll the list. Where it sits was tuned by eye
+        // (user 12-07): the text ends 16 DIP in, as on the left, and the bar runs down the middle of that right padding —
+        // as much room on its one side as on the other (off centre it looked lopsided or pushed out; a wider strip left
+        // too much room on the right). It widens about its middle, and the text never moves when it comes or goes.
+        _scroller = new ScrollViewer
+        {
+            Content = _rows,
+            MaxHeight = MaxRowsHeightDip,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,   // still scrolls; the bar below is drawn instead
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollMode = ScrollMode.Enabled,
+            IsTabStop = false,
+        };
+        _thumb = new Border
+        {
+            Width = ThumbWidthDip,
+            CornerRadius = new CornerRadius(ThumbWidthDip / 2.0),
+            HorizontalAlignment = HorizontalAlignment.Center,   // centred in its strip, and widens evenly under the mouse
+            VerticalAlignment = VerticalAlignment.Top,
+            Visibility = Visibility.Collapsed,
+        };
+        var lane = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };   // hit-testable for dragging
+        lane.Children.Add(_thumb);
+        var scrollArea = new Grid { Margin = new Thickness(0, 0, -ScrollLaneDip, 0) };   // reaches through the right padding to the edge
+        scrollArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        scrollArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ScrollLaneDip) });
+        scrollArea.Children.Add(_scroller);
+        Grid.SetColumn(lane, 1);
+        scrollArea.Children.Add(lane);
+        _panel.Children.Add(scrollArea);
+        _scroller.ViewChanged += (_, _) => UpdateThumb();
+        _scroller.SizeChanged += (_, _) => UpdateThumb();
+        _rows.SizeChanged += (_, _) => UpdateThumb();
+        lane.PointerEntered += (_, _) => { _thumbHover = true; PaintThumb(); };
+        lane.PointerExited += (_, _) => { _thumbHover = false; PaintThumb(); };
+        lane.PointerPressed += (_, e) =>
+        {
+            _dragFromY = e.GetCurrentPoint(lane).Position.Y;
+            _dragFromOffset = _scroller.VerticalOffset;
+            lane.CapturePointer(e.Pointer);
+            PaintThumb();
+            e.Handled = true;
+        };
+        lane.PointerMoved += (_, e) =>
+        {
+            if (_dragFromY is not { } from)
+            {
+                return;
+            }
+
+            var room = _scroller.ViewportHeight - _thumb.Height;   // how far the bar can travel
+            if (room > 0)
+            {
+                var dy = e.GetCurrentPoint(lane).Position.Y - from;
+                _scroller.ChangeView(null, _dragFromOffset + (dy / room * _scroller.ScrollableHeight), null, true);
+            }
+        };
+        void EndDrag(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+        {
+            _dragFromY = null;
+            lane.ReleasePointerCaptures();
+            PaintThumb();
+        }
+
+        lane.PointerReleased += EndDrag;
+        lane.PointerCaptureLost += EndDrag;
         _clear = new Button { Content = text.ClearList, HorizontalAlignment = HorizontalAlignment.Right, Padding = new Thickness(10, 3, 10, 4) };
         _clear.Click += (_, _) =>
         {
@@ -94,6 +171,8 @@ internal sealed class RecentFlyout : Window
     {
         _anchorX = anchorX;
         _bandTop = bandTop;
+        // the title and the Clear button take about 90 DIP; the rows get the rest of the height above the bar
+        _scroller.MaxHeight = Math.Max(120, Math.Min(MaxRowsHeightDip, PopupPlacement.MaxHeightAbove(anchorX, bandTop) - 90));
         if (HoverMode)
         {
             PopupPlacement.ShowDrawnAbove(this, _root, WidthDip, anchorX, bandTop);
@@ -144,6 +223,34 @@ internal sealed class RecentFlyout : Window
         {
             _rows.Children.Add(Row(item));
         }
+    }
+
+    /// <summary>Sizes and places the scroll bar for what is in view; hidden when everything fits.</summary>
+    private void UpdateThumb()
+    {
+        var viewport = _scroller.ViewportHeight;
+        var extent = _scroller.ExtentHeight;
+        if (viewport <= 0 || extent <= viewport + 0.5)
+        {
+            _thumb.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var height = Math.Max(ThumbMinHeightDip, viewport * viewport / extent);
+        _thumb.Height = height;
+        _thumb.Margin = new Thickness(0, (viewport - height) * (_scroller.VerticalOffset / _scroller.ScrollableHeight), 0, 0);
+        _thumb.Visibility = Visibility.Visible;
+        PaintThumb();
+    }
+
+    /// <summary>A soft grey that reads on the light and the dark backdrop; wider and darker while the mouse is on it or it is dragged.</summary>
+    private void PaintThumb()
+    {
+        var active = _thumbHover || _dragFromY is not null;
+        var width = active ? ThumbHoverWidthDip : ThumbWidthDip;
+        _thumb.Width = width;
+        _thumb.CornerRadius = new CornerRadius(width / 2.0);
+        _thumb.Background = new SolidColorBrush(Windows.UI.Color.FromArgb((byte)(active ? 0xA0 : 0x5C), 0x8A, 0x8A, 0x8E));
     }
 
     /// <summary>Icon · title (and the dim second line) · time it came.</summary>

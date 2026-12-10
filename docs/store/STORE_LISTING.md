@@ -74,7 +74,7 @@ Dynamic Island for the Windows 11 taskbar: music, timers, notifications, search 
 
 IsleBar turns the Windows 11 taskbar search box into a live island.
 
-Ask Claude Code, Codex or Antigravity straight from the taskbar, then look away: the box tells you when your AI agent is working, when it needs your answer (orange), and when it is done (green). No more checking terminals.
+Ask Claude Code, Codex or Antigravity straight from the taskbar, then look away: the box tells you when your AI agent is working, when Claude Code or Codex needs your answer (orange), and when the task is done (green). No more checking terminals.
 
 The same box shows what else is going on — the song that is playing with its album art, a countdown you started by typing "25m", the download you're waiting for, your headphones connecting. Press Tab to search every file on your PC instantly, or the web.
 
@@ -97,7 +97,7 @@ What you need: Windows 11. Claude Code, Codex or Antigravity for the AI features
 
 **Search terms** (max 7): dynamic island · taskbar · timer · pomodoro · music · notifications · AI agent
 
-**What's new**: Antigravity (Gemini) support. Add your own AI CLI. Model and effort lists read from the agent. Timer end: choose how long it shows. A "None" choice for using the bar without AI. Timers in the ⌄ menu. Scroll to switch modes. Recent notices (the last five). Settings in tabs. Pick your own border colours.
+**What's new**: File search finds apps too, with icons above files — Store apps included, without Everything. Antigravity shows its own mark on the bar when Antigravity IDE is installed. Claude's model list now comes from Claude Code, showing the models your account can use. Hide the ⌄ button with one switch in Settings. Recent notices keeps every notice since IsleBar started and scrolls. Message notifications show as one card: a newer message replaces it, and clicking opens the app. Fixed music shifting during notices, and the song title being cut short or progress line shrinking after typing.
 
 ---
 
@@ -105,14 +105,14 @@ What you need: Windows 11. Claude Code, Codex or Antigravity for the AI features
 
 **제품 이름**: IsleBar
 
-**짧은 설명**: Windows 11 작업표시줄 다이내믹 아일랜드: 음악·타이머·알림·검색, 그리고 AI 상태.
+**짧은 설명**: Windows 11 작업 표시줄 다이내믹 아일랜드: 음악·타이머·알림·검색, 그리고 AI 상태.
 
 **설명**:
-Windows 11 작업표시줄 다이내믹 아일랜드: 음악·타이머·알림·검색, 그리고 AI 상태.
+Windows 11 작업 표시줄 다이내믹 아일랜드: 음악·타이머·알림·검색, 그리고 AI 상태.
 
-IsleBar는 Windows 11 작업표시줄의 검색창을 살아 있는 "섬"으로 바꿔 줍니다.
+IsleBar는 Windows 11 작업 표시줄의 검색창을 살아 있는 "섬"으로 바꿔 줍니다.
 
-작업표시줄에서 바로 Claude Code, Codex, Antigravity에게 물어보고 다른 일을 하세요. AI가 작업 중일 때, 답이 필요할 때(주황), 끝났을 때(초록)를 검색창이 알려 줍니다. 터미널을 계속 들여다볼 필요가 없습니다.
+작업 표시줄에서 바로 Claude Code, Codex, Antigravity에게 물어보고 다른 일을 하세요. AI가 작업 중일 때, Claude Code나 Codex가 답을 기다릴 때(주황), 작업이 끝났을 때(초록)를 검색창이 알려 줍니다. 터미널을 계속 들여다볼 필요가 없습니다.
 
 같은 자리에서 지금 재생 중인 음악과 앨범 커버, "25m"이라고 입력해 시작한 타이머, 기다리던 다운로드, 연결된 헤드폰까지 보여 줍니다. Tab을 누르면 PC의 모든 파일이나 웹을 바로 검색합니다.
 
@@ -123,7 +123,7 @@ IsleBar는 Windows 11 작업표시줄의 검색창을 살아 있는 "섬"으로 
 필요한 것: Windows 11. AI 기능은 Claude Code, Codex, Antigravity 중 하나(다른 AI 도구는 직접 추가), 파일 검색은 Everything(voidtools)이 있어야 합니다. 음악·타이머·다운로드·알림은 없어도 됩니다.
 
 **기능**:
-- 작업표시줄에서 Claude Code·Codex·Antigravity에게 질문, 다른 AI 도구도 직접 추가
+- 작업 표시줄에서 Claude Code·Codex·Antigravity에게 질문, 다른 AI 도구도 직접 추가
 - 작업 중 · 확인 필요 · 완료를 한눈에
 - 앨범 커버와 재생 버튼이 있는 음악 표시
 - 타이머·뽀모도로·스톱워치 — "25m" 입력
@@ -133,9 +133,9 @@ IsleBar는 Windows 11 작업표시줄의 검색창을 살아 있는 "섬"으로 
 - 라이트·다크 모드, 10개 언어
 - 최근 알림, 테두리 색 고르기, AI 없이 쓰기
 
-**검색어**: 다이나믹 아일랜드 · 작업표시줄 · 타이머 · 뽀모도로 · 음악 · 알림 · AI 에이전트
+**검색어**: 다이나믹 아일랜드 · 작업 표시줄 · 타이머 · 뽀모도로 · 음악 · 알림 · AI 에이전트
 
-**새 기능**: Antigravity(Gemini) 지원. 다른 AI 도구 직접 추가. 모델·생각 강도 목록을 에이전트에서 읽어 오기. 타이머가 끝난 뒤 표시 시간 고르기. AI "없음" 선택. ⌄ 메뉴에 타이머. 휠로 모드 넘기기. 최근 알림 5개. 설정을 탭으로. 테두리 색 고르기.
+**새 기능**: 파일 검색에서 앱도 아이콘과 함께 파일 위에 보여 주며, Store 앱도 Everything 없이 찾습니다. Antigravity IDE가 설치되어 있으면 바에 Antigravity 마크가 표시됩니다. Claude 모델 목록을 이제 Claude Code에서 직접 읽어 와 계정에서 쓸 수 있는 모델을 보여 줍니다. 설정의 스위치 하나로 ⌄ 버튼을 숨길 수 있습니다. 최근 알림은 IsleBar를 켠 뒤의 알림을 모두 보관하며 스크롤할 수 있습니다. 메시지 알림은 카드 한 장으로 표시되어 새 메시지가 오면 바뀌고, 클릭하면 앱이 열립니다. 알림이 뜰 때 음악 표시가 옆으로 밀리던 문제와 입력 뒤 곡 제목이 잘리거나 재생 바가 줄어들던 문제를 고쳤습니다.
 
 ---
 
@@ -150,7 +150,7 @@ Windows 11 タスクバーのダイナミックアイランド：音楽・タイ
 
 IsleBar は Windows 11 のタスクバーの検索ボックスを、生きた「アイランド」に変えます。
 
-タスクバーから Claude Code・Codex・Antigravity に質問して、ほかの作業に戻りましょう。AI が作業中のとき、あなたの返事を待っているとき(オレンジ)、完了したとき(グリーン)を検索ボックスが知らせます。ターミナルを見張る必要はもうありません。
+タスクバーから Claude Code・Codex・Antigravity に質問して、ほかの作業に戻りましょう。AI が作業中のとき、Claude Code か Codex があなたの返事を待っているとき(オレンジ)、作業が終わったとき(グリーン)を検索ボックスが知らせます。ターミナルを見張る必要はもうありません。
 
 同じ場所に、再生中の曲とアルバムアート、「25m」と入力して始めたタイマー、待っているダウンロード、接続したヘッドホンも表示。Tab キーで PC 内のすべてのファイルや Web をすぐに検索できます。
 
@@ -173,7 +173,7 @@ IsleBar は Windows 11 のタスクバーの検索ボックスを、生きた「
 
 **検索キーワード**: ダイナミックアイランド · タスクバー · タイマー · ポモドーロ · 音楽 · 通知 · AI エージェント
 
-**新機能**: Antigravity（Gemini）に対応。ほかの AI CLI を自分で追加。モデルと思考の強さの一覧をエージェントから読み込み。タイマー終了後の表示時間を選べるように。AI の「なし」。⌄ メニューにタイマー。ホイールでモード切り替え。最近の通知（直近 5 件）。設定をタブに。枠の色を選べるように。
+**新機能**: ファイル検索でアプリも見つかるようになり、アイコン付きでファイルの上に表示されます（ストアアプリを含め、アプリは Everything なしで検索できます）。Antigravity IDE が入っていれば、バーに Antigravity のマークが表示されます。Claude のモデル一覧は Claude Code 本体から読み込むようになり、アカウントで使えるモデルが表示されます。設定のスイッチひとつで ⌄ ボタンを隠せます。最近の通知は IsleBar の起動後の通知をすべて保持し、スクロールできます。メッセージ通知は 1 枚のカードにまとまり、新しいメッセージで切り替わってクリックでアプリを開けます。通知が出たときに音楽表示がずれる不具合と、入力後に曲名が途切れたり再生バーが縮んだりする不具合を修正しました。
 
 ---
 
@@ -188,7 +188,7 @@ Windows 11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有
 
 IsleBar 把 Windows 11 任务栏的搜索框变成一座会动的"小岛"。
 
-直接在任务栏向 Claude Code、Codex 或 Antigravity 提问,然后去做别的事。AI 正在工作、需要你回答(橙色)、已经完成(绿色)时,搜索框都会告诉你。不必再盯着终端。
+直接在任务栏向 Claude Code、Codex 或 Antigravity 提问,然后去做别的事。AI 正在工作、Claude Code 或 Codex 需要你回答(橙色)、任务已经完成(绿色)时,搜索框都会告诉你。不必再盯着终端。
 
 同一个位置还会显示正在播放的歌曲和专辑封面、输入"25m"启动的计时器、正在下载的文件、刚连上的耳机。按 Tab 即可瞬间搜索电脑上的所有文件或网页。
 
@@ -211,7 +211,7 @@ IsleBar 把 Windows 11 任务栏的搜索框变成一座会动的"小岛"。
 
 **搜索词**: 灵动岛 · 任务栏 · 计时器 · 番茄钟 · 音乐 · 通知 · AI 助手
 
-**新增内容**: 支持 Antigravity(Gemini)。可自行添加 AI 命令行工具。模型和思考强度列表读取自智能体。可选择计时结束后显示多久。AI 可选"无"。⌄ 菜单加入计时器。滚轮切换模式。最近的通知(最近 5 条)。设置分为标签页。可自选边框颜色。
+**新增内容**: 文件搜索现在也能搜到应用，带图标显示在文件上方，包括 Microsoft Store 应用，且无需 Everything。安装 Antigravity IDE 后，IsleBar 上会显示 Antigravity 自己的标志。Claude 的模型列表改为直接从 Claude Code 读取，显示你的账号可用的模型。在设置中用一个开关即可隐藏 ⌄ 按钮。最近的通知会保留 IsleBar 启动以来的全部通知，并支持滚动查看。消息通知改为单张卡片显示：新消息会替换旧消息，点击即可打开应用。修复了出现通知时音乐显示位移，以及输入后返回音乐时歌名截断和进度条缩短的问题。
 
 ---
 
@@ -226,7 +226,7 @@ Windows 11 工作列的動態島：音樂、計時器、通知、搜尋，還有
 
 IsleBar 把 Windows 11 工作列的搜尋框變成一座會動的「小島」。
 
-直接在工作列向 Claude Code、Codex 或 Antigravity 提問,然後去做別的事。AI 正在工作、需要你回覆(橘色)、已經完成(綠色)時,搜尋框都會告訴你。不必再盯著終端機。
+直接在工作列向 Claude Code、Codex 或 Antigravity 提問,然後去做別的事。AI 正在工作、Claude Code 或 Codex 需要你回覆(橘色)、工作已經完成(綠色)時,搜尋框都會告訴你。不必再盯著終端機。
 
 同一個位置也會顯示正在播放的歌曲與專輯封面、輸入「25m」啟動的計時器、正在下載的檔案、剛連上的耳機。按 Tab 即可立即搜尋電腦上的所有檔案或網頁。
 
@@ -249,7 +249,7 @@ IsleBar 把 Windows 11 工作列的搜尋框變成一座會動的「小島」。
 
 **搜尋詞**: 動態島 · 工作列 · 計時器 · 番茄鐘 · 音樂 · 通知 · AI 助理
 
-**新功能**: 支援 Antigravity(Gemini)。可自行新增 AI 命令列工具。模型和思考強度清單讀取自代理程式。可選擇計時結束後顯示多久。AI 可選「無」。⌄ 選單加入計時器。滾輪切換模式。最近的通知(最近 5 則)。設定分成分頁。可自選邊框顏色。
+**新功能**: 檔案搜尋現在也能找到應用程式，連同圖示顯示在檔案上方，也包含 Microsoft Store 應用程式，且不需要 Everything。安裝 Antigravity IDE 後，IsleBar 上會顯示 Antigravity 自己的標誌。Claude 的模型清單改為直接從 Claude Code 讀取，顯示你的帳號可用的模型。在設定中用一個開關就能隱藏 ⌄ 按鈕。最近的通知會保留 IsleBar 啟動以來的所有通知，並可捲動瀏覽。訊息通知改為單張卡片顯示：新訊息會取代上一則，點一下即可開啟應用程式。修正了出現通知時音樂顯示位移，以及輸入後返回音樂時歌名遭截斷與進度條縮短的問題。
 
 ---
 
@@ -264,7 +264,7 @@ La Dynamic Island de la barre des tâches de Windows 11 : musique, minuteurs, no
 
 IsleBar transforme la zone de recherche de la barre des tâches de Windows 11 en une « île » vivante.
 
-Posez votre question à Claude Code, Codex ou Antigravity depuis la barre des tâches, puis passez à autre chose : la zone vous indique quand votre agent IA travaille, quand il attend votre réponse (orange) et quand il a terminé (vert). Plus besoin de surveiller le terminal.
+Posez votre question à Claude Code, Codex ou Antigravity depuis la barre des tâches, puis passez à autre chose : la zone vous indique quand votre agent IA travaille, quand Claude Code ou Codex attend votre réponse (orange) et quand la tâche est terminée (vert). Plus besoin de surveiller le terminal.
 
 Au même endroit : la chanson en cours avec sa pochette, le minuteur lancé en tapant « 25m », le téléchargement que vous attendez, vos écouteurs qui se connectent. Appuyez sur Tab pour chercher instantanément tous les fichiers de votre PC, ou le Web.
 
@@ -287,7 +287,7 @@ Prérequis : Windows 11. Claude Code, Codex ou Antigravity pour les fonctions IA
 
 **Termes de recherche**: dynamic island · barre des tâches · minuteur · pomodoro · musique · notifications · agent IA
 
-**Nouveautés**: Prise en charge d'Antigravity (Gemini). Ajoutez votre propre outil d'IA. Listes de modèles et d'effort lues depuis l'agent. Fin de minuteur : choisissez combien de temps il reste affiché. Choix « Aucun » pour utiliser la barre sans IA. Minuteurs dans le menu ⌄. Molette pour changer de mode. Notifications récentes (les cinq dernières). Paramètres en onglets. Couleurs de bordure au choix.
+**Nouveautés**: La recherche de fichiers trouve aussi les applications, avec leur icône au-dessus des fichiers — y compris celles du Store, sans Everything. Antigravity affiche son logo sur la barre quand Antigravity IDE est installé. La liste des modèles de Claude vient de Claude Code, selon votre compte. Un interrupteur dans Paramètres masque le bouton ⌄ d'un coup. Notifications récentes garde toutes les notifications depuis le lancement et défile. Les messages s'affichent en une seule carte : un nouveau remplace le précédent, et un clic ouvre l'application. Correction du décalage de l'affichage de la musique lors des notifications, du titre coupé et de la ligne de progression qui rétrécissait après une saisie.
 
 ---
 
@@ -302,7 +302,7 @@ Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen,
 
 IsleBar verwandelt das Suchfeld der Windows-11-Taskleiste in eine lebendige „Insel".
 
-Frag Claude Code, Codex oder Antigravity direkt aus der Taskleiste und mach etwas anderes: Das Feld zeigt dir, wann dein KI-Agent arbeitet, wann er deine Antwort braucht (orange) und wann er fertig ist (grün). Kein ständiger Blick ins Terminal mehr.
+Frag Claude Code, Codex oder Antigravity direkt aus der Taskleiste und mach etwas anderes: Das Feld zeigt dir, wann dein KI-Agent arbeitet, wann Claude Code oder Codex deine Antwort braucht (orange) und wann die Aufgabe fertig ist (grün). Kein ständiger Blick ins Terminal mehr.
 
 An derselben Stelle: der laufende Song mit Cover, der Timer, den du mit „25m" gestartet hast, der Download, auf den du wartest, deine Kopfhörer beim Verbinden. Mit Tab durchsuchst du sofort alle Dateien auf deinem PC – oder das Web.
 
@@ -325,7 +325,7 @@ Voraussetzungen: Windows 11. Claude Code, Codex oder Antigravity für die KI-Fun
 
 **Suchbegriffe**: Dynamic Island · Taskleiste · Timer · Pomodoro · Musik · Benachrichtigungen · KI-Agent
 
-**Neuigkeiten**: Unterstützung für Antigravity (Gemini). Eigenes KI-CLI hinzufügen. Modell- und Aufwandslisten kommen vom Agenten. Timer-Ende: wähle, wie lange es angezeigt wird. „Keiner“ für die Leiste ohne KI. Timer im ⌄-Menü. Mit dem Mausrad Modi wechseln. Letzte Hinweise (die letzten fünf). Einstellungen in Tabs. Eigene Randfarben.
+**Neuigkeiten**: Die Dateisuche findet jetzt auch Apps mit Symbol über den Dateien — samt Store-Apps, ohne Everything. Antigravity zeigt sein eigenes Logo auf der Leiste, wenn Antigravity IDE installiert ist. Claudes Modellliste kommt jetzt aus Claude Code und zeigt die Modelle deines Kontos. Ein Schalter in den Einstellungen blendet den ⌄-Button direkt aus. Letzte Hinweise behält alle Hinweise seit dem Start von IsleBar und lässt sich scrollen. Nachrichten erscheinen als einzelne Karte: Eine neue Nachricht ersetzt die vorige, und ein Klick öffnet die App. Behoben: Verschieben der Musikanzeige bei Hinweisen sowie abgeschnittene Titel und schrumpfende Fortschrittslinie nach dem Tippen.
 
 ---
 
@@ -340,7 +340,7 @@ Dynamic Island per la barra delle applicazioni di Windows 11: musica, timer, not
 
 IsleBar trasforma la casella di ricerca della barra delle applicazioni di Windows 11 in un'«isola» viva.
 
-Chiedi a Claude Code, Codex o Antigravity direttamente dalla barra delle applicazioni e passa ad altro: la casella ti dice quando il tuo agente IA sta lavorando, quando aspetta la tua risposta (arancione) e quando ha finito (verde). Niente più occhi fissi sul terminale.
+Chiedi a Claude Code, Codex o Antigravity direttamente dalla barra delle applicazioni e passa ad altro: la casella ti dice quando il tuo agente IA sta lavorando, quando Claude Code o Codex aspetta la tua risposta (arancione) e quando il lavoro è finito (verde). Niente più occhi fissi sul terminale.
 
 Nello stesso punto: il brano in riproduzione con la copertina, il timer avviato scrivendo «25m», il download che aspetti, le cuffie che si collegano. Premi Tab per cercare subito tutti i file del PC, o il Web.
 
@@ -363,7 +363,7 @@ Requisiti: Windows 11. Claude Code, Codex o Antigravity per le funzioni IA (oppu
 
 **Termini di ricerca**: dynamic island · barra applicazioni · timer · pomodoro · musica · notifiche · agente IA
 
-**Novità**: Supporto per Antigravity (Gemini). Aggiungi il tuo strumento AI. Elenchi di modelli e impegno letti dall'agente. Fine del timer: scegli per quanto resta visibile. Scelta «Nessuno» per usare la barra senza IA. Timer nel menu ⌄. Rotellina per cambiare modalità. Notifiche recenti (le ultime cinque). Impostazioni a schede. Colori del bordo a scelta.
+**Novità**: La ricerca file trova anche le app, con la loro icona sopra i file — incluse quelle dello Store, senza Everything. Antigravity mostra il proprio logo sulla barra quando Antigravity IDE è installato. L'elenco dei modelli di Claude arriva ora da Claude Code e mostra i modelli del tuo account. Un interruttore in Impostazioni nasconde subito il pulsante ⌄. Notifiche recenti conserva tutte le notifiche dall'avvio di IsleBar e scorre. Le notifiche di messaggi appaiono come una sola scheda: un nuovo messaggio sostituisce il precedente e un clic apre l'app. Risolto lo spostamento della vista musica con le notifiche, il titolo troncato e la linea di avanzamento che si accorciava dopo aver scritto.
 
 ---
 
@@ -378,7 +378,7 @@ Dynamic Island para a barra de tarefas do Windows 11: música, timers, notifica�
 
 O IsleBar transforma a caixa de pesquisa da barra de tarefas do Windows 11 em uma "ilha" viva.
 
-Pergunte ao Claude Code, ao Codex ou ao Antigravity direto da barra de tarefas e vá fazer outra coisa: a caixa avisa quando seu agente de IA está trabalhando, quando precisa da sua resposta (laranja) e quando terminou (verde). Nada de ficar olhando o terminal.
+Pergunte ao Claude Code, ao Codex ou ao Antigravity direto da barra de tarefas e vá fazer outra coisa: a caixa avisa quando seu agente de IA está trabalhando, quando o Claude Code ou o Codex precisa da sua resposta (laranja) e quando a tarefa terminou (verde). Nada de ficar olhando o terminal.
 
 No mesmo lugar: a música tocando com a capa do álbum, o timer que você iniciou digitando "25m", o download que você está esperando, seus fones conectando. Pressione Tab para pesquisar na hora todos os arquivos do PC, ou a web.
 
@@ -401,7 +401,7 @@ Requisitos: Windows 11. Claude Code, Codex ou Antigravity para os recursos de IA
 
 **Termos de pesquisa**: dynamic island · barra de tarefas · timer · pomodoro · música · notificações · agente de IA
 
-**Novidades**: Suporte ao Antigravity (Gemini). Adicione a sua ferramenta de IA. Listas de modelos e esforço lidas do agente. Fim do timer: escolha por quanto tempo ele aparece. Opção "Nenhum" para usar a barra sem IA. Timers no menu ⌄. Role para mudar de modo. Notificações recentes (as cinco últimas). Configurações em abas. Cores de borda à escolha.
+**Novidades**: A busca de arquivos agora encontra apps também, com ícone acima dos arquivos — inclusive os da Store, sem o Everything. O Antigravity mostra seu próprio ícone na barra quando o Antigravity IDE está instalado. A lista de modelos do Claude agora vem do Claude Code, mostrando os modelos da sua conta. Uma chave em Configurações oculta o botão ⌄ de uma vez. Notificações recentes guarda todas as notificações desde a abertura do IsleBar e permite rolar. Notificações de mensagem aparecem em um único cartão: uma mensagem nova substitui a anterior e um clique abre o app. Corrigido o deslocamento da exibição da música com avisos, além do título cortado e da linha de progresso encolhendo após digitar.
 
 ---
 
@@ -416,7 +416,7 @@ Dynamic Island para la barra de tareas de Windows 11: música, temporizadores, n
 
 IsleBar convierte el cuadro de búsqueda de la barra de tareas de Windows 11 en una «isla» viva.
 
-Pregunta a Claude Code, Codex o Antigravity directamente desde la barra de tareas y dedícate a otra cosa: el cuadro te avisa cuando tu agente de IA está trabajando, cuando necesita tu respuesta (naranja) y cuando ha terminado (verde). Se acabó vigilar la terminal.
+Pregunta a Claude Code, Codex o Antigravity directamente desde la barra de tareas y dedícate a otra cosa: el cuadro te avisa cuando tu agente de IA está trabajando, cuando Claude Code o Codex necesita tu respuesta (naranja) y cuando la tarea ha terminado (verde). Se acabó vigilar la terminal.
 
 En el mismo sitio: la canción que suena con su portada, el temporizador que iniciaste escribiendo «25m», la descarga que esperas, tus auriculares al conectarse. Pulsa Tab para buscar al instante todos los archivos de tu PC, o la web.
 
@@ -439,4 +439,4 @@ Requisitos: Windows 11. Claude Code, Codex o Antigravity para las funciones de I
 
 **Términos de búsqueda**: dynamic island · barra de tareas · temporizador · pomodoro · música · notificaciones · agente de IA
 
-**Novedades**: Compatibilidad con Antigravity (Gemini). Añade tu propia herramienta de IA. Listas de modelos y esfuerzo leídas del agente. Fin del temporizador: elige cuánto tiempo se muestra. Opción «Ninguno» para usar la barra sin IA. Temporizadores en el menú ⌄. Desplaza para cambiar de modo. Notificaciones recientes (las cinco últimas). Configuración en pestañas. Colores de borde a elegir.
+**Novedades**: La búsqueda de archivos ahora encuentra también aplicaciones, con su icono sobre los archivos — incluidas las de la Store, sin Everything. Antigravity muestra su propio icono en la barra cuando Antigravity IDE está instalado. La lista de modelos de Claude ahora viene de Claude Code con los modelos de tu cuenta. Un interruptor en Configuración oculta el botón ⌄ de una vez. Notificaciones recientes guarda todas las notificaciones desde que se abrió IsleBar y permite desplazarse. Las notificaciones de mensajes se muestran en una sola tarjeta: un mensaje nuevo reemplaza al anterior y un clic abre la aplicación. Corregidos el desplazamiento de la vista de música con avisos, y el título cortado o la línea de progreso que se encogía tras escribir.

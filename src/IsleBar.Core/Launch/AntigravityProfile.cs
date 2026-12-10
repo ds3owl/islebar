@@ -55,6 +55,9 @@ public sealed class AntigravityProfile : IAgentProfile
     /// <summary>Raw ids, effort variants included — the buttons group them (<see cref="ModelCatalog.Families"/>).</summary>
     public IReadOnlyList<string> ParseModels(string output) => ModelCatalog.ParseLines(output);
 
+    /// <summary>The name after each id — shown for the ids that don't tell which model they are (user 12-08).</summary>
+    public IReadOnlyDictionary<string, string> ParseNames(string output) => ModelCatalog.ParseLineNames(output);
+
     /// <summary>All five options exist.</summary>
     public bool Supports(string option) => LaunchOptionDefs.All.Contains(option);
 

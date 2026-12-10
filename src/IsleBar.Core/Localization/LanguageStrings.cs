@@ -49,8 +49,6 @@ public sealed class LanguageStrings
     /// <summary>Title of "Agent" (Claude / Codex picker) in the settings window.</summary>
     public required string Agent { get; init; }
 
-    /// <summary>"Dismiss" in the right-click menu (island item — cancel a timer, etc.).</summary>
-    public required string Dismiss { get; init; }
 
     /// <summary>Title of "Web search engine" in the settings window.</summary>
     public required string WebEngine { get; init; }
@@ -268,6 +266,15 @@ public sealed class LanguageStrings
     /// <summary>Settings (Search tab): the mouse wheel over the empty box switches modes (issue #4).</summary>
     public required string WheelModes { get; init; }
 
+    /// <summary>Settings (Search tab): file search also lists matching apps, above the files (user 12-09).</summary>
+    public required string SearchApps { get; init; }
+
+    /// <summary>File search results: the second line of an app row, where a file shows its folder.</summary>
+    public required string AppKind { get; init; }
+
+    /// <summary>Settings (Search tab): heading over the app search toggle.</summary>
+    public required string AppsSection { get; init; }
+
     /// <summary>Settings (Search tab): heading over the wheel row, so it doesn't read as part of the Tab order list.</summary>
     public required string MouseSection { get; init; }
 
@@ -300,6 +307,9 @@ public sealed class LanguageStrings
 
     /// <summary>Launch options: the last model choice — type a model name not in the list (user 12-02).</summary>
     public required string ModelTyped { get; init; }
+
+    /// <summary>Launch options: the item that opens the older versions of the models (user 12-08).</summary>
+    public required string ModelOlder { get; init; }
 
     /// <summary>Effort levels beyond the five in <see cref="Effort"/> — Codex and Antigravity list them (12-02).</summary>
     public required string EffortMinimal { get; init; }

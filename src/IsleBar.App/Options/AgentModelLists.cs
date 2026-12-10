@@ -66,7 +66,9 @@ internal static class AgentModelLists
 
         // Codex tells each model's effort levels in the same output (12-02)
         var efforts = profile.ParseEfforts(output!);
-        if (models.SequenceEqual(settings.RawModelsFor(agent)) && SameEfforts(efforts, settings.AgentEfforts.GetValueOrDefault(agent)))
+        var names = profile.ParseNames(output!);   // agy: "Orchestrator (Carbon)" (12-08)
+        if (models.SequenceEqual(settings.RawModelsFor(agent)) && SameEfforts(efforts, settings.AgentEfforts.GetValueOrDefault(agent))
+            && SameNames(names, settings.AgentModelNames.GetValueOrDefault(agent)))
         {
             return null;
         }
@@ -75,10 +77,12 @@ internal static class AgentModelLists
         // only held in memory was put back to the old one by the next save (PC 12-02, Codex in the settings window)
         settings.SetRawModels(agent, models);
         settings.SetEfforts(agent, efforts);
+        settings.SetModelNames(agent, names);
         Store.Update((IsleBarSettings s) =>
         {
             s.SetRawModels(agent, models);
             s.SetEfforts(agent, efforts);
+            s.SetModelNames(agent, names);
             return true;
         });
         AppLog.Write($"models: {agent} now lists {models.Count}");
@@ -90,6 +94,9 @@ internal static class AgentModelLists
     private static bool SameEfforts(IReadOnlyDictionary<string, IReadOnlyList<string>> fresh, Dictionary<string, List<string>>? stored)
         => (stored?.Count ?? 0) == fresh.Count
            && fresh.All(p => stored!.TryGetValue(p.Key, out var levels) && levels.SequenceEqual(p.Value));
+
+    private static bool SameNames(IReadOnlyDictionary<string, string> fresh, Dictionary<string, string>? stored)
+        => (stored?.Count ?? 0) == fresh.Count && fresh.All(p => stored!.TryGetValue(p.Key, out var name) && name == p.Value);
 
     /// <summary>The full command to run (program resolved), or null.</summary>
     private static IReadOnlyList<string>? CommandFor(IsleBarSettings settings, string agent)

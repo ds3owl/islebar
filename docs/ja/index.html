@@ -46,14 +46,34 @@
   "downloadUrl": "https://github.com/ds3owl/islebar/releases/latest",
   "image": "https://ds3owl.github.io/islebar/media/og.png",
   "url": "https://ds3owl.github.io/islebar/ja/",
-  "softwareVersion": "0.2.0",
-  "dateModified": "2026-12-03",
+  "softwareVersion": "0.3.0",
+  "dateModified": "2026-12-09",
   "screenshot": "https://ds3owl.github.io/islebar/media/og.png",
   "installUrl": "https://apps.microsoft.com/detail/9P1L4TH02NRQ",
+  "softwareRequirements": "Windows 11 (x64)",
+  "releaseNotes": "https://github.com/ds3owl/islebar/releases",
+  "featureList": [
+    "タスクバーから、すぐ頼む。",
+    "ファイルを落として、聞く。",
+    "Codex と Antigravity にも。",
+    "タイマーは、ほんの数打で。",
+    "すべてのファイルを、瞬時に。",
+    "ダウンロードも、ひと目で。",
+    "アルバムの色に染まる音楽。",
+    "静かな通知。",
+    "ライトも、ダークも。"
+  ],
+  "sameAs": [
+    "https://github.com/ds3owl/islebar",
+    "https://apps.microsoft.com/detail/9P1L4TH02NRQ"
+  ],
   "author": {
     "@type": "Person",
     "name": "ds3owl",
-    "url": "https://ds3owl.github.io/"
+    "url": "https://ds3owl.github.io/",
+    "sameAs": [
+      "https://github.com/ds3owl"
+    ]
   }
 }
 </script>
@@ -63,6 +83,22 @@
   "@type": "FAQPage",
   "inLanguage": "ja",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "IsleBar とは何ですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "IsleBar は、Windows 11（x64）のタスクバー検索ボックスをダイナミックアイランドに変え、音楽・タイマー・ダウンロード・通知・AI の状態を表示し、検索もできる無料オープンソース（MIT）アプリです。ポモドーロ、インストール済みアプリ・Web 検索、Everything を使ったファイル検索、Claude Code・Codex・Antigravity の状態表示に対応しています。アカウント不要で PC 上で動作し、クラッシュレポートはオプトインです。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "IsleBar はどうやってインストールしますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows 11（x64）では、Microsoft Store、winget install ds3owl.IsleBar、または GitHub のインストーラーから IsleBar をインストールできます。Store 版は Microsoft により署名されています。GitHub 版インストーラーはコード署名されていないため、Windows によって PC が保護されました と表示された場合は 詳細情報 → 実行 を選んでください。"
+      }
+    },
     {
       "@type": "Question",
       "name": "無料ですか？",
@@ -76,7 +112,7 @@
       "name": "Windows で Claude Code・Codex・Antigravity の完了通知を受け取れますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい。IsleBar をインストールして Claude Code / Codex / Antigravity の連携（セットアップのチェック1つ）をオンにすると、返答が必要なときはオレンジの枠、完了すると緑の枠と通知音でお知らせします。"
+        "text": "はい。IsleBar をインストールして Claude Code / Codex / Antigravity の連携（セットアップのチェック1つ）をオンにすると、Claude Code か Codex が返答を待っているときはオレンジの枠、作業が終わると緑の枠と通知音でお知らせします。"
       }
     },
     {
@@ -122,6 +158,18 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "IsleBar",
+  "inLanguage": "ja",
+  "description": "動画では、Claude Code の作業中・応答待ち（オレンジ）・完了（緑）、スクリーンショットをバーにドロップして長い質問を入力するとターミナルが開き Claude が作業する様子、そして Codex と Antigravity の完了を紹介しています。続いて、⌄ メニューからのタイマー開始、入力によるアプリとファイルの検索、ダウンロード、ヘッドホン接続の通知、アルバムの色に染まる音楽、ダークモードが順に映ります。",
+  "uploadDate": "2026-12-09",
+  "thumbnailUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-ja-light.jpg",
+  "contentUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-ja-light.mp4"
+}
+</script>
 
 <style>
 :root { --bg:#fbfbfd; --ink:#1d1d1f; --muted:#6e6e73; --card:#ffffff; --line:#e5e5ea; --accent:#0a66d6; --warn:#c77700; --ok:#1f8a3b; --bad:#c42b1c; }
@@ -148,6 +196,7 @@ h1 { font-size:clamp(44px,8vw,88px); line-height:1; margin:0; letter-spacing:-.0
 .film video { background:var(--bg); }
 .btn.ghost { border:1px solid var(--line); color:var(--ink); }
 .small { color:var(--muted); font-size:14px; }
+.version { margin-top:4px; } .film-text { margin:12px auto 0; max-width:860px; text-align:center; }
 .film { margin:34px auto 0; border-radius:18px; overflow:hidden; border:1px solid var(--line); background:#000; }
 .film video { display:block; width:100%; height:auto; }
 .need { margin:44px auto 0; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:14px; padding:18px 22px; }
@@ -190,13 +239,14 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <nav class="home"><a href="https://ds3owl.github.io/">← ds3owl</a></nav>
   <header>
     <h1>IsleBar</h1>
-    <p class="lede">Windows&nbsp;11 タスクバーのダイナミックアイランド：音楽・タイマー・通知・検索、そして AI の状態。</p>
+    <p class="lede">IsleBar は Windows&nbsp;11 タスクバーの検索ボックスをダイナミックアイランドに変え、音楽・タイマー・通知・AI の状態を表示し、検索もできるようにします。</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">Windows 11 版をダウンロード</a>
-      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ?cid=site">Microsoft Store</a>
       <a class="btn ghost" href="https://github.com/ds3owl/islebar">GitHub で見る</a>
     </div>
     <div class="small">無料 · オープンソース（MIT） · アカウント不要 · データは PC の中だけ</div>
+    <div class="small version">バージョン <a href="https://github.com/ds3owl/islebar/releases/tag/v0.3.0">0.3.0</a> · 更新日 <time datetime="2026-12-09">2026-12-09</time></div>
     <div class="film">
       <video id="film" poster="../media/films/IsleBar-ja-light.jpg" autoplay muted loop playsinline controls preload="metadata"
              aria-label="IsleBar 紹介動画：スクリーンショットをバーにドロップ、長い質問、ターミナルで作業する Claude、応答待ち、完了、Codex、タイマー、ファイル、ダウンロード、通知、音楽、ライト・ダークモード">
@@ -204,12 +254,13 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
         <source src="../media/films/IsleBar-ja-light.mp4" type="video/mp4">
       </video>
     </div>
+    <p class="small film-text">動画では、Claude Code の作業中・応答待ち（オレンジ）・完了（緑）、スクリーンショットをバーにドロップして長い質問を入力するとターミナルが開き Claude が作業する様子、そして Codex と Antigravity の完了を紹介しています。続いて、⌄ メニューからのタイマー開始、入力によるアプリとファイルの検索、ダウンロード、ヘッドホン接続の通知、アルバムの色に染まる音楽、ダークモードが順に映ります。</p>
   </header>
 
   <div class="need">
     <h2>一緒に使うと便利なもの</h2>
     <ul>
-      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — バーから頼んで、作業中 · 応答待ち · 完了 を確認。ほかの AI CLI は設定 › AI で追加できます。</li>
+      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — バーから頼んで、作業中 · 応答待ち · 完了 を確認（Antigravity は作業中 · 完了）。ほかの AI CLI は設定 › AI で追加できます（完了のみ表示）。</li>
       <li><b><a href="https://www.voidtools.com/downloads/">Everything</a></b> (voidtools、無料) — Tab で PC 内のすべてのファイルを瞬時に検索。</li>
       <li><b>お好きなウェブブラウザ</b> — ウェブ検索の結果はそこで開きます。</li>
     </ul>
@@ -218,7 +269,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
 
   <section>
     <h2 class="big">AI がいま何をしているか、ひと目で。</h2>
-    <p class="sub">作業中。応答待ち。完了。検索ボックスが教えてくれるから、Claude Code・Codex・Antigravity が作業している間は目を離していられます。オレンジの縁は返事を待っているしるし、緑は完了のしるしです。</p>
+    <p class="sub">作業中。応答待ち。完了。検索ボックスが教えてくれるから、Claude Code・Codex・Antigravity が作業している間は目を離していられます。オレンジの縁は Claude Code か Codex が返事を待っているしるし、緑は作業が終わったしるしです。</p>
     <div class="tile"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/hero-dark.webp"><img src="../media/ja/hero-light.webp" alt="Claude が作業中 → 応答待ち（オレンジ） → 完了（緑）" loading="lazy" width="960" height="540"></picture></div>
   </section>
 
@@ -230,18 +281,20 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/drop-dark.webp"><img src="../media/ja/drop-light.webp" alt="スクリーンショットをバーにドロップして質問に添付" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>ファイルを落として、聞く。</h3><p>スクリーンショットやログをバーにドロップすると、そのパスが入力欄に入り、すぐに質問できます。</p><ul><li>設定で <i>ドロップ時のコマンド</i> を指定すれば、別の動作にもできます。</li><li>私の使い方：自作の小さなスクリプトで、ドロップしたファイルを Telegram 経由でそのままスマホに送っています。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/codex-dark.webp"><img src="../media/ja/codex-light.webp" alt="Codex が作業中 → 完了" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Codex と Antigravity にも。</h3><p>Codex CLI にもまったく同じ <i>作業中 · 応答待ち · 完了</i> が表示されます。マークは PC にすでに入っている Codex 拡張機能から読み込むので、IsleBar 自体は OpenAI のロゴを同梱していません。</p><p>Antigravity（Gemini）は<i>作業中</i>と<i>完了</i>を表示します。許可を求める瞬間を知らせるフックがないため、その間は<i>作業中</i>のままです。</p><ul><li><b style="color:var(--warn)">オレンジ</b> — エージェントが何か質問しています。ターミナルで答えれば作業中に戻ります。</li><li><b style="color:var(--ok)">緑</b> — 完了。やさしいチャイムでお知らせ。見るか、クリックするか、セッションを閉じるまで残ります。</li><li>セッションが複数あるときは、いちばん急ぎのものを表示。小さな点はほかにもあるという合図です。</li><li><b style="color:var(--bad)">赤</b> — プランの利用上限に達したとき（リセット時刻つき）や、エラーで止まったとき（理由つき）。使用量が 90% を超えると先にお知らせします。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/timer-dark.webp"><img src="../media/ja/timer-light.webp" alt="25m と入力してタイマーを開始" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>タイマーは、ほんの数打で。</h3><p><code>25m</code>、<code>90s</code>、<code>1h 30m</code> と入力して <kbd>Enter</kbd>。変わる数字だけがくるりと回ります。</p><ul><li>マウスを乗せると一時停止と停止。終わると音が鳴り、バーに<i>⏱ 完了</i>と緑の枠が表示されます — 10 秒、1 分、またはクリックするまで（設定 › タイマー）。</li><li>右クリックでクイックタイマー、<b>ポモドーロ</b>（25 / 5 / 15 分、変更可）、<b>ストップウォッチ</b>。</li></ul></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/files-dark.webp"><img src="../media/ja/files-light.webp" alt="タスクバーの上に瞬時に出るファイル検索" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>すべてのファイルを、瞬時に。</h3><p><kbd>Tab</kbd> を押して入力するだけ。すべてのドライブから見つかったファイルが、入力に合わせてタスクバーの上に表示されます。検索エンジンは <a href="https://www.voidtools.com/">Everything</a>。</p><ul><li><kbd>Enter</kbd> で開く、<kbd>Ctrl</kbd>+<kbd>Enter</kbd> でエクスプローラーに表示、<kbd>Esc</kbd> で元に戻る。</li><li>もう一度 <kbd>Tab</kbd> でウェブ検索。言語に合った検索エンジンを使います。</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/files-dark.webp"><img src="../media/ja/files-light.webp" alt="タスクバーの上に瞬時に出るファイル検索" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>すべてのファイルを、瞬時に。</h3><p><kbd>Tab</kbd> を押して入力するだけ。すべてのドライブから見つかったファイルが、入力に合わせてタスクバーの上に表示されます。検索エンジンは <a href="https://www.voidtools.com/">Everything</a>。</p><ul><li>名前が一致するアプリがアイコン付きで一番上に。ストアアプリを含め、アプリは Everything なしで見つかります。</li><li><kbd>Enter</kbd> で開く、<kbd>Ctrl</kbd>+<kbd>Enter</kbd> でエクスプローラーに表示、<kbd>Esc</kbd> で元に戻る。</li><li>もう一度 <kbd>Tab</kbd> でウェブ検索。言語に合った検索エンジンを使います。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/downloads-dark.webp"><img src="../media/ja/downloads-light.webp" alt="ダウンロード中 → 完了" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>ダウンロードも、ひと目で。</h3><p>Chrome、Edge、Firefox などのブラウザでのダウンロードを進行中に表示し、終わるとファイル名と <i>完了</i> を表示。クリックするとエクスプローラーでファイルを表示します。</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/music-dark.webp"><img src="../media/ja/music-light.webp" alt="アルバムアートと操作ボタンつきの再生中表示" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>アルバムの色に染まる音楽。</h3><p>Spotify、ブラウザの YouTube など、ほとんどのプレーヤーをアルバムアート、レベルバー、アルバムの色の再生バーで表示。マウスを乗せると ⏮ ⏯ ⏭。</p><p>曲の途中でエージェントが完了しても、音楽を隠さずに緑の縁だけが光ります。</p></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/notices-dark.webp"><img src="../media/ja/notices-light.webp" alt="ヘッドホン接続の通知" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>静かな通知。</h3><p>ヘッドホン、充電、インターネット、コピーしたテキスト、CPU やメモリの高負荷、集中セッション、カレンダーの予定、マイクやカメラの使用中 — どれも一瞬表示して、すっと引っ込みます。ポップアップはありません。</p><p>色の意味はひとつずつ：<b style="color:var(--warn)">オレンジ</b>は AI が返答を待っているとき、<b style="color:var(--bad)">赤</b>は対処が必要なとき（バッテリー残量の低下、または利用上限やエラーで AI が止まったとき）、<b style="color:var(--ok)">緑</b>は何かが終わったとき。応答不可（おやすみモード）中は通知音を鳴らさず、全画面のゲームや動画でも消音にできます。</p><p>見逃したら、バーを右クリック › <i>最近の通知</i>で直近 5 件をもう一度見られます。マウスを乗せたときに開くようにもできます（設定 › 通知）。</p></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/notices-dark.webp"><img src="../media/ja/notices-light.webp" alt="ヘッドホン接続の通知" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>静かな通知。</h3><p>ヘッドホン、充電、インターネット、コピーしたテキスト、CPU やメモリの高負荷、集中セッション、カレンダーの予定、マイクやカメラの使用中 — どれも一瞬表示して、すっと引っ込みます。ポップアップはありません。</p><p>色の意味はひとつずつ：<b style="color:var(--warn)">オレンジ</b>は AI が返答を待っているとき、<b style="color:var(--bad)">赤</b>は対処が必要なとき（バッテリー残量の低下、または利用上限やエラーで AI が止まったとき）、<b style="color:var(--ok)">緑</b>は何かが終わったとき。応答不可（おやすみモード）中は通知音を鳴らさず、全画面のゲームや動画でも消音にできます。</p><p>見逃したら、バーを右クリック › <i>最近の通知</i>で IsleBar の起動後の通知をすべてもう一度見られます（スクロールで古いものまで）。マウスを乗せたときに開くようにもできます（設定 › 通知）。</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/ja/theme-dark.webp"><img src="../media/ja/theme-light.webp" alt="ライトモードとダークモード" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>ライトも、ダークも。</h3><p>IsleBar は Windows のテーマに合わせ、切り替えた瞬間に色が変わります — 再起動は不要です。</p></div></div>
     </div>
   </section>
 
   <section class="faq">
     <h2 class="big">よくある質問</h2>
+    <h3>IsleBar とは何ですか？</h3><p>IsleBar は、Windows 11（x64）のタスクバー検索ボックスをダイナミックアイランドに変え、音楽・タイマー・ダウンロード・通知・AI の状態を表示し、検索もできる無料オープンソース（MIT）アプリです。ポモドーロ、インストール済みアプリ・Web 検索、Everything を使ったファイル検索、Claude Code・Codex・Antigravity の状態表示に対応しています。アカウント不要で PC 上で動作し、クラッシュレポートはオプトインです。</p>
+    <h3>IsleBar はどうやってインストールしますか？</h3><p>Windows 11（x64）では、<a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>、<code>winget install ds3owl.IsleBar</code>、または <a href="https://github.com/ds3owl/islebar/releases/latest">GitHub</a> のインストーラーから IsleBar をインストールできます。Store 版は Microsoft により署名されています。GitHub 版インストーラーはコード署名されていないため、<i>Windows によって PC が保護されました</i> と表示された場合は <i>詳細情報</i> → <i>実行</i> を選んでください。</p>
     <h3>無料ですか？</h3><p>はい — MIT ライセンスの無料オープンソースです。修正、アイデア、フィードバックは GitHub でいつでも歓迎します。</p>
-    <h3>Windows で Claude Code・Codex・Antigravity の完了通知を受け取れますか？</h3><p>はい。IsleBar をインストールして Claude Code / Codex / Antigravity の連携（セットアップのチェック1つ）をオンにすると、返答が必要なときはオレンジの枠、完了すると緑の枠と通知音でお知らせします。</p>
+    <h3>Windows で Claude Code・Codex・Antigravity の完了通知を受け取れますか？</h3><p>はい。IsleBar をインストールして Claude Code / Codex / Antigravity の連携（セットアップのチェック1つ）をオンにすると、Claude Code か Codex が返答を待っているときはオレンジの枠、作業が終わると緑の枠と通知音でお知らせします。</p>
     <h3>Claude Code・Codex・Antigravity は必須ですか？</h3><p>AI 機能（バーから頼む、作業中 · 応答待ち · 完了 を見る）にだけ必要です。音楽、タイマー、ダウンロード、通知はなくても使えます。ファイル検索には Everything が必要です。 どれも使わないなら、設定 › AI で<i>なし</i>を選ぶと AI の項目が消えます。</p>
     <h3>データをどこかに送りますか？</h3><p>いいえ。PC の中だけで動きます。クラッシュレポートはオンにした場合のみ、エラー・バージョンと基本的な機器情報だけを送ります — ウィンドウのタイトル、ファイル、プロンプト、IP アドレスは決して送りません。<a href="../privacy.html">プライバシーポリシー</a>。</p>
     <h3>「Windows によって PC が保護されました」と表示されます。</h3><p><i>詳細情報 → 実行</i> を選んでください。Microsoft が署名した <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a> 版もあります。</p>
@@ -264,7 +317,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <footer>
     <nav class="langs" aria-label="Language"><a href="../" data-lang="en" hreflang="en">English</a> · <a href="../ko/" data-lang="ko" hreflang="ko">한국어</a> · <b>日本語</b> · <a href="../zh/" data-lang="zh" hreflang="zh-Hans">简体中文</a> · <a href="../zh-tw/" data-lang="zht" hreflang="zh-Hant">繁體中文</a> · <a href="../fr/" data-lang="fr" hreflang="fr">Français</a> · <a href="../de/" data-lang="de" hreflang="de">Deutsch</a> · <a href="../it/" data-lang="it" hreflang="it">Italiano</a> · <a href="../pt/" data-lang="pt" hreflang="pt-BR">Português</a> · <a href="../es/" data-lang="es" hreflang="es">Español</a></nav>
     <a href="../privacy.html">プライバシー</a> ·
-    IsleBar は非公式の個人プロジェクトであり、Microsoft、Anthropic、OpenAI とは提携しておらず、承認も受けていません。<br>
+    IsleBar は非公式の個人プロジェクトであり、Microsoft、Anthropic、OpenAI、Google とは提携しておらず、承認も受けていません。<br>
     Windows は Microsoft の商標です。「Claude」および「Claude Code」は Anthropic PBC の、「OpenAI」および「Codex」は OpenAI の商標です。「Antigravity」および「Gemini」は Google LLC の商標です。バーに表示されるロゴは、ユーザーの PC にすでにインストールされているソフトウェアから読み込んでいます。
   </footer>
 </div>

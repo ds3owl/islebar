@@ -5,7 +5,7 @@
   "og_title": "IsleBar — Dynamic Island for Windows 11",
   "og_description": "Dynamic Island for the Windows 11 taskbar: music, timers, notifications, search — and AI status. Free and open source.",
   "ld_description": "Dynamic Island for the Windows 11 taskbar: music, timers, notifications, search — and AI status.",
-  "lede": "Dynamic Island for the Windows&nbsp;11 taskbar: music, timers, notifications, search — and AI status.",
+  "lede": "IsleBar turns the Windows&nbsp;11 taskbar search box into a Dynamic Island: music, timers, notifications, search — and AI status.",
   "cta_download": "Download for Windows 11",
   "cta_github": "View on GitHub",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "IsleBar film: a screenshot dropped on the bar, a long question, Claude working in a terminal, needs you, done, Codex, timers, files, downloads, notifications, music, light and dark mode",
   "works_title": "Works great with",
   "or": "or",
-  "works_agents": "ask from the bar and see working · needs you · done. Another AI CLI can be added in Settings › AI.",
+  "works_agents": "ask from the bar and see working · needs you · done (Antigravity: working · done). Another AI CLI can be added in Settings › AI (reports done only).",
   "everything_note": "voidtools, free",
   "works_everything": "press Tab to search every file on your PC instantly.",
   "works_browser_name": "Any web browser",
   "works_browser": "web search results open there.",
   "works_os": "IsleBar runs on Windows 11 (x64), with the taskbar search box shown as a box or an icon.",
   "agent_title": "Know where your agent is.",
-  "agent_sub": "Working. Needs you. Done. The search box tells you — so you can look away while Claude Code, Codex or Antigravity works. An orange edge means it is waiting for your answer; green means it has finished.",
+  "agent_sub": "Working. Needs you. Done. The search box tells you — so you can look away while Claude Code, Codex or Antigravity works. An orange edge means Claude Code or Codex is waiting for your answer; green means the task is done.",
   "hero_alt": "Claude working, then needs you (orange), then done (green)",
   "box_title": "One box. Everything else, too.",
   "box_sub": "The pill stays where the search box always was. Only what is inside changes.",
@@ -53,7 +53,7 @@
       "media": "files",
       "alt": "Instant file search above the taskbar",
       "title": "Every file, instantly.",
-      "body": "<p>Press <kbd>Tab</kbd> and type — matches from every drive appear above the taskbar as you type, powered by <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li><kbd>Enter</kbd> opens, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in File Explorer, <kbd>Esc</kbd> takes you back.</li><li><kbd>Tab</kbd> again for web search, with an engine that fits your language.</li></ul>"
+      "body": "<p>Press <kbd>Tab</kbd> and type — matches from every drive appear above the taskbar as you type, powered by <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li>Apps come first, with their own icons — Store apps too, even without Everything.</li><li><kbd>Enter</kbd> opens, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in File Explorer, <kbd>Esc</kbd> takes you back.</li><li><kbd>Tab</kbd> again for web search, with an engine that fits your language.</li></ul>"
     },
     {
       "media": "downloads",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Headphones connected",
       "title": "Quiet notices.",
-      "body": "<p>Headphones, charging, internet, copied text, heavy CPU or memory, focus sessions, calendar events, microphone or camera in use — each shows for a moment, then gets out of the way. No pop-ups.</p><p>Colours mean one thing each: <b style=\"color:var(--warn)\">orange</b> when an agent needs your answer, <b style=\"color:var(--bad)\">red</b> when something needs fixing — a low battery, or an agent stopped by its usage limit or an error — and <b style=\"color:var(--ok)\">green</b> when something is done. The chime stays quiet during Do Not Disturb, and can be muted over full-screen games and videos.</p><p>Missed one? Right-click the pill › <i>Recent notices</i> shows the last five. It can also open when the mouse rests on the pill (Settings › Notices).</p>"
+      "body": "<p>Headphones, charging, internet, copied text, heavy CPU or memory, focus sessions, calendar events, microphone or camera in use — each shows for a moment, then gets out of the way. No pop-ups.</p><p>Colours mean one thing each: <b style=\"color:var(--warn)\">orange</b> when an agent needs your answer, <b style=\"color:var(--bad)\">red</b> when something needs fixing — a low battery, or an agent stopped by its usage limit or an error — and <b style=\"color:var(--ok)\">green</b> when something is done. The chime stays quiet during Do Not Disturb, and can be muted over full-screen games and videos.</p><p>Missed one? Right-click the pill › <i>Recent notices</i> lists every notice since IsleBar started; scroll for older ones. It can also open when the mouse rests on the pill (Settings › Notices).</p>"
     },
     {
       "media": "theme",
@@ -83,12 +83,20 @@
   "faq_title": "Questions",
   "faq": [
     [
+      "What is IsleBar?",
+      "IsleBar is a free, open-source (MIT) Windows 11 (x64) app that turns the taskbar search box into a Dynamic Island pill for music, timers, downloads, notifications, search and AI. It includes Pomodoro, installed app and web search, file search with Everything, and Claude Code, Codex or Antigravity status. It runs on your PC — no account, opt-in crash reports."
+    ],
+    [
+      "How do I install IsleBar?",
+      "Install IsleBar on Windows 11 (x64) from the <a href=\"https://apps.microsoft.com/detail/9P1L4TH02NRQ\">Microsoft Store</a>, with <code>winget install ds3owl.IsleBar</code>, or using the installer from <a href=\"https://github.com/ds3owl/islebar/releases/latest\">GitHub</a>. The Store version is signed by Microsoft; the GitHub installer is not code-signed, so Windows may show <i>Windows protected your PC</i> (<i>More info</i> → <i>Run anyway</i>)."
+    ],
+    [
       "Is it free?",
       "Yes — free and open source under the MIT License. Fixes, ideas and feedback are welcome on GitHub."
     ],
     [
       "How do I get notified when Claude Code, Codex or Antigravity finishes on Windows?",
-      "Install IsleBar and connect Claude Code / Codex / Antigravity (one checkbox in setup). The bar turns orange when the agent needs your answer and green with a soft chime when it is done — no terminal-watching."
+      "Install IsleBar and connect Claude Code / Codex / Antigravity (one checkbox in setup). The bar turns orange when Claude Code or Codex needs your answer and green with a soft chime when the task is done — no terminal-watching."
     ],
     [
       "Do I need Claude Code, Codex or Antigravity?",
@@ -119,6 +127,8 @@
   "help_email": "Email",
   "help_sponsor": "Sponsor",
   "privacy": "Privacy",
-  "footer_unofficial": "IsleBar is an unofficial hobby project, not affiliated with or endorsed by Microsoft, Anthropic or OpenAI.",
-  "footer_trademarks": "Windows is a trademark of Microsoft. “Claude” and “Claude Code” are trademarks of Anthropic PBC; “OpenAI” and “Codex” are trademarks of OpenAI. “Antigravity” and “Gemini” are trademarks of Google LLC. Logos shown in the bar are read from software already installed on the user's PC."
+  "footer_unofficial": "IsleBar is an unofficial hobby project, not affiliated with or endorsed by Microsoft, Anthropic, OpenAI or Google.",
+  "footer_trademarks": "Windows is a trademark of Microsoft. “Claude” and “Claude Code” are trademarks of Anthropic PBC; “OpenAI” and “Codex” are trademarks of OpenAI. “Antigravity” and “Gemini” are trademarks of Google LLC. Logos shown in the bar are read from software already installed on the user's PC.",
+  "version_line": "Version {version} · Updated {date}",
+  "film_text": "The film shows Claude Code states (working, needs you in orange, done in green), a screenshot dropped on the bar to ask a long question, a terminal opening with Claude working, and Codex and Antigravity done. Next come a timer started from the ⌄ menu, apps and files found by typing, a download, a headphones-connected notification, music in the album colour, and dark mode."
 }

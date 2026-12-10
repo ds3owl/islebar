@@ -7,7 +7,9 @@ namespace IsleBar.App.Search;
 /// <param name="Name">File or folder name.</param>
 /// <param name="Directory">Containing folder.</param>
 /// <param name="IsFolder">Whether it is a folder.</param>
-internal sealed record FileHit(string Name, string Directory, bool IsFolder)
+/// <param name="App">Set for an app from the Start menu (shown above the files, user 12-09); <paramref name="Directory"/> then
+/// holds the word "App" for the row's second line.</param>
+internal sealed record FileHit(string Name, string Directory, bool IsFolder, IsleBar.Core.Search.AppEntry? App = null)
 {
     public string FullPath => Path.Combine(Directory, Name);
 }

@@ -54,6 +54,7 @@ internal sealed class ComposeWindow : Window
         };
         // Fixed width — measuring without a width limit laid text out on one line without wrapping and the window grew off-screen (09-30 PC)
         var panel = new StackPanel { Padding = new Thickness(12, 10, 12, 10), Width = WidthDip };
+        PopupPlacement.FillCard(panel);   // gives the box's caret something to show on (see CardFill)
         panel.Children.Add(_box);
         panel.Children.Add(hint);
         Content = panel;

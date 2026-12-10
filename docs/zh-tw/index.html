@@ -46,14 +46,34 @@
   "downloadUrl": "https://github.com/ds3owl/islebar/releases/latest",
   "image": "https://ds3owl.github.io/islebar/media/og.png",
   "url": "https://ds3owl.github.io/islebar/zh-tw/",
-  "softwareVersion": "0.2.0",
-  "dateModified": "2026-12-03",
+  "softwareVersion": "0.3.0",
+  "dateModified": "2026-12-09",
   "screenshot": "https://ds3owl.github.io/islebar/media/og.png",
   "installUrl": "https://apps.microsoft.com/detail/9P1L4TH02NRQ",
+  "softwareRequirements": "Windows 11 (x64)",
+  "releaseNotes": "https://github.com/ds3owl/islebar/releases",
+  "featureList": [
+    "在工作列直接提問。",
+    "拖入檔案，直接提問。",
+    "Codex 和 Antigravity 也一樣。",
+    "計時器，敲幾下就好。",
+    "所有檔案，瞬間找到。",
+    "下載進度，一目了然。",
+    "音樂，染上專輯的顏色。",
+    "安靜的通知。",
+    "淺色與深色。"
+  ],
+  "sameAs": [
+    "https://github.com/ds3owl/islebar",
+    "https://apps.microsoft.com/detail/9P1L4TH02NRQ"
+  ],
   "author": {
     "@type": "Person",
     "name": "ds3owl",
-    "url": "https://ds3owl.github.io/"
+    "url": "https://ds3owl.github.io/",
+    "sameAs": [
+      "https://github.com/ds3owl"
+    ]
   }
 }
 </script>
@@ -63,6 +83,22 @@
   "@type": "FAQPage",
   "inLanguage": "zh-Hant",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "IsleBar 是什麼？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "IsleBar 是一款適用於 Windows 11（x64）的免費開源（MIT）應用程式，能將工作列搜尋框變成動態島膠囊，顯示音樂、計時器、下載、通知與 AI 狀態，還能搜尋。它支援番茄鐘、已安裝應用程式與網頁搜尋、搭配 Everything 的檔案搜尋，以及 Claude Code、Codex 或 Antigravity 的狀態顯示。不需要帳號，直接在你的電腦上執行，當機報告由你選擇是否開啟。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "怎麼安裝 IsleBar？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "在 Windows 11（x64）上，你可以從 Microsoft Store 安裝 IsleBar，也可以執行 winget install ds3owl.IsleBar，或使用 GitHub 上的安裝程式。Store 版由 Microsoft 簽署；GitHub 安裝程式未經程式碼簽署，因此 Windows 可能會顯示 Windows 已保護您的電腦（按一下其他資訊 → 仍要執行）。"
+      }
+    },
     {
       "@type": "Question",
       "name": "免費嗎？",
@@ -76,7 +112,7 @@
       "name": "在 Windows 上怎麼在 Claude Code、Codex 或 Antigravity 完成時收到通知？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "安裝 IsleBar 並開啟 Claude Code / Codex / Antigravity 連結（安裝時勾選一項）。需要你回答時膠囊顯示橘色邊框，完成時顯示綠色邊框並播放提示音，不必一直盯著終端機。"
+        "text": "安裝 IsleBar 並開啟 Claude Code / Codex / Antigravity 連結（安裝時勾選一項）。Claude Code 或 Codex 需要你回答時膠囊顯示橘色邊框，工作完成時顯示綠色邊框並播放提示音，不必一直盯著終端機。"
       }
     },
     {
@@ -122,6 +158,18 @@
   ]
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "IsleBar",
+  "inLanguage": "zh-Hant",
+  "description": "影片展示 Claude Code 處理中、等你回覆（橘色）與已完成（綠色），把螢幕擷取畫面拖到列上提出長問題、終端機開啟後 Claude 開始工作，以及 Codex 和 Antigravity 已完成。接著是從 ⌄ 選單啟動計時器、打字搜尋應用程式和檔案、下載、耳機已連線的通知、染上專輯顏色的音樂，以及深色模式。",
+  "uploadDate": "2026-12-09",
+  "thumbnailUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-zht-light.jpg",
+  "contentUrl": "https://ds3owl.github.io/islebar/media/films/IsleBar-zht-light.mp4"
+}
+</script>
 
 <style>
 :root { --bg:#fbfbfd; --ink:#1d1d1f; --muted:#6e6e73; --card:#ffffff; --line:#e5e5ea; --accent:#0a66d6; --warn:#c77700; --ok:#1f8a3b; --bad:#c42b1c; }
@@ -148,6 +196,7 @@ h1 { font-size:clamp(44px,8vw,88px); line-height:1; margin:0; letter-spacing:-.0
 .film video { background:var(--bg); }
 .btn.ghost { border:1px solid var(--line); color:var(--ink); }
 .small { color:var(--muted); font-size:14px; }
+.version { margin-top:4px; } .film-text { margin:12px auto 0; max-width:860px; text-align:center; }
 .film { margin:34px auto 0; border-radius:18px; overflow:hidden; border:1px solid var(--line); background:#000; }
 .film video { display:block; width:100%; height:auto; }
 .need { margin:44px auto 0; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--warn); border-radius:14px; padding:18px 22px; }
@@ -190,13 +239,14 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <nav class="home"><a href="https://ds3owl.github.io/">← ds3owl</a></nav>
   <header>
     <h1>IsleBar</h1>
-    <p class="lede">Windows&nbsp;11 工作列的動態島：音樂、計時器、通知、搜尋，還有 AI 狀態。</p>
+    <p class="lede">IsleBar 把 Windows&nbsp;11 工作列的搜尋框變成動態島：音樂、計時器、通知、搜尋，還有 AI 狀態。</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/ds3owl/islebar/releases/latest">下載 Windows 11 版</a>
-      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a>
+      <a class="btn ghost" href="https://apps.microsoft.com/detail/9P1L4TH02NRQ?cid=site">Microsoft Store</a>
       <a class="btn ghost" href="https://github.com/ds3owl/islebar">在 GitHub 上查看</a>
     </div>
     <div class="small">免費 · 開放原始碼（MIT） · 不需帳號 · 資料只留在你的電腦</div>
+    <div class="small version">版本 <a href="https://github.com/ds3owl/islebar/releases/tag/v0.3.0">0.3.0</a> · 更新於 <time datetime="2026-12-09">2026-12-09</time></div>
     <div class="film">
       <video id="film" poster="../media/films/IsleBar-zht-light.jpg" autoplay muted loop playsinline controls preload="metadata"
              aria-label="IsleBar 介紹影片：把螢幕擷取畫面拖到列上、長問題、Claude 在終端機裡工作、等你回覆、已完成、Codex、計時器、檔案、下載、通知、音樂、淺色與深色模式">
@@ -204,12 +254,13 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
         <source src="../media/films/IsleBar-zht-light.mp4" type="video/mp4">
       </video>
     </div>
+    <p class="small film-text">影片展示 Claude Code 處理中、等你回覆（橘色）與已完成（綠色），把螢幕擷取畫面拖到列上提出長問題、終端機開啟後 Claude 開始工作，以及 Codex 和 Antigravity 已完成。接著是從 ⌄ 選單啟動計時器、打字搜尋應用程式和檔案、下載、耳機已連線的通知、染上專輯顏色的音樂，以及深色模式。</p>
   </header>
 
   <div class="need">
     <h2>搭配使用更好用</h2>
     <ul>
-      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — 在列上提問，查看處理中 · 等你回覆 · 已完成。其他 AI 命令列工具可在設定 › AI 中自行新增。</li>
+      <li><b><a href="https://code.claude.com/docs/en/overview">Claude Code</a></b> · <b><a href="https://github.com/openai/codex">Codex CLI</a></b> · <b><a href="https://antigravity.google/docs/cli">Antigravity CLI</a></b> — 在列上提問，查看處理中 · 等你回覆 · 已完成（Antigravity 為處理中 · 已完成）。其他 AI 命令列工具可在設定 › AI 中自行新增（僅顯示完成）。</li>
       <li><b><a href="https://www.voidtools.com/downloads/">Everything</a></b> (voidtools，免費) — 按 Tab 即可瞬間搜尋電腦上的所有檔案。</li>
       <li><b>任何網頁瀏覽器</b> — 網頁搜尋結果會在其中開啟。</li>
     </ul>
@@ -218,7 +269,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
 
   <section>
     <h2 class="big">AI 在做什麼，一眼就知道。</h2>
-    <p class="sub">處理中。等你回覆。已完成。搜尋框會告訴你——Claude Code、Codex 或 Antigravity 工作時，你大可去忙別的。橘色邊框代表它在等你回答，綠色代表已經完成。</p>
+    <p class="sub">處理中。等你回覆。已完成。搜尋框會告訴你——Claude Code、Codex 或 Antigravity 工作時，你大可去忙別的。橘色邊框代表 Claude Code 或 Codex 在等你回答，綠色代表已完成。</p>
     <div class="tile"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/hero-dark.webp"><img src="../media/zht/hero-light.webp" alt="Claude 處理中 → 等你回覆（橘色）→ 已完成（綠色）" loading="lazy" width="960" height="540"></picture></div>
   </section>
 
@@ -230,18 +281,20 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/drop-dark.webp"><img src="../media/zht/drop-light.webp" alt="把螢幕擷取畫面拖到列上，附加到問題中" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>拖入檔案，直接提問。</h3><p>把螢幕擷取畫面或記錄檔拖到膠囊上——檔案路徑會填進輸入框，接著提問就好。</p><ul><li>在設定中指定 <i>拖放命令</i>，可讓拖放執行別的動作。</li><li>我自己的用法：透過我寫的一支小腳本，拖進來的檔案會經由 Telegram 直接傳到我的手機。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/codex-dark.webp"><img src="../media/zht/codex-light.webp" alt="Codex 處理中 → 已完成" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>Codex 和 Antigravity 也一樣。</h3><p>Codex CLI 同樣顯示 <i>處理中 · 等你回覆 · 已完成</i>。它的標誌讀取自你電腦上已安裝的 Codex 擴充功能——IsleBar 本身不附帶任何 OpenAI 標誌。</p><p>Antigravity（Gemini）會顯示<i>處理中</i>和<i>已完成</i>。它沒有在要求權限時觸發的掛鉤，所以那時仍顯示<i>處理中</i>。</p><ul><li><b style="color:var(--warn)">橘色</b>——代理程式在問你問題。在終端機裡回答後，它會回到處理中。</li><li><b style="color:var(--ok)">綠色</b>——已完成，並伴隨輕柔的提示音。會一直保留，直到你查看、點擊或關閉工作階段。</li><li>有多個工作階段？顯示最緊急的那一個，小圓點代表還有更多。</li><li><b style="color:var(--bad)">紅色</b> — 方案用量已達上限（顯示重置時間），或因錯誤停止（顯示原因）。用量超過 90% 時會先提醒一次。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/timer-dark.webp"><img src="../media/zht/timer-light.webp" alt="輸入 25m 啟動計時器" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>計時器，敲幾下就好。</h3><p>輸入 <code>25m</code>、<code>90s</code> 或 <code>1h 30m</code>，按 <kbd>Enter</kbd>。只有變動的數字會滾動。</p><ul><li>滑鼠移上去可暫停或停止。時間到會響起提示音，膠囊顯示<i>⏱ 完成</i>和綠色邊框——保留 10 秒、1 分鐘，或直到你點一下（設定 › 計時器）。</li><li>按右鍵可使用快速計時器、<b>番茄鐘</b>（25 / 5 / 15 分鐘，可調整）和<b>碼錶</b>。</li></ul></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/files-dark.webp"><img src="../media/zht/files-light.webp" alt="工作列上方即時顯示的檔案搜尋結果" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>所有檔案，瞬間找到。</h3><p>按 <kbd>Tab</kbd> 開始輸入——所有磁碟中的相符結果隨打隨現，顯示在工作列上方，由 <a href="https://www.voidtools.com/">Everything</a> 提供支援。</p><ul><li><kbd>Enter</kbd> 開啟，<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在檔案總管中顯示，<kbd>Esc</kbd> 返回。</li><li>再按一次 <kbd>Tab</kbd> 進行網頁搜尋，自動選用適合你語言的搜尋引擎。</li></ul></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/files-dark.webp"><img src="../media/zht/files-light.webp" alt="工作列上方即時顯示的檔案搜尋結果" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>所有檔案，瞬間找到。</h3><p>按 <kbd>Tab</kbd> 開始輸入——所有磁碟中的相符結果隨打隨現，顯示在工作列上方，由 <a href="https://www.voidtools.com/">Everything</a> 提供支援。</p><ul><li>名稱相符的應用程式會連同圖示排在最前面，也包括 Microsoft Store 應用程式，找應用程式不需要 Everything。</li><li><kbd>Enter</kbd> 開啟，<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在檔案總管中顯示，<kbd>Esc</kbd> 返回。</li><li>再按一次 <kbd>Tab</kbd> 進行網頁搜尋，自動選用適合你語言的搜尋引擎。</li></ul></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/downloads-dark.webp"><img src="../media/zht/downloads-light.webp" alt="下載進行中 → 已完成" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>下載進度，一目了然。</h3><p>Chrome、Edge、Firefox 等瀏覽器的下載會在進行時顯示，完成後顯示檔名和<i>已完成</i>。點一下即可在檔案總管中查看該檔案。</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/music-dark.webp"><img src="../media/zht/music-light.webp" alt="正在播放，附專輯封面和控制按鈕" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>音樂，染上專輯的顏色。</h3><p>Spotify、瀏覽器裡的 YouTube 以及大多數播放器，都會顯示專輯封面、音量跳動條和專輯配色的進度條。滑鼠移上去即可 ⏮ ⏯ ⏭。</p><p>歌播到一半時代理程式完成了工作，綠色邊框會亮起，但不會擋住音樂。</p></div></div>
-      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/notices-dark.webp"><img src="../media/zht/notices-light.webp" alt="耳機已連線" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>安靜的通知。</h3><p>耳機、充電、網路、複製的文字、CPU 或記憶體負載過高、專注時段、行事曆活動、麥克風或相機使用中——每則都只顯示片刻，隨即讓開。沒有彈出視窗。</p><p>每種顏色只有一個意思：<b style="color:var(--warn)">橘色</b>表示 AI 在等你回答，<b style="color:var(--bad)">紅色</b>表示需要處理（電量不足，或 AI 因用量上限或錯誤而停止），<b style="color:var(--ok)">綠色</b>表示事情已完成。勿擾期間不播放提示音，全螢幕遊戲和影片時也可以靜音。</p><p>錯過了？在膠囊上按右鍵 › <i>最近的通知</i>可以再看最近 5 則。也可以設成滑鼠停在膠囊上時打開（設定 › 通知）。</p></div></div>
+      <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/notices-dark.webp"><img src="../media/zht/notices-light.webp" alt="耳機已連線" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>安靜的通知。</h3><p>耳機、充電、網路、複製的文字、CPU 或記憶體負載過高、專注時段、行事曆活動、麥克風或相機使用中——每則都只顯示片刻，隨即讓開。沒有彈出視窗。</p><p>每種顏色只有一個意思：<b style="color:var(--warn)">橘色</b>表示 AI 在等你回答，<b style="color:var(--bad)">紅色</b>表示需要處理（電量不足，或 AI 因用量上限或錯誤而停止），<b style="color:var(--ok)">綠色</b>表示事情已完成。勿擾期間不播放提示音，全螢幕遊戲和影片時也可以靜音。</p><p>錯過了？在膠囊上按右鍵 › <i>最近的通知</i>可以再看 IsleBar 啟動以來的所有通知，往下捲動可看更早的。也可以設成滑鼠停在膠囊上時打開（設定 › 通知）。</p></div></div>
       <div class="feat"><div class="media"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/zht/theme-dark.webp"><img src="../media/zht/theme-light.webp" alt="淺色和深色模式" loading="lazy" width="800" height="450"></picture></div><div class="text"><h3>淺色與深色。</h3><p>IsleBar 跟隨 Windows 佈景主題，切換的瞬間就會換色——不必重新啟動。</p></div></div>
     </div>
   </section>
 
   <section class="faq">
     <h2 class="big">常見問題</h2>
+    <h3>IsleBar 是什麼？</h3><p>IsleBar 是一款適用於 Windows 11（x64）的免費開源（MIT）應用程式，能將工作列搜尋框變成動態島膠囊，顯示音樂、計時器、下載、通知與 AI 狀態，還能搜尋。它支援番茄鐘、已安裝應用程式與網頁搜尋、搭配 Everything 的檔案搜尋，以及 Claude Code、Codex 或 Antigravity 的狀態顯示。不需要帳號，直接在你的電腦上執行，當機報告由你選擇是否開啟。</p>
+    <h3>怎麼安裝 IsleBar？</h3><p>在 Windows 11（x64）上，你可以從 <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a> 安裝 IsleBar，也可以執行 <code>winget install ds3owl.IsleBar</code>，或使用 <a href="https://github.com/ds3owl/islebar/releases/latest">GitHub</a> 上的安裝程式。Store 版由 Microsoft 簽署；GitHub 安裝程式未經程式碼簽署，因此 Windows 可能會顯示 <i>Windows 已保護您的電腦</i>（按一下<i>其他資訊</i> → <i>仍要執行</i>）。</p>
     <h3>免費嗎？</h3><p>是的——以 MIT 授權免費開放原始碼。歡迎在 GitHub 上提供修正、想法和意見回饋。</p>
-    <h3>在 Windows 上怎麼在 Claude Code、Codex 或 Antigravity 完成時收到通知？</h3><p>安裝 IsleBar 並開啟 Claude Code / Codex / Antigravity 連結（安裝時勾選一項）。需要你回答時膠囊顯示橘色邊框，完成時顯示綠色邊框並播放提示音，不必一直盯著終端機。</p>
+    <h3>在 Windows 上怎麼在 Claude Code、Codex 或 Antigravity 完成時收到通知？</h3><p>安裝 IsleBar 並開啟 Claude Code / Codex / Antigravity 連結（安裝時勾選一項）。Claude Code 或 Codex 需要你回答時膠囊顯示橘色邊框，工作完成時顯示綠色邊框並播放提示音，不必一直盯著終端機。</p>
     <h3>一定要裝 Claude Code、Codex 或 Antigravity 嗎？</h3><p>只有 AI 功能需要——在列上提問，以及查看處理中 · 等你回覆 · 已完成。音樂、計時器、下載和通知不需要它們也能使用；檔案搜尋需要 Everything。 兩個都不用？在設定 › AI 選擇<i>無</i>，AI 選項就會隱藏。</p>
     <h3>會把我的資料傳到別的地方嗎？</h3><p>不會。它只在你的電腦上執行。當機報告需由你主動開啟，且只包含錯誤、版本和基本裝置資訊——絕不包含視窗標題、檔案、提示詞或你的 IP。<a href="../privacy.html">隱私權政策</a>。</p>
     <h3>Windows 顯示「Windows 已保護您的電腦」。</h3><p>請選擇 <i>其他資訊 → 仍要執行</i>，或從 <a href="https://apps.microsoft.com/detail/9P1L4TH02NRQ">Microsoft Store</a> 取得由 Microsoft 簽署的版本。</p>
@@ -264,7 +317,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
   <footer>
     <nav class="langs" aria-label="Language"><a href="../" data-lang="en" hreflang="en">English</a> · <a href="../ko/" data-lang="ko" hreflang="ko">한국어</a> · <a href="../ja/" data-lang="ja" hreflang="ja">日本語</a> · <a href="../zh/" data-lang="zh" hreflang="zh-Hans">简体中文</a> · <b>繁體中文</b> · <a href="../fr/" data-lang="fr" hreflang="fr">Français</a> · <a href="../de/" data-lang="de" hreflang="de">Deutsch</a> · <a href="../it/" data-lang="it" hreflang="it">Italiano</a> · <a href="../pt/" data-lang="pt" hreflang="pt-BR">Português</a> · <a href="../es/" data-lang="es" hreflang="es">Español</a></nav>
     <a href="../privacy.html">隱私權</a> ·
-    IsleBar 是非官方的個人業餘專案，與 Microsoft、Anthropic 或 OpenAI 均無關聯，亦未獲其背書。<br>
+    IsleBar 是非官方的個人業餘專案，與 Microsoft、Anthropic、OpenAI 或 Google 均無關聯，亦未獲其背書。<br>
     Windows 是 Microsoft 的商標。「Claude」和「Claude Code」是 Anthropic PBC 的商標；「OpenAI」和「Codex」是 OpenAI 的商標。「Antigravity」和「Gemini」是 Google LLC 的商標。列上顯示的標誌讀取自使用者電腦上已安裝的軟體。
   </footer>
 </div>

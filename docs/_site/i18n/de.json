@@ -5,7 +5,7 @@
   "og_title": "IsleBar — Dynamic Island für Windows 11",
   "og_description": "Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen, Suche — und KI-Status. Kostenlos und Open Source.",
   "ld_description": "Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen, Suche — und KI-Status.",
-  "lede": "Dynamic Island für die Windows-11-Taskleiste: Musik, Timer, Benachrichtigungen, Suche — und KI-Status.",
+  "lede": "IsleBar verwandelt das Taskleisten-Suchfeld von Windows&nbsp;11 in eine Dynamic Island: Musik, Timer, Benachrichtigungen, Suche — und KI-Status.",
   "cta_download": "Für Windows 11 herunterladen",
   "cta_github": "Auf GitHub ansehen",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "IsleBar-Film: ein Screenshot auf die Leiste gezogen, eine lange Frage, Claude arbeitet im Terminal, braucht dich, fertig, Codex, Timer, Dateien, Downloads, Hinweise, Musik, heller und dunkler Modus",
   "works_title": "Passt perfekt zu",
   "or": "oder",
-  "works_agents": "frag direkt aus der Leiste und sieh: arbeitet · braucht dich · fertig. Ein anderes KI-CLI kannst du unter Einstellungen › KI hinzufügen.",
+  "works_agents": "frag direkt aus der Leiste und sieh: arbeitet · braucht dich · fertig (Antigravity: arbeitet · fertig). Ein anderes KI-CLI kannst du unter Einstellungen › KI hinzufügen (es meldet nur fertig).",
   "everything_note": "voidtools, kostenlos",
   "works_everything": "drück Tab und durchsuche sofort jede Datei auf deinem PC.",
   "works_browser_name": "Jeder Webbrowser",
   "works_browser": "dort öffnen sich die Ergebnisse der Websuche.",
   "works_os": "IsleBar läuft unter Windows 11 (x64), wenn das Suchfeld der Taskleiste als Feld oder Symbol angezeigt wird.",
   "agent_title": "Wisse, wo dein Agent steht.",
-  "agent_sub": "Arbeitet. Braucht dich. Fertig. Das Suchfeld sagt es dir — so kannst du wegschauen, während Claude Code, Codex oder Antigravity arbeitet. Ein orangefarbener Rand heißt: Es wartet auf deine Antwort. Grün heißt: fertig.",
+  "agent_sub": "Arbeitet. Braucht dich. Fertig. Das Suchfeld sagt es dir — so kannst du wegschauen, während Claude Code, Codex oder Antigravity arbeitet. Ein orangefarbener Rand heißt: Claude Code oder Codex wartet auf deine Antwort. Grün heißt: Die Aufgabe ist fertig.",
   "hero_alt": "Claude arbeitet, braucht dich (orange), dann fertig (grün)",
   "box_title": "Ein Feld. Und alles andere auch.",
   "box_sub": "Die Pille bleibt, wo das Suchfeld immer war. Nur der Inhalt ändert sich.",
@@ -53,7 +53,7 @@
       "media": "files",
       "alt": "Sofortige Dateisuche über der Taskleiste",
       "title": "Jede Datei, sofort.",
-      "body": "<p>Drück <kbd>Tab</kbd> und tipp los — Treffer von allen Laufwerken erscheinen schon beim Tippen über der Taskleiste, angetrieben von <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li><kbd>Enter</kbd> öffnet, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> zeigt die Datei im Explorer, <kbd>Esc</kbd> bringt dich zurück.</li><li>Noch einmal <kbd>Tab</kbd> für die Websuche, mit einer Suchmaschine passend zu deiner Sprache.</li></ul>"
+      "body": "<p>Drück <kbd>Tab</kbd> und tipp los — Treffer von allen Laufwerken erscheinen schon beim Tippen über der Taskleiste, angetrieben von <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li>Passende Apps stehen ganz oben, mit ihrem Symbol — auch Store-Apps, sogar ohne Everything.</li><li><kbd>Enter</kbd> öffnet, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> zeigt die Datei im Explorer, <kbd>Esc</kbd> bringt dich zurück.</li><li>Noch einmal <kbd>Tab</kbd> für die Websuche, mit einer Suchmaschine passend zu deiner Sprache.</li></ul>"
     },
     {
       "media": "downloads",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Kopfhörer verbunden",
       "title": "Leise Hinweise.",
-      "body": "<p>Kopfhörer, Laden, Internet, kopierter Text, hohe CPU- oder Speicherlast, Fokussitzungen, Termine, Mikrofon oder Kamera in Benutzung — alles erscheint kurz und macht dann wieder Platz. Keine Pop-ups.</p><p>Jede Farbe hat genau eine Bedeutung: <b style=\"color:var(--warn)\">Orange</b>, wenn ein Agent auf deine Antwort wartet, <b style=\"color:var(--bad)\">Rot</b>, wenn etwas zu tun ist — Akku fast leer oder ein Agent wegen Nutzungslimit oder Fehler gestoppt — und <b style=\"color:var(--ok)\">Grün</b>, wenn etwas fertig ist. Bei „Nicht stören“ bleibt der Ton aus, und bei Spielen und Videos im Vollbild lässt er sich stummschalten.</p><p>Etwas verpasst? Rechtsklick auf die Pille › <i>Letzte Hinweise</i> zeigt die letzten fünf. Die Liste kann auch aufgehen, wenn die Maus auf der Pille ruht (Einstellungen › Hinweise).</p>"
+      "body": "<p>Kopfhörer, Laden, Internet, kopierter Text, hohe CPU- oder Speicherlast, Fokussitzungen, Termine, Mikrofon oder Kamera in Benutzung — alles erscheint kurz und macht dann wieder Platz. Keine Pop-ups.</p><p>Jede Farbe hat genau eine Bedeutung: <b style=\"color:var(--warn)\">Orange</b>, wenn ein Agent auf deine Antwort wartet, <b style=\"color:var(--bad)\">Rot</b>, wenn etwas zu tun ist — Akku fast leer oder ein Agent wegen Nutzungslimit oder Fehler gestoppt — und <b style=\"color:var(--ok)\">Grün</b>, wenn etwas fertig ist. Bei „Nicht stören“ bleibt der Ton aus, und bei Spielen und Videos im Vollbild lässt er sich stummschalten.</p><p>Etwas verpasst? Rechtsklick auf die Pille › <i>Letzte Hinweise</i> zeigt alle seit dem Start von IsleBar; ältere per Scrollen. Die Liste kann auch aufgehen, wenn die Maus auf der Pille ruht (Einstellungen › Hinweise).</p>"
     },
     {
       "media": "theme",
@@ -83,12 +83,20 @@
   "faq_title": "Fragen",
   "faq": [
     [
+      "Was ist IsleBar?",
+      "IsleBar ist eine kostenlose Open-Source-App (MIT) für Windows 11 (x64), die das Suchfeld der Taskleiste in eine Dynamic-Island-Pille für Musik, Timer, Downloads, Benachrichtigungen, Suche und KI verwandelt. Sie bietet Pomodoro, Suche nach installierten Apps und im Web, Dateisuche mit Everything sowie den Status von Claude Code, Codex oder Antigravity. Sie läuft ohne Konto auf deinem PC; Absturzberichte sind freiwillig (Opt-in)."
+    ],
+    [
+      "Wie installiere ich IsleBar?",
+      "Installiere IsleBar unter Windows 11 (x64) aus dem <a href=\"https://apps.microsoft.com/detail/9P1L4TH02NRQ\">Microsoft Store</a>, mit <code>winget install ds3owl.IsleBar</code> oder über den Installer von <a href=\"https://github.com/ds3owl/islebar/releases/latest\">GitHub</a>. Die Store-Version ist von Microsoft signiert; der GitHub-Installer hat keine Code-Signatur, daher zeigt Windows möglicherweise <i>Der Computer wurde durch Windows geschützt</i> (<i>Weitere Informationen</i> → <i>Trotzdem ausführen</i>)."
+    ],
+    [
       "Ist es kostenlos?",
       "Ja — kostenlos und Open Source unter der MIT-Lizenz. Fixes, Ideen und Feedback sind auf GitHub jederzeit willkommen."
     ],
     [
       "Wie werde ich unter Windows benachrichtigt, wenn Claude Code, Codex oder Antigravity fertig ist?",
-      "IsleBar installieren und Claude Code / Codex / Antigravity verbinden (ein Häkchen im Setup). Die Leiste wird orange, wenn der Agent deine Antwort braucht, und grün mit einem leisen Ton, wenn er fertig ist."
+      "IsleBar installieren und Claude Code / Codex / Antigravity verbinden (ein Häkchen im Setup). Die Leiste wird orange, wenn Claude Code oder Codex deine Antwort braucht, und grün mit einem leisen Ton, wenn die Aufgabe fertig ist."
     ],
     [
       "Brauche ich Claude Code, Codex oder Antigravity?",
@@ -119,6 +127,8 @@
   "help_email": "E-Mail",
   "help_sponsor": "Unterstützen",
   "privacy": "Datenschutz",
-  "footer_unofficial": "IsleBar ist ein inoffizielles Hobbyprojekt und steht in keiner Verbindung zu Microsoft, Anthropic oder OpenAI und wird von diesen nicht unterstützt.",
-  "footer_trademarks": "Windows ist eine Marke von Microsoft. „Claude“ und „Claude Code“ sind Marken von Anthropic PBC; „OpenAI“ und „Codex“ sind Marken von OpenAI. „Antigravity“ und „Gemini“ sind Marken von Google LLC. Die in der Leiste angezeigten Logos werden aus Software gelesen, die bereits auf dem PC des Nutzers installiert ist."
+  "footer_unofficial": "IsleBar ist ein inoffizielles Hobbyprojekt und steht in keiner Verbindung zu Microsoft, Anthropic, OpenAI oder Google und wird von diesen nicht unterstützt.",
+  "footer_trademarks": "Windows ist eine Marke von Microsoft. „Claude“ und „Claude Code“ sind Marken von Anthropic PBC; „OpenAI“ und „Codex“ sind Marken von OpenAI. „Antigravity“ und „Gemini“ sind Marken von Google LLC. Die in der Leiste angezeigten Logos werden aus Software gelesen, die bereits auf dem PC des Nutzers installiert ist.",
+  "version_line": "Version {version} · Aktualisiert {date}",
+  "film_text": "Der Film zeigt Claude Code (arbeitet, braucht dich in Orange, fertig in Grün), wie ein Screenshot auf die Leiste gezogen und eine lange Frage gestellt wird, wie sich ein Terminal öffnet und Claude arbeitet, und wie Codex und Antigravity fertig sind. Danach folgen ein aus dem ⌄-Menü gestarteter Timer, beim Tippen gefundene Apps und Dateien, ein Download, ein Hinweis (Kopfhörer verbunden), Musik in den Farben des Albums und der dunkle Modus."
 }

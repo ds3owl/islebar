@@ -5,7 +5,7 @@
   "og_title": "IsleBar — Windows 11 灵动岛",
   "og_description": "Windows 11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。 免费开源。",
   "ld_description": "Windows 11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。",
-  "lede": "Windows&nbsp;11 任务栏的灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。",
+  "lede": "IsleBar 把 Windows&nbsp;11 任务栏的搜索框变成灵动岛：音乐、计时器、通知、搜索，还有 AI 状态。",
   "cta_download": "下载 Windows 11 版",
   "cta_github": "在 GitHub 上查看",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "IsleBar 演示视频：把截图拖到栏上、长问题、Claude 在终端里工作、等你回复、已完成、Codex、计时器、文件、下载、通知、音乐、浅色与深色模式",
   "works_title": "搭配使用更出色",
   "or": "或",
-  "works_agents": "在栏上提问，查看工作中 · 等你回复 · 已完成。其他 AI 命令行工具可在设置 › AI 中自行添加。",
+  "works_agents": "在栏上提问，查看工作中 · 等你回复 · 已完成（Antigravity 为工作中 · 已完成）。其他 AI 命令行工具可在设置 › AI 中自行添加（仅显示完成）。",
   "everything_note": "voidtools，免费",
   "works_everything": "按 Tab 即可瞬间搜索电脑上的所有文件。",
   "works_browser_name": "任意网页浏览器",
   "works_browser": "网页搜索结果会在其中打开。",
   "works_os": "IsleBar 运行于 Windows 11（x64），需将任务栏搜索显示为搜索框或图标。",
   "agent_title": "AI 在做什么，一眼便知。",
-  "agent_sub": "工作中。等你回复。已完成。搜索框会告诉你——Claude Code、Codex 或 Antigravity 干活时，你尽可以去忙别的。橙色边框表示它在等你回答，绿色表示已经完成。",
+  "agent_sub": "工作中。等你回复。已完成。搜索框会告诉你——Claude Code、Codex 或 Antigravity 干活时，你尽可以去忙别的。橙色边框表示 Claude Code 或 Codex 在等你回答，绿色表示已完成。",
   "hero_alt": "Claude 工作中 → 等你回复（橙色）→ 已完成（绿色）",
   "box_title": "一个框，其他的也全都有。",
   "box_sub": "胶囊就待在搜索框原来的位置，变的只是里面的内容。",
@@ -53,7 +53,7 @@
       "media": "files",
       "alt": "任务栏上方即时显示的文件搜索结果",
       "title": "所有文件，瞬间找到。",
-      "body": "<p>按 <kbd>Tab</kbd> 开始输入——所有磁盘中的匹配结果随输随现，显示在任务栏上方，由 <a href=\"https://www.voidtools.com/\">Everything</a> 提供支持。</p><ul><li><kbd>Enter</kbd> 打开，<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在文件资源管理器中显示，<kbd>Esc</kbd> 返回。</li><li>再按一次 <kbd>Tab</kbd> 进行网页搜索，自动选用适合你语言的搜索引擎。</li></ul>"
+      "body": "<p>按 <kbd>Tab</kbd> 开始输入——所有磁盘中的匹配结果随输随现，显示在任务栏上方，由 <a href=\"https://www.voidtools.com/\">Everything</a> 提供支持。</p><ul><li>名称匹配的应用会带着图标排在最前面，包括 Microsoft Store 应用，找应用不需要 Everything。</li><li><kbd>Enter</kbd> 打开，<kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在文件资源管理器中显示，<kbd>Esc</kbd> 返回。</li><li>再按一次 <kbd>Tab</kbd> 进行网页搜索，自动选用适合你语言的搜索引擎。</li></ul>"
     },
     {
       "media": "downloads",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "耳机已连接",
       "title": "安静的通知。",
-      "body": "<p>耳机、充电、网络、复制的文本、CPU 或内存占用过高、专注时段、日历日程、麦克风或摄像头正在使用——每条都只显示片刻，随即让开。没有弹窗。</p><p>每种颜色只有一个含义：<b style=\"color:var(--warn)\">橙色</b>表示 AI 在等你回答，<b style=\"color:var(--bad)\">红色</b>表示需要处理（电量不足，或 AI 因用量上限或错误而停止），<b style=\"color:var(--ok)\">绿色</b>表示事情已完成。免打扰期间不播放提示音，全屏游戏和视频时也可以静音。</p><p>错过了？右键胶囊 › <i>最近的通知</i>可以再看最近 5 条。也可以设为鼠标停在胶囊上时打开（设置 › 通知）。</p>"
+      "body": "<p>耳机、充电、网络、复制的文本、CPU 或内存占用过高、专注时段、日历日程、麦克风或摄像头正在使用——每条都只显示片刻，随即让开。没有弹窗。</p><p>每种颜色只有一个含义：<b style=\"color:var(--warn)\">橙色</b>表示 AI 在等你回答，<b style=\"color:var(--bad)\">红色</b>表示需要处理（电量不足，或 AI 因用量上限或错误而停止），<b style=\"color:var(--ok)\">绿色</b>表示事情已完成。免打扰期间不播放提示音，全屏游戏和视频时也可以静音。</p><p>错过了？右键胶囊 › <i>最近的通知</i>可以再看 IsleBar 启动以来的全部通知，向下滚动可看更早的。也可以设为鼠标停在胶囊上时打开（设置 › 通知）。</p>"
     },
     {
       "media": "theme",
@@ -83,12 +83,20 @@
   "faq_title": "常见问题",
   "faq": [
     [
+      "IsleBar 是什么？",
+      "IsleBar 是一款适用于 Windows 11（x64）的免费开源（MIT）应用，可将任务栏搜索框变成灵动岛胶囊，显示音乐、计时器、下载、通知和 AI 状态，还能搜索。它支持番茄钟、已安装应用与网页搜索、配合 Everything 的文件搜索，以及 Claude Code、Codex 或 Antigravity 的状态显示。无需账号，直接在你的电脑上运行，崩溃报告为自愿开启。"
+    ],
+    [
+      "如何安装 IsleBar？",
+      "在 Windows 11（x64）上，你可以从 <a href=\"https://apps.microsoft.com/detail/9P1L4TH02NRQ\">Microsoft Store</a> 安装 IsleBar，也可以运行 <code>winget install ds3owl.IsleBar</code>，或使用 <a href=\"https://github.com/ds3owl/islebar/releases/latest\">GitHub</a> 上的安装程序。Store 版本由 Microsoft 签名；GitHub 安装程序未经过代码签名，因此 Windows 可能会显示 <i>Windows 已保护你的电脑</i>（点击<i>更多信息</i> → <i>仍要运行</i>）。"
+    ],
+    [
       "免费吗？",
       "是的——基于 MIT 许可证免费开源。欢迎在 GitHub 上提交修复、想法和反馈。"
     ],
     [
       "在 Windows 上怎样在 Claude Code、Codex 或 Antigravity 完成时收到提醒？",
-      "安装 IsleBar 并开启 Claude Code / Codex / Antigravity 连接（安装时勾选一项）。需要你回答时胶囊显示橙色边框，完成时显示绿色边框并播放提示音，无需一直盯着终端。"
+      "安装 IsleBar 并开启 Claude Code / Codex / Antigravity 连接（安装时勾选一项）。Claude Code 或 Codex 需要你回答时胶囊显示橙色边框，任务完成时显示绿色边框并播放提示音，无需一直盯着终端。"
     ],
     [
       "必须安装 Claude Code、Codex 或 Antigravity 吗？",
@@ -119,6 +127,8 @@
   "help_email": "邮件",
   "help_sponsor": "赞助",
   "privacy": "隐私",
-  "footer_unofficial": "IsleBar 是一个非官方的个人业余项目，与 Microsoft、Anthropic 或 OpenAI 均无关联，也未获得其认可。",
-  "footer_trademarks": "Windows 是 Microsoft 的商标。“Claude”和“Claude Code”是 Anthropic PBC 的商标；“OpenAI”和“Codex”是 OpenAI 的商标。“Antigravity”和“Gemini”是 Google LLC 的商标。栏中显示的标志读取自用户电脑上已安装的软件。"
+  "footer_unofficial": "IsleBar 是一个非官方的个人业余项目，与 Microsoft、Anthropic、OpenAI 或 Google 均无关联，也未获得其认可。",
+  "footer_trademarks": "Windows 是 Microsoft 的商标。“Claude”和“Claude Code”是 Anthropic PBC 的商标；“OpenAI”和“Codex”是 OpenAI 的商标。“Antigravity”和“Gemini”是 Google LLC 的商标。栏中显示的标志读取自用户电脑上已安装的软件。",
+  "version_line": "版本 {version} · 更新于 {date}",
+  "film_text": "视频展示 Claude Code 工作中、等你回复（橙色）和已完成（绿色），把截图拖到栏上提出长问题、终端打开后 Claude 开始工作，以及 Codex 和 Antigravity 已完成。接着是从 ⌄ 菜单启动计时器、打字查找应用和文件、下载、耳机已连接的通知、染上专辑颜色的音乐，以及深色模式。"
 }

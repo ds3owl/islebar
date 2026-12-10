@@ -5,7 +5,7 @@
   "og_title": "IsleBar — Dynamic Island pour Windows 11",
   "og_description": "La Dynamic Island de la barre des tâches de Windows 11 : musique, minuteurs, notifications, recherche — et l'état de l'IA. Gratuit et open source.",
   "ld_description": "La Dynamic Island de la barre des tâches de Windows 11 : musique, minuteurs, notifications, recherche — et l'état de l'IA.",
-  "lede": "La Dynamic Island de la barre des tâches de Windows&nbsp;11 : musique, minuteurs, notifications, recherche — et l'état de l'IA.",
+  "lede": "IsleBar transforme la zone de recherche de la barre des tâches de Windows&nbsp;11 en Dynamic Island : musique, minuteurs, notifications, recherche — et l'état de l'IA.",
   "cta_download": "Télécharger pour Windows 11",
   "cta_github": "Voir sur GitHub",
   "cta_store": "Microsoft Store",
@@ -13,14 +13,14 @@
   "film_label": "Vidéo IsleBar : une capture d'écran déposée sur la barre, une longue question, Claude au travail dans un terminal, vous attend, terminé, Codex, minuteurs, fichiers, téléchargements, notifications, musique, modes clair et sombre",
   "works_title": "Idéal avec",
   "or": "ou",
-  "works_agents": "posez votre question depuis la barre et suivez au travail · vous attend · terminé. Un autre outil d'IA en ligne de commande peut être ajouté dans Paramètres › IA.",
+  "works_agents": "posez votre question depuis la barre et suivez au travail · vous attend · terminé (Antigravity : au travail · terminé). Un autre outil d'IA en ligne de commande peut être ajouté dans Paramètres › IA (il indique seulement terminé).",
   "everything_note": "voidtools, gratuit",
   "works_everything": "appuyez sur Tab pour chercher instantanément n'importe quel fichier de votre PC.",
   "works_browser_name": "N'importe quel navigateur",
   "works_browser": "les résultats de recherche web s'y ouvrent.",
   "works_os": "IsleBar fonctionne sous Windows 11 (x64), avec la recherche de la barre des tâches affichée en zone ou en icône.",
   "agent_title": "Sachez où en est votre agent.",
-  "agent_sub": "Au travail. Vous attend. Terminé. La zone de recherche vous le dit — vous pouvez faire autre chose pendant que Claude Code, Codex ou Antigravity travaille. Un bord orange signifie qu'il attend votre réponse ; vert, qu'il a terminé.",
+  "agent_sub": "Au travail. Vous attend. Terminé. La zone de recherche vous le dit — vous pouvez faire autre chose pendant que Claude Code, Codex ou Antigravity travaille. Un bord orange signifie que Claude Code ou Codex attend votre réponse ; un bord vert, que c'est terminé.",
   "hero_alt": "Claude au travail, puis vous attend (orange), puis terminé (vert)",
   "box_title": "Une seule zone. Et tout le reste.",
   "box_sub": "La pilule reste là où se trouvait la zone de recherche. Seul son contenu change.",
@@ -53,7 +53,7 @@
       "media": "files",
       "alt": "Recherche de fichiers instantanée au-dessus de la barre des tâches",
       "title": "Tous vos fichiers, instantanément.",
-      "body": "<p>Appuyez sur <kbd>Tab</kbd> et tapez — les résultats de tous vos disques apparaissent au-dessus de la barre des tâches au fil de la frappe, grâce à <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li><kbd>Enter</kbd> ouvre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> affiche dans l'Explorateur de fichiers, <kbd>Esc</kbd> vous ramène en arrière.</li><li><kbd>Tab</kbd> encore une fois pour la recherche web, avec un moteur adapté à votre langue.</li></ul>"
+      "body": "<p>Appuyez sur <kbd>Tab</kbd> et tapez — les résultats de tous vos disques apparaissent au-dessus de la barre des tâches au fil de la frappe, grâce à <a href=\"https://www.voidtools.com/\">Everything</a>.</p><ul><li>Les applications passent en premier, avec leur icône — y compris celles du Store, même sans Everything.</li><li><kbd>Enter</kbd> ouvre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> affiche dans l'Explorateur de fichiers, <kbd>Esc</kbd> vous ramène en arrière.</li><li><kbd>Tab</kbd> encore une fois pour la recherche web, avec un moteur adapté à votre langue.</li></ul>"
     },
     {
       "media": "downloads",
@@ -71,7 +71,7 @@
       "media": "notices",
       "alt": "Casque connecté",
       "title": "Des notifications discrètes.",
-      "body": "<p>Casque, charge, connexion Internet, texte copié, processeur ou mémoire très sollicités, sessions de concentration, événements du calendrier, micro ou caméra en cours d'utilisation — chacun s'affiche un instant, puis s'efface. Aucune fenêtre surgissante.</p><p>Chaque couleur a un seul sens : <b style=\"color:var(--warn)\">orange</b> quand un agent attend votre réponse, <b style=\"color:var(--bad)\">rouge</b> quand il faut agir — batterie faible, ou agent arrêté par sa limite d'utilisation ou une erreur — et <b style=\"color:var(--ok)\">vert</b> quand quelque chose est terminé. Le son reste muet en mode Ne pas déranger et peut être coupé pendant les jeux et vidéos en plein écran.</p><p>Vous en avez manqué une ? Clic droit sur la pilule › <i>Notifications récentes</i> affiche les cinq dernières. La liste peut aussi s'ouvrir quand la souris reste sur la pilule (Paramètres › Notifications).</p>"
+      "body": "<p>Casque, charge, connexion Internet, texte copié, processeur ou mémoire très sollicités, sessions de concentration, événements du calendrier, micro ou caméra en cours d'utilisation — chacun s'affiche un instant, puis s'efface. Aucune fenêtre surgissante.</p><p>Chaque couleur a un seul sens : <b style=\"color:var(--warn)\">orange</b> quand un agent attend votre réponse, <b style=\"color:var(--bad)\">rouge</b> quand il faut agir — batterie faible, ou agent arrêté par sa limite d'utilisation ou une erreur — et <b style=\"color:var(--ok)\">vert</b> quand quelque chose est terminé. Le son reste muet en mode Ne pas déranger et peut être coupé pendant les jeux et vidéos en plein écran.</p><p>Vous en avez manqué une ? Clic droit sur la pilule › <i>Notifications récentes</i> affiche toutes celles reçues depuis le démarrage d'IsleBar ; faites défiler pour les plus anciennes. La liste peut aussi s'ouvrir quand la souris reste sur la pilule (Paramètres › Notifications).</p>"
     },
     {
       "media": "theme",
@@ -83,12 +83,20 @@
   "faq_title": "Questions",
   "faq": [
     [
+      "Qu'est-ce qu'IsleBar ?",
+      "IsleBar est une application gratuite et open source (MIT) pour Windows 11 (x64) qui transforme la zone de recherche de la barre des tâches en pilule Dynamic Island : musique, minuteurs, téléchargements, notifications, recherche et IA. Elle inclut Pomodoro, la recherche d'applications installées, la recherche web, la recherche de fichiers avec Everything et l'état de Claude Code, Codex ou Antigravity. Elle fonctionne sur votre PC, sans compte, avec des rapports de plantage facultatifs."
+    ],
+    [
+      "Comment installer IsleBar ?",
+      "Installez IsleBar sur Windows 11 (x64) depuis le <a href=\"https://apps.microsoft.com/detail/9P1L4TH02NRQ\">Microsoft Store</a>, via <code>winget install ds3owl.IsleBar</code> ou avec le programme d'installation sur <a href=\"https://github.com/ds3owl/islebar/releases/latest\">GitHub</a>. La version du Store est signée par Microsoft ; le programme d'installation GitHub n'est pas signé, donc Windows peut afficher <i>Windows a protégé votre ordinateur</i> (<i>Informations complémentaires</i> → <i>Exécuter quand même</i>)."
+    ],
+    [
       "C'est gratuit ?",
       "Oui — gratuit et open source sous licence MIT. Corrections, idées et retours sont les bienvenus sur GitHub."
     ],
     [
       "Comment être prévenu quand Claude Code, Codex ou Antigravity a fini sous Windows ?",
-      "Installez IsleBar et connectez Claude Code / Codex / Antigravity (une case à cocher à l'installation). La barre passe à l'orange quand l'agent attend votre réponse, et au vert avec un léger son quand il a terminé."
+      "Installez IsleBar et connectez Claude Code / Codex / Antigravity (une case à cocher à l'installation). La barre passe à l'orange quand Claude Code ou Codex attend votre réponse, et au vert avec un léger son quand la tâche est terminée."
     ],
     [
       "Faut-il Claude Code, Codex ou Antigravity ?",
@@ -119,6 +127,8 @@
   "help_email": "E-mail",
   "help_sponsor": "Soutenir",
   "privacy": "Confidentialité",
-  "footer_unofficial": "IsleBar est un projet personnel non officiel, sans lien avec Microsoft, Anthropic ou OpenAI, ni approuvé par eux.",
-  "footer_trademarks": "Windows est une marque de Microsoft. « Claude » et « Claude Code » sont des marques d'Anthropic PBC ; « OpenAI » et « Codex » sont des marques d'OpenAI. « Antigravity » et « Gemini » sont des marques de Google LLC. Les logos affichés dans la barre sont lus depuis des logiciels déjà installés sur le PC de l'utilisateur."
+  "footer_unofficial": "IsleBar est un projet personnel non officiel, sans lien avec Microsoft, Anthropic, OpenAI ou Google, ni approuvé par eux.",
+  "footer_trademarks": "Windows est une marque de Microsoft. « Claude » et « Claude Code » sont des marques d'Anthropic PBC ; « OpenAI » et « Codex » sont des marques d'OpenAI. « Antigravity » et « Gemini » sont des marques de Google LLC. Les logos affichés dans la barre sont lus depuis des logiciels déjà installés sur le PC de l'utilisateur.",
+  "version_line": "Version {version} · Mise à jour : {date}",
+  "film_text": "La vidéo montre les états de Claude Code (au travail, vous attend en orange, terminé en vert), une capture d'écran déposée sur la barre pour poser une longue question, un terminal qui s'ouvre avec Claude au travail, puis Codex et Antigravity terminés. Viennent ensuite un minuteur lancé depuis le menu ⌄, des applications et des fichiers trouvés en tapant, un téléchargement, une notification de casque connecté, la musique aux couleurs de l'album et le mode sombre."
 }

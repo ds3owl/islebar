@@ -44,17 +44,17 @@ public class RecentNoticesTests
     }
 
     [Fact]
-    public void Newest_first_and_only_the_last_five()
+    public void Newest_first_and_every_one_kept()
     {
         var recent = new RecentNotices();
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < 40; i++)
         {
             recent.Observe([Notice("toast:" + i, "Message " + i, T0.AddSeconds(i))], true);
         }
 
-        Assert.Equal(RecentNotices.Capacity, recent.Items.Count);
-        Assert.Equal("Message 6", recent.Items[0].Title);
-        Assert.Equal("Message 2", recent.Items[^1].Title);
+        Assert.Equal(40, recent.Items.Count);   // no count limit: the list scrolls (user 12-06)
+        Assert.Equal("Message 39", recent.Items[0].Title);
+        Assert.Equal("Message 0", recent.Items[^1].Title);
     }
 
     [Fact]
