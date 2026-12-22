@@ -208,6 +208,17 @@ public static partial class TimerParser
         return state;
     }
 
+    /// <summary>The same timer started <paramref name="later"/> later: "replace the running timer?" was answered only then, and the
+    /// time spent deciding used to be missing from the new timer (review 12-23).</summary>
+    public static ActivityState StartedLater(ActivityState state, TimeSpan later)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var copy = state.Copy();
+        copy.T0 += later.TotalSeconds;
+        copy.Due += later.TotalSeconds;
+        return copy;
+    }
+
     private static double Seconds(DateTimeOffset time) => time.ToUnixTimeMilliseconds() / 1000.0;
 
     // ---- Stopwatch · Pomodoro (09-30: started from the right-click menu — typing into the input box risks sending it as chat; user's call) ----
@@ -239,9 +250,8 @@ public static partial class TimerParser
             return null;
         }
 
-        return state.Left is { } went
-            ? TimeSpan.FromSeconds(went)
-            : TimeSpan.FromSeconds(Math.Max(0, Seconds(now) - (state.T0 ?? Seconds(now))));
+        // through Span like the timers: an absurd number in the file threw here on every tick (review 12-23)
+        return Span(state.Left ?? Math.Max(0, Seconds(now) - (state.T0 ?? Seconds(now))));
     }
 
     /// <summary>Turns a stopwatch into a state JSON (counts up from 0).</summary>
@@ -307,8 +317,8 @@ public static partial class TimerParser
             RawKind = ActivityState.KindTimer,
             Name = label ?? string.Empty,
             State = "run",
-            T0 = now.ToUnixTimeSeconds(),
-            Due = now.Add(duration).ToUnixTimeSeconds(),
+            T0 = Seconds(now),   // with the fraction: cut to whole seconds, every timer ended up to a second early (review 12-23)
+            Due = Seconds(now + duration),
             Total = (long)duration.TotalSeconds,
             Done = 0,
         };

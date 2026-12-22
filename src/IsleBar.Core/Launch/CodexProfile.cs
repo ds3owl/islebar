@@ -98,6 +98,9 @@ public sealed class CodexProfile : IAgentProfile
     {
         "exec", "e", "review", "login", "logout", "mcp", "mcp-server", "app-server", "completion", "sandbox", "debug", "apply", "a",
         "resume", "fork", "cloud", "features", "help", "generate-ts", "generate-json-schema",
+        // Codex 0.179 (12-23)
+        "agents", "plugin", "remote-control", "app", "update", "doctor", "queue", "archive", "unarchive", "delete", "migrate-rollouts",
+        "migrate-nfs-db", "exec-server",
     };
 
     public IReadOnlyList<string> BuildArgs(string executablePath, string? question, LaunchOptions options)

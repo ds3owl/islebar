@@ -313,7 +313,7 @@ public sealed class ActivityStore
         }
         catch
         {
-            try { File.Delete(tmp); } catch (IOException) { /* ignore */ }
+            try { File.Delete(tmp); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* ignore */ }
             throw;
         }
 
@@ -328,7 +328,15 @@ public sealed class ActivityStore
             var path = Path.Combine(source.Directory, FileNameFor(id));
             if (File.Exists(path))
             {
-                return ReadFile(path);
+                var updated = File.GetLastWriteTimeUtc(path);   // before reading: a write in between makes it look older, never newer
+                if (ReadFile(path) is { } state)
+                {
+                    state.SourcePath = path;
+                    state.UpdatedAt = new DateTimeOffset(updated, TimeSpan.Zero);
+                    return state;
+                }
+
+                return null;
             }
         }
 
@@ -396,6 +404,22 @@ public sealed class ActivityStore
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
             }
+        }
+
+        // half-written files of a hook that was killed while writing (Claude Code stops hooks on exit) stayed for good (review 12-23)
+        try
+        {
+            foreach (var left in Directory.GetFiles(WriteTarget.Directory, "*.json.tmp-*"))
+            {
+                if (now - new DateTimeOffset(File.GetLastWriteTimeUtc(left), TimeSpan.Zero) > StaleAfter)
+                {
+                    File.Delete(left);
+                    removed++;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
         }
 
         return removed;

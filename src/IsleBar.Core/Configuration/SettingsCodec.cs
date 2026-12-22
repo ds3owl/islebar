@@ -367,7 +367,10 @@ public static class SettingsCodec
     private static bool IsPlausibleAlias(string value)
         => value.Length <= 40 && value.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '.' or '-' or '[' or ']');
 
-    /// <summary>Overwrites only known keys. Unknown keys are left untouched and thus preserved.</summary>
+    /// <summary>
+    /// Overwrites only known keys. Unknown keys are left untouched and thus preserved — inside the nested objects too: those used to be
+    /// written anew, so running an older version once dropped what a newer one kept there (review 12-23).
+    /// </summary>
     public static void Apply(IsleBarSettings s, JsonObject raw)
     {
         ArgumentNullException.ThrowIfNull(s);
@@ -393,16 +396,15 @@ public static class SettingsCodec
         raw[KeyModels] = ToArray(s.Models);
         raw[KeyCodexModels] = ToArray(s.CodexModels);
         raw[KeyRecentFolders] = ToArray(s.RecentFolders);
-        raw[KeyValues] = ValuesJson(s.Values);
-        raw[KeyCodexValues] = ValuesJson(s.CodexValues);
-        var agentModels = new JsonObject();
+        SetValues(ObjectAt(raw, KeyValues), s.Values);
+        SetValues(ObjectAt(raw, KeyCodexValues), s.CodexValues);
+        var agentModels = AgentsAt(raw, KeyAgentModels, s.AgentModels.Keys);
         foreach (var (agent, list) in s.AgentModels)
         {
             agentModels[agent] = ToArray(list);
         }
 
-        raw[KeyAgentModels] = agentModels;
-        var agentEfforts = new JsonObject();
+        var agentEfforts = AgentsAt(raw, KeyAgentEfforts, s.AgentEfforts.Keys, AgentKind.Codex);
         foreach (var (agent, byModel) in s.AgentEfforts)
         {
             var models = new JsonObject();
@@ -414,8 +416,7 @@ public static class SettingsCodec
             agentEfforts[agent] = models;
         }
 
-        raw[KeyAgentEfforts] = agentEfforts;
-        var agentModelNames = new JsonObject();
+        var agentModelNames = AgentsAt(raw, KeyAgentModelNames, s.AgentModelNames.Keys);
         foreach (var (agent, byModel) in s.AgentModelNames)
         {
             var names = new JsonObject();
@@ -427,21 +428,22 @@ public static class SettingsCodec
             agentModelNames[agent] = names;
         }
 
-        raw[KeyAgentModelNames] = agentModelNames;
-        var agentValues = new JsonObject();
+        var agentValues = AgentsAt(raw, KeyAgentValues, s.AgentValues.Keys);
         foreach (var (agent, values) in s.AgentValues)
         {
-            agentValues[agent] = ValuesJson(values);
+            SetValues(ObjectAt(agentValues, agent), values);
         }
 
-        raw[KeyAgentValues] = agentValues;
-        raw[KeyCustomAgents] = new JsonArray([.. s.CustomAgents.Select(a => (JsonNode)new JsonObject
+        var customBefore = (raw[KeyCustomAgents] as JsonArray)?.OfType<JsonObject>().ToList() ?? [];
+        raw[KeyCustomAgents] = new JsonArray([.. s.CustomAgents.Select(a =>
         {
-            ["id"] = a.Id,
-            ["name"] = a.Name,
-            ["command"] = a.Command,
-            ["model_args"] = a.ModelArgs,
-            ["models_command"] = a.ModelsCommand,
+            var item = customBefore.FirstOrDefault(o => AsString(o["id"]) == a.Id)?.DeepClone().AsObject() ?? [];
+            item["id"] = a.Id;
+            item["name"] = a.Name;
+            item["command"] = a.Command;
+            item["model_args"] = a.ModelArgs;
+            item["models_command"] = a.ModelsCommand;
+            return (JsonNode)item;
         })]);
         raw[KeyNotifyPower] = s.NotifyPower;
         raw[KeyNotifyBluetooth] = s.NotifyBluetooth;
@@ -474,14 +476,44 @@ public static class SettingsCodec
         raw.Remove(KeyFlags);   // migrated, so remove it
     }
 
-    private static JsonObject ValuesJson(LaunchOptions v) => new()
+    private static void SetValues(JsonObject target, LaunchOptions v)
     {
-        [LaunchOptionDefs.Session] = v.Session,
-        [LaunchOptionDefs.Model] = v.Model,
-        [LaunchOptionDefs.Effort] = v.Effort,
-        [LaunchOptionDefs.Perm] = v.Perm,
-        [LaunchOptionDefs.Rc] = v.Rc,
-    };
+        target[LaunchOptionDefs.Session] = v.Session;
+        target[LaunchOptionDefs.Model] = v.Model;
+        target[LaunchOptionDefs.Effort] = v.Effort;
+        target[LaunchOptionDefs.Perm] = v.Perm;
+        target[LaunchOptionDefs.Rc] = v.Rc;
+    }
+
+    /// <summary>The object under <paramref name="key"/> as it is, or a new one put there.</summary>
+    private static JsonObject ObjectAt(JsonObject parent, string key)
+    {
+        if (parent[key] is not JsonObject obj)
+        {
+            obj = [];
+            parent[key] = obj;
+        }
+
+        return obj;
+    }
+
+    /// <summary>
+    /// The per-agent object under <paramref name="key"/>, without the agents that are gone: the ones the person added and removed, and
+    /// those this version keeps there itself. An agent it doesn't know belongs to a newer version and stays.
+    /// </summary>
+    private static JsonObject AgentsAt(JsonObject raw, string key, IEnumerable<string> kept, string? alsoOurs = null)
+    {
+        var obj = ObjectAt(raw, key);
+        foreach (var agent in obj.Select(p => p.Key).Except(kept).ToList())
+        {
+            if (AgentKind.IsCustom(agent) || agent == AgentKind.Antigravity || agent == alsoOurs)
+            {
+                obj.Remove(agent);
+            }
+        }
+
+        return obj;
+    }
 
     private static JsonArray ToArray(IEnumerable<string> items)
     {

@@ -97,7 +97,7 @@ What you need: Windows 11. Claude Code, Codex or Antigravity for the AI features
 
 **Search terms** (max 7): dynamic island · taskbar · timer · pomodoro · music · notifications · AI agent
 
-**What's new**: File search finds apps too, with icons above files — Store apps included, without Everything. Antigravity shows its own mark on the bar when Antigravity IDE is installed. Claude's model list now comes from Claude Code, showing the models your account can use. Hide the ⌄ button with one switch in Settings. Recent notices keeps every notice since IsleBar started and scrolls. Message notifications show as one card: a newer message replaces it, and clicking opens the app. Fixed music shifting during notices, and the song title being cut short or progress line shrinking after typing.
+**What's new**: Fixes a crash that could happen when a player reported a new song. The "needs you" notice now stays until you answer, even while another agent works in the same Claude Code session. Timers end on time; they used to ring up to a second early. IsleBar rests while nobody can see it: with the display off, or behind a full-screen game or video. An open message card follows a change of language.
 
 ---
 
@@ -135,7 +135,7 @@ IsleBar는 Windows 11 작업 표시줄의 검색창을 살아 있는 "섬"으로
 
 **검색어**: 다이나믹 아일랜드 · 작업 표시줄 · 타이머 · 뽀모도로 · 음악 · 알림 · AI 에이전트
 
-**새 기능**: 파일 검색에서 앱도 아이콘과 함께 파일 위에 보여 주며, Store 앱도 Everything 없이 찾습니다. Antigravity IDE가 설치되어 있으면 바에 Antigravity 마크가 표시됩니다. Claude 모델 목록을 이제 Claude Code에서 직접 읽어 와 계정에서 쓸 수 있는 모델을 보여 줍니다. 설정의 스위치 하나로 ⌄ 버튼을 숨길 수 있습니다. 최근 알림은 IsleBar를 켠 뒤의 알림을 모두 보관하며 스크롤할 수 있습니다. 메시지 알림은 카드 한 장으로 표시되어 새 메시지가 오면 바뀌고, 클릭하면 앱이 열립니다. 알림이 뜰 때 음악 표시가 옆으로 밀리던 문제와 입력 뒤 곡 제목이 잘리거나 재생 바가 줄어들던 문제를 고쳤습니다.
+**새 기능**: 음악 앱이 새 곡을 알리는 순간 드물게 꺼지던 문제를 고쳤습니다. 같은 Claude Code 세션에서 다른 에이전트가 일하고 있어도 "확인 필요" 표시가 답할 때까지 남습니다. 최대 1초 일찍 울리던 타이머가 제시간에 끝납니다. 화면이 꺼졌거나 전체 화면 게임이나 영상에 가려 보이지 않을 때는 IsleBar도 쉽니다. 열려 있는 메시지 카드에도 바꾼 언어가 바로 적용됩니다.
 
 ---
 
@@ -173,7 +173,7 @@ IsleBar は Windows 11 のタスクバーの検索ボックスを、生きた「
 
 **検索キーワード**: ダイナミックアイランド · タスクバー · タイマー · ポモドーロ · 音楽 · 通知 · AI エージェント
 
-**新機能**: ファイル検索でアプリも見つかるようになり、アイコン付きでファイルの上に表示されます（ストアアプリを含め、アプリは Everything なしで検索できます）。Antigravity IDE が入っていれば、バーに Antigravity のマークが表示されます。Claude のモデル一覧は Claude Code 本体から読み込むようになり、アカウントで使えるモデルが表示されます。設定のスイッチひとつで ⌄ ボタンを隠せます。最近の通知は IsleBar の起動後の通知をすべて保持し、スクロールできます。メッセージ通知は 1 枚のカードにまとまり、新しいメッセージで切り替わってクリックでアプリを開けます。通知が出たときに音楽表示がずれる不具合と、入力後に曲名が途切れたり再生バーが縮んだりする不具合を修正しました。
+**新機能**: プレーヤーが新しい曲を知らせた瞬間に、まれに終了してしまう問題を修正しました。同じ Claude Code セッションで別のエージェントが作業していても、「確認待ち」の表示は回答するまで残ります。最大 1 秒早く鳴っていたタイマーが、時間どおりに終わります。画面がオフのときや、全画面のゲームや動画に隠れて見えないときは、IsleBar も休みます。開いているメッセージカードにも、変更した言語がすぐに反映されます。
 
 ---
 
@@ -211,7 +211,7 @@ IsleBar 把 Windows 11 任务栏的搜索框变成一座会动的"小岛"。
 
 **搜索词**: 灵动岛 · 任务栏 · 计时器 · 番茄钟 · 音乐 · 通知 · AI 助手
 
-**新增内容**: 文件搜索现在也能搜到应用，带图标显示在文件上方，包括 Microsoft Store 应用，且无需 Everything。安装 Antigravity IDE 后，IsleBar 上会显示 Antigravity 自己的标志。Claude 的模型列表改为直接从 Claude Code 读取，显示你的账号可用的模型。在设置中用一个开关即可隐藏 ⌄ 按钮。最近的通知会保留 IsleBar 启动以来的全部通知，并支持滚动查看。消息通知改为单张卡片显示：新消息会替换旧消息，点击即可打开应用。修复了出现通知时音乐显示位移，以及输入后返回音乐时歌名截断和进度条缩短的问题。
+**新增内容**: 修复了播放器报告新歌曲时偶尔会崩溃的问题。即使同一个 Claude Code 会话中有其他智能体在工作，“待确认”的提示也会保留到您回答为止。计时器现在准时结束，以前最多会提前一秒响铃。屏幕关闭，或被全屏游戏或视频遮住而看不见时，IsleBar 也会休息。已打开的消息卡片会随语言更改而更新。
 
 ---
 
@@ -249,7 +249,7 @@ IsleBar 把 Windows 11 工作列的搜尋框變成一座會動的「小島」。
 
 **搜尋詞**: 動態島 · 工作列 · 計時器 · 番茄鐘 · 音樂 · 通知 · AI 助理
 
-**新功能**: 檔案搜尋現在也能找到應用程式，連同圖示顯示在檔案上方，也包含 Microsoft Store 應用程式，且不需要 Everything。安裝 Antigravity IDE 後，IsleBar 上會顯示 Antigravity 自己的標誌。Claude 的模型清單改為直接從 Claude Code 讀取，顯示你的帳號可用的模型。在設定中用一個開關就能隱藏 ⌄ 按鈕。最近的通知會保留 IsleBar 啟動以來的所有通知，並可捲動瀏覽。訊息通知改為單張卡片顯示：新訊息會取代上一則，點一下即可開啟應用程式。修正了出現通知時音樂顯示位移，以及輸入後返回音樂時歌名遭截斷與進度條縮短的問題。
+**新功能**: 修正了播放器回報新歌曲時偶爾會當機的問題。即使同一個 Claude Code 工作階段中有其他代理在工作，「待確認」的提示也會保留到您回答為止。計時器現在準時結束，以前最多會提早一秒響鈴。螢幕關閉，或被全螢幕遊戲或影片遮住而看不見時，IsleBar 也會休息。已開啟的訊息卡片會隨語言變更而更新。
 
 ---
 
@@ -287,7 +287,7 @@ Prérequis : Windows 11. Claude Code, Codex ou Antigravity pour les fonctions IA
 
 **Termes de recherche**: dynamic island · barre des tâches · minuteur · pomodoro · musique · notifications · agent IA
 
-**Nouveautés**: La recherche de fichiers trouve aussi les applications, avec leur icône au-dessus des fichiers — y compris celles du Store, sans Everything. Antigravity affiche son logo sur la barre quand Antigravity IDE est installé. La liste des modèles de Claude vient de Claude Code, selon votre compte. Un interrupteur dans Paramètres masque le bouton ⌄ d'un coup. Notifications récentes garde toutes les notifications depuis le lancement et défile. Les messages s'affichent en une seule carte : un nouveau remplace le précédent, et un clic ouvre l'application. Correction du décalage de l'affichage de la musique lors des notifications, du titre coupé et de la ligne de progression qui rétrécissait après une saisie.
+**Nouveautés**: Corrige un plantage possible quand un lecteur annonçait un nouveau morceau. L'avis « attend » reste affiché jusqu'à votre réponse, même si un autre agent travaille dans la même session Claude Code. Les minuteurs se terminent à l'heure ; ils sonnaient jusqu'à une seconde trop tôt. IsleBar se repose quand personne ne le voit : écran éteint, ou derrière un jeu ou une vidéo en plein écran. Une carte de message ouverte suit le changement de langue.
 
 ---
 
@@ -325,7 +325,7 @@ Voraussetzungen: Windows 11. Claude Code, Codex oder Antigravity für die KI-Fun
 
 **Suchbegriffe**: Dynamic Island · Taskleiste · Timer · Pomodoro · Musik · Benachrichtigungen · KI-Agent
 
-**Neuigkeiten**: Die Dateisuche findet jetzt auch Apps mit Symbol über den Dateien — samt Store-Apps, ohne Everything. Antigravity zeigt sein eigenes Logo auf der Leiste, wenn Antigravity IDE installiert ist. Claudes Modellliste kommt jetzt aus Claude Code und zeigt die Modelle deines Kontos. Ein Schalter in den Einstellungen blendet den ⌄-Button direkt aus. Letzte Hinweise behält alle Hinweise seit dem Start von IsleBar und lässt sich scrollen. Nachrichten erscheinen als einzelne Karte: Eine neue Nachricht ersetzt die vorige, und ein Klick öffnet die App. Behoben: Verschieben der Musikanzeige bei Hinweisen sowie abgeschnittene Titel und schrumpfende Fortschrittslinie nach dem Tippen.
+**Neuigkeiten**: Behebt einen Absturz, der auftreten konnte, wenn ein Player einen neuen Titel meldete. Der Hinweis „wartet“ bleibt jetzt stehen, bis Sie antworten, auch wenn ein anderer Agent in derselben Claude-Code-Sitzung arbeitet. Timer enden pünktlich; bisher klingelten sie bis zu eine Sekunde zu früh. IsleBar ruht, wenn es niemand sehen kann: bei ausgeschaltetem Bildschirm oder hinter einem Spiel oder Video im Vollbild. Eine offene Nachrichtenkarte folgt einem Sprachwechsel.
 
 ---
 
@@ -363,7 +363,7 @@ Requisiti: Windows 11. Claude Code, Codex o Antigravity per le funzioni IA (oppu
 
 **Termini di ricerca**: dynamic island · barra applicazioni · timer · pomodoro · musica · notifiche · agente IA
 
-**Novità**: La ricerca file trova anche le app, con la loro icona sopra i file — incluse quelle dello Store, senza Everything. Antigravity mostra il proprio logo sulla barra quando Antigravity IDE è installato. L'elenco dei modelli di Claude arriva ora da Claude Code e mostra i modelli del tuo account. Un interruttore in Impostazioni nasconde subito il pulsante ⌄. Notifiche recenti conserva tutte le notifiche dall'avvio di IsleBar e scorre. Le notifiche di messaggi appaiono come una sola scheda: un nuovo messaggio sostituisce il precedente e un clic apre l'app. Risolto lo spostamento della vista musica con le notifiche, il titolo troncato e la linea di avanzamento che si accorciava dopo aver scritto.
+**Novità**: Corregge un arresto anomalo che poteva verificarsi quando un lettore segnalava un nuovo brano. L'avviso «in attesa» ora resta finché non rispondi, anche se un altro agente lavora nella stessa sessione di Claude Code. I timer finiscono in orario; prima suonavano fino a un secondo in anticipo. IsleBar riposa quando nessuno può vederla: a schermo spento o dietro un gioco o un video a schermo intero. Una scheda di messaggio aperta segue il cambio di lingua.
 
 ---
 
@@ -401,7 +401,7 @@ Requisitos: Windows 11. Claude Code, Codex ou Antigravity para os recursos de IA
 
 **Termos de pesquisa**: dynamic island · barra de tarefas · timer · pomodoro · música · notificações · agente de IA
 
-**Novidades**: A busca de arquivos agora encontra apps também, com ícone acima dos arquivos — inclusive os da Store, sem o Everything. O Antigravity mostra seu próprio ícone na barra quando o Antigravity IDE está instalado. A lista de modelos do Claude agora vem do Claude Code, mostrando os modelos da sua conta. Uma chave em Configurações oculta o botão ⌄ de uma vez. Notificações recentes guarda todas as notificações desde a abertura do IsleBar e permite rolar. Notificações de mensagem aparecem em um único cartão: uma mensagem nova substitui a anterior e um clique abre o app. Corrigido o deslocamento da exibição da música com avisos, além do título cortado e da linha de progresso encolhendo após digitar.
+**Novidades**: Corrige uma falha que podia ocorrer quando um player informava uma nova música. O aviso "aguardando" agora permanece até você responder, mesmo com outro agente trabalhando na mesma sessão do Claude Code. Os timers terminam na hora; antes tocavam até um segundo mais cedo. O IsleBar descansa quando ninguém pode vê-lo: com a tela desligada ou atrás de um jogo ou vídeo em tela cheia. Um cartão de mensagem aberto acompanha a mudança de idioma.
 
 ---
 
@@ -439,4 +439,4 @@ Requisitos: Windows 11. Claude Code, Codex o Antigravity para las funciones de I
 
 **Términos de búsqueda**: dynamic island · barra de tareas · temporizador · pomodoro · música · notificaciones · agente de IA
 
-**Novedades**: La búsqueda de archivos ahora encuentra también aplicaciones, con su icono sobre los archivos — incluidas las de la Store, sin Everything. Antigravity muestra su propio icono en la barra cuando Antigravity IDE está instalado. La lista de modelos de Claude ahora viene de Claude Code con los modelos de tu cuenta. Un interruptor en Configuración oculta el botón ⌄ de una vez. Notificaciones recientes guarda todas las notificaciones desde que se abrió IsleBar y permite desplazarse. Las notificaciones de mensajes se muestran en una sola tarjeta: un mensaje nuevo reemplaza al anterior y un clic abre la aplicación. Corregidos el desplazamiento de la vista de música con avisos, y el título cortado o la línea de progreso que se encogía tras escribir.
+**Novedades**: Corrige un cierre inesperado que podía ocurrir cuando un reproductor anunciaba una canción nueva. El aviso «esperando» ahora permanece hasta que respondes, aunque otro agente trabaje en la misma sesión de Claude Code. Los temporizadores terminan a su hora; antes sonaban hasta un segundo antes. IsleBar descansa cuando nadie puede verlo: con la pantalla apagada o detrás de un juego o vídeo a pantalla completa. Una tarjeta de mensaje abierta sigue el cambio de idioma.

@@ -26,6 +26,8 @@ public static class ClaudeArguments
     private static readonly HashSet<string> Subcommands = new(StringComparer.OrdinalIgnoreCase)
     {
         "config", "mcp", "migrate-installer", "setup-token", "doctor", "update", "upgrade", "install", "plugin", "plugins", "agents",
+        // Claude Code 2.1.355 (12-23) — "purge" deletes the folder's conversations
+        "accept-program", "attach", "auth", "auto-mode", "gateway", "help", "import", "kill", "logs", "purge", "respawn", "rm", "stop", "ultrareview",
     };
 
     /// <summary>Whether the whole question is one of Claude Code's subcommand names.</summary>

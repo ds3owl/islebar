@@ -103,6 +103,9 @@ public sealed class ActivityState
     [JsonIgnore]
     public DateTimeOffset UpdatedAt { get; set; }
 
+    /// <summary>A copy to change: the states the store hands out are its own cached ones.</summary>
+    public ActivityState Copy() => (ActivityState)MemberwiseClone();
+
     /// <summary>Run state. <see cref="ActivityRunState.Running"/> if unknown.</summary>
     [JsonIgnore]
     public ActivityRunState RunState => State switch

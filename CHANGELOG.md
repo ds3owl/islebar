@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.2 (2026-12-23)
+
+### Changed
+- IsleBar rests while nobody can see it: with the display off, or a full-screen game, video or the lock screen over the
+  taskbar, the music bars, the breathing icon and the drawing stop, and the pill is drawn afresh when it is back in sight.
+
+### Fixed
+- A crash that could happen when a player reported a new song or position while IsleBar was reading the last one.
+- *Claude needs you* stays until you answer. Another agent working in the same Claude Code session used to clear it.
+- Timers end on time; they used to ring up to a second early. A timer whose pause could not be saved keeps running
+  instead of showing as paused.
+- Reading the taskbar's colour no longer holds up the pill for a frame every few seconds and while the taskbar slides.
+- Going back to an older version keeps the settings only the newer one knows, also those inside a group.
+- Disconnecting the agents, or uninstalling, leaves another program's Antigravity and Codex notification lines alone.
+- Album art that cannot be read is tried again after half a minute instead of at every draw.
+- Clicking the icon, the *Tab* hint or the ends of the pill opens the input box ready to type. The first letters used to be lost
+  there, and Esc did nothing.
+- The music line stays where it is on pause and resume; it used to jump back or ahead until the player reported its position.
+- The message card follows a change of language, and the ⌄ keeps its accent colour after the pointer has been over it.
+- The hint in the calendar box is no longer cut off in English and the other European languages.
+
 ## 0.3.1 (2026-12-22)
 
 ### Changed

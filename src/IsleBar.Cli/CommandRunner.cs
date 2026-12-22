@@ -193,6 +193,10 @@ public static class CommandRunner
         }
     }
 
+    /// <summary><see cref="BarLanguage"/>, only for a failed turn — every tool call used to read the settings for nothing (review 12-23).</summary>
+    private static IsleBar.Core.Localization.LanguageStrings? TextFor(string? json, string failure)
+        => json?.Contains(failure, StringComparison.Ordinal) == true ? BarLanguage : null;
+
     [System.Runtime.InteropServices.DllImport("kernel32.dll")]
     private static extern ushort GetUserDefaultUILanguage();
 
@@ -213,9 +217,9 @@ public static class CommandRunner
             var action = agent switch
             {
                 AgentKind.Codex => opts.Rest.Count > 0 ? AgentHook.FromCodex(opts.Rest[^1]) : AgentHook.FromCodexHook(json),
-                AgentKind.Antigravity => AgentHook.FromAntigravityHook(json, BarLanguage),
+                AgentKind.Antigravity => AgentHook.FromAntigravityHook(json, TextFor(json, "\"ERROR\"")),
                 _ => AgentHook.FromClaude(json, Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR"), SessionTitle.FromTranscript,
-                    BarLanguage, () => AgentUsage.RememberedReset(ClaudeResetFile(opts), DateTimeOffset.UtcNow)),
+                    TextFor(json, "StopFailure"), () => AgentUsage.RememberedReset(ClaudeResetFile(opts), DateTimeOffset.UtcNow)),
             };
             if (action is null)
             {
@@ -232,6 +236,12 @@ public static class CommandRunner
                 {
                     action = action with { Id = previous };
                 }
+            }
+
+            if (action.MayNotAnswer && store.ReadById(action.Id) is { Kind: ActivityKind.AgentPermission } asking
+                && AgentQuestion.StillOpen(asking.Transcript, asking.UpdatedAt, action.Finished, DateTimeOffset.UtcNow))
+            {
+                return ExitOk;   // another agent of the session still waits for its answer (12-23)
             }
 
             if (action.OnlyOver is { } required)

@@ -78,6 +78,7 @@ public sealed class ConnectionTracker
         }
 
         _recent[key] = now;
+        _recent.Remove((name, !connected));   // it changed back: the next change that way is news again, not a twin (review 12-23)
         return new ConnectionChange(id, name, connected);
     }
 }

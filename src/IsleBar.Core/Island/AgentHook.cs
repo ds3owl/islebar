@@ -7,8 +7,11 @@ namespace IsleBar.Core.Island;
 /// <summary>An instruction to write or clear an island state. If <see cref="Write"/> is null, clear it.</summary>
 /// <param name="OnlyOver">If set, apply only while the session's current state is of this kind (otherwise leave it alone).</param>
 /// <param name="FallbackName">Name to use when <see cref="Write"/> has none and the session's current state has none either.</param>
+/// <param name="MayNotAnswer">The event doesn't prove that a pending question was answered (a subagent may still be waiting):
+/// over a permission state, apply only if <see cref="AgentQuestion.StillOpen"/> says no.</param>
+/// <param name="Finished">The tool call that finished, when that is the event.</param>
 public sealed record HookAction(string Id, ActivityState? Write, ActivityKind? OnlyOver = null, string? FallbackName = null,
-    ActivityKind? OrOver = null);
+    ActivityKind? OrOver = null, bool MayNotAnswer = false, HookCall? Finished = null);
 
 /// <summary>
 /// Turns notifications sent by agents into island items. Used by <c>islebar hook</c>.
@@ -67,13 +70,14 @@ public static class AgentHook
                 State = "run",
                 T0 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0,
                 Transcript = Text(root, "transcript_path"),
-            }),
+            }, MayNotAnswer: IsAgentReport(Text(root, "prompt"))),
             // Esc while a tool ran: Claude Code reports the tool as failed with is_interrupt — the whole turn has stopped, so the
             // pill clears. Turning it into "working" instead left it spinning until the session ended (review 10-03).
             "PostToolUseFailure" when IsInterrupt(root) => new HookAction(id, null, OnlyOver: ActivityKind.AgentWorking, OrOver: ActivityKind.AgentPermission),
             // A permission prompt / question was answered: the tool then runs and PostToolUse (or PostToolUseFailure) arrives —
             // turn the orange "needs an answer" back into "working" so the border doesn't linger until the whole turn ends
-            // (user 10-01). Only over a permission state, so the many ordinary tool calls change nothing.
+            // (user 10-01). Only over a permission state, so the many ordinary tool calls change nothing — and only if the question
+            // was the one answered: subagents' tool calls come here too, while another agent still waits (12-23).
             "PostToolUse" or "PostToolUseFailure" => new HookAction(id, new ActivityState
             {
                 RawKind = ActivityState.KindAgentWorking,
@@ -82,8 +86,9 @@ public static class AgentHook
                 State = "run",
                 T0 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0,
                 Transcript = Text(root, "transcript_path"),
-            }, OnlyOver: ActivityKind.AgentPermission),
-            "Stop" => new HookAction(id, Done(AgentKind.Claude, title)),
+            }, OnlyOver: ActivityKind.AgentPermission, MayNotAnswer: true, Finished: new HookCall(Text(root, "tool_use_id"), Took(root))),
+            // the main conversation's turn can end while a subagent in the background waits for an answer
+            "Stop" => new HookAction(id, Done(AgentKind.Claude, title), MayNotAnswer: true),
             // the turn failed: the usage limit (red until it resets) or another error (login, billing, busy servers…) — user 10-03
             // Claude Code calls the field "error" (hooks reference); reading "error_type" showed every failure as "stopped by an
             // error", the usage limit too (review 12-22)
@@ -94,6 +99,14 @@ public static class AgentHook
             _ => null,
         };
     }
+
+    /// <summary>A prompt nobody typed: Claude Code hands a finished background agent's report to the conversation as one.</summary>
+    private static bool IsAgentReport(string? prompt)
+        => prompt?.TrimStart().StartsWith("<task-notification>", StringComparison.Ordinal) == true;
+
+    /// <summary>How long the tool itself ran (<c>duration_ms</c>, without the wait for an answer). Null if not given.</summary>
+    private static TimeSpan? Took(JsonObject root)
+        => root["duration_ms"] is JsonValue v && v.TryGetValue(out double ms) && ms is >= 0 and < 1e10 ? TimeSpan.FromMilliseconds(ms) : null;
 
     /// <summary>When Claude Code's usage limit lifts, if the event says so (<c>rate_limit.reset_time</c>, Unix seconds). Null if not given.</summary>
     private static DateTimeOffset? ResetTime(JsonObject root)

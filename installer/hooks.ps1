@@ -163,15 +163,19 @@ if (Test-Path $codexDir) {
 catch { $failed = $true; "codex: left unchanged — $($_.Exception.Message)" }
 
 # the legacy notify line (ours only)
+try {
 if (Test-Path $CodexConfig) {
     $lines = [System.Collections.Generic.List[string]](Get-Content $CodexConfig -Encoding UTF8)
-    $idx = -1; for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^\s*notify\s*=' -and $lines[$i].Replace('\\', '\') -like '*\islebar.exe*') { $idx = $i; break } }   # TOML basic strings write \ as \\
+    # TOML basic strings write \ as \\ · the uninstaller leaves the Store version's line alone, like every other hook (review 12-23)
+    $idx = -1; for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^\s*notify\s*=' -and $lines[$i].Replace('\\', '\') -match '[''"](?<exe>[^''"]*\\islebar\.exe)[''"]' -and (Is-ThisExe $Matches['exe'])) { $idx = $i; break } }
     if ($idx -ge 0 -and ($Apply -or $Revert)) {
         $lines.RemoveAt($idx)
         [System.IO.File]::WriteAllLines($CodexConfig, $lines, (New-Object System.Text.UTF8Encoding($false)))
         "codex: legacy notify removed"
     }
 }
+}
+catch { $failed = $true; "codex: config.toml left unchanged — $($_.Exception.Message)" }   # a locked file stopped here before Antigravity's turn
 
 # ---- Antigravity CLI (agy, 12-02): its hooks live in ~/.gemini/config/hooks.json as named entries — ours is "islebar".
 # PreInvocation = a prompt was sent (working) · Stop = the turn ended (done). agy runs each command through cmd.exe, so the quoted
@@ -190,7 +194,9 @@ try {
             Save-Json $hj $agyHooks
             "antigravity: hooks connected"
         }
-        elseif ($Revert -and $hj.PSObject.Properties['islebar']) {
+        # -OnlyThisExe: the entry of the other version (Store or setup) stays — the uninstaller took it out too (review 12-23)
+        elseif ($Revert -and $hj.PSObject.Properties['islebar'] -and
+                @($hj.islebar.PSObject.Properties | ForEach-Object { $_.Value } | Where-Object { $_ -and ([string]$_.command -match ($ourCall + 'hook\b')) -and -not (Is-ThisExe $Matches['exe']) }).Count -eq 0) {
             $hj.PSObject.Properties.Remove('islebar')
             if (@($hj.PSObject.Properties).Count -eq 0) { Remove-Item $agyHooks -Force } else { Save-Json $hj $agyHooks }
             "antigravity: hooks removed"

@@ -179,7 +179,7 @@ public static class FolderTrust
             File.Move(temp, settingsPath, overwrite: true);
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException)   // as in Ensure
         {
             return false;
         }

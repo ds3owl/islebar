@@ -273,6 +273,16 @@ public sealed partial class MainWindow : Window
             BeginTyping();
             Entry.Focus(FocusState.Programmatic);
         }), handledEventsToo: true);
+        // A click beside the text (the icon, the Tab hint, the rounded ends) took the keyboard away from the box: when the button is
+        // released, XAML's outer scroller focuses itself unless someone handled it. Letters and Esc went nowhere until the text
+        // itself was clicked, also when that click was the one that opened the box (12-23).
+        Root.PointerReleased += (_, e) =>
+        {
+            if (_typing && !IsInside(e.OriginalSource as DependencyObject, Entry))
+            {
+                e.Handled = true;
+            }
+        };
         // Right click = dismiss an island item (cancel a timer, etc.) · turn off the search bar
         // The input box grabs right clicks first (its own copy/paste menu), so receive them with handledEventsToo.
         // While typing, use the input box's menu as-is; otherwise use our menu — and disable the input box menu then (measured on PC 09-29).
@@ -719,7 +729,7 @@ public sealed partial class MainWindow : Window
             _pendingTimer = null;
             if (Entry.Text.Trim().Length == 0)
             {
-                ReplaceTimer(pending);
+                ReplaceTimer(TimerParser.StartedLater(pending, DateTimeOffset.UtcNow - _pendingSince));
                 EndTyping();
                 return;
             }
@@ -1017,6 +1027,7 @@ public sealed partial class MainWindow : Window
           {
             RetryAttachIfNeeded();
             FollowRealSearchBox();
+            NoticeSight();
             RefreshBesideColor();
             // A gap this long between ticks means the PC slept: a timer that ended meanwhile still gets its "done" and its chime
             // (it had vanished without either when the wake came more than ten seconds after the end — review 12-22)
@@ -1071,9 +1082,9 @@ public sealed partial class MainWindow : Window
                 : null;
             ExpandIfMessage(items);   // feed EVERY new message notice to the expanded card, not just the primary one (bursts dropped middles — user 09-30)
             var change = _animator.Classify(next);   // the animator decides whether it's a new item (kind/source/track)
-            if (_swapping)
+            if (_swapping || _rest.Resting)
             {
-                return;   // previous content is still leaving — draw the latest _snapshot when it's done
+                return;   // previous content is still leaving, or nobody can see it — draw the latest _snapshot when it's done
             }
 
             if (!_typing && change is IslandAnimator.Change.Swapped or IslandAnimator.Change.Cleared)
@@ -1131,6 +1142,25 @@ public sealed partial class MainWindow : Window
     /// Follows the position computed in the background. <b>No UIA calls here</b> —
     /// it only reads one value (so it never waits on Explorer).
     /// </summary>
+    private readonly PillSight _sight = new();
+    private readonly PillRest _rest = new();
+
+    /// <summary>Stops everything that moves on the pill while nobody can see it, and draws it afresh when it comes back in sight.</summary>
+    private void NoticeSight()
+    {
+        var used = _typing || _hovering || _dropHover || _menuOpen || _compose is not null || !_taskbar.IsAttached;
+        var inSight = used || (_placement.Mode != PlacementMode.Hide
+            && _sight.InSight(_taskbar.OuterWindow, _placement.X + (_width / 2), _placement.Y + (_height / 2)));
+        if (!_rest.Update(inSight, DateTimeOffset.UtcNow))
+        {
+            return;
+        }
+
+        TaskbarHost.Log(_rest.Resting ? "pill out of sight: resting" : "pill back in sight");
+        _lastSteadySig = null;
+        RenderIsland();   // resting: the bars and the breathing icon stop · in sight: they start again, with what is on now
+    }
+
     private void FollowRealSearchBox()
     {
         var placement = _tracker.Current;
@@ -1153,7 +1183,6 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        Root.Background = BrushOf(TaskbarColorBeside());   // when the position changes, re-read the adjacent taskbar color too
         if (!_typing)
         {
             _taskbar.PlaceAt(placement.X, placement.Y, _width, _height, placement.TrayLeft, placement.TrayTop);   // shows it too (SWP_SHOWWINDOW), at the new place in one step
@@ -1164,6 +1193,11 @@ public sealed partial class MainWindow : Window
             // spot when it came back (review 11-03), so it is only shown here, where it doesn't move.
             Interop.NativeMethods.ShowWindow(_taskbar.OuterWindow, Interop.NativeMethods.SW_SHOWNOACTIVATE);
         }
+
+        // when the position changes, re-read the adjacent taskbar color too — after the move: the read waits for the screen's next
+        // frame (16 ms), and it came first, at every step of a sliding taskbar (review 12-23)
+        _besideMoved = true;
+        ReadBesideColor();
     }
 
     private DateTimeOffset _lastAttachTry = DateTimeOffset.MinValue;
@@ -1585,7 +1619,8 @@ public sealed partial class MainWindow : Window
     /// matches the background — where green touched the clip edge it looked stair-stepped, and a white background showed a white line (user feedback 09-30).
     /// </summary>
     private DateTimeOffset _lastBesideCheck;
-    private Windows.UI.Color? _besidePending;
+    private readonly BesideColor _beside = new();
+    private bool _besideMoved;
 
     /// <summary>
     /// The taskbar colour around the pill was read only when the pill moved. Switching displays (laptop screen on/off) read it
@@ -1594,35 +1629,52 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void RefreshBesideColor()
     {
-        if (_typing || !_taskbar.IsAttached || DateTimeOffset.UtcNow - _lastBesideCheck < TimeSpan.FromSeconds(3))
+        if (_typing || !_taskbar.IsAttached || _rest.Resting || DateTimeOffset.UtcNow - _lastBesideCheck < TimeSpan.FromSeconds(3))
         {
             return;
         }
 
+        ReadBesideColor();
+    }
+
+    /// <summary>Reads the colour in the background (a screen read waits for the next frame) and paints it if it is a new one.</summary>
+    private void ReadBesideColor()
+    {
         _lastBesideCheck = DateTimeOffset.UtcNow;
-        if (SampleBeside() is not { } color)
+        var spot = _placement;
+        _ = Task.Run(() =>
         {
-            return;
-        }
+            // a full-screen window over the taskbar: its pixels aren't the taskbar's — two reads of a black video used to agree, and
+            // the pill had a black ring for a few seconds after it (review 12-23)
+            var seen = PillShowsAt(new NativeMethods.POINT { X = spot.X + (_width / 2), Y = spot.Y + (_height / 2) }) ? SampleBeside(spot) : null;
+            _ui.TryEnqueue(() =>
+            {
+                if (spot != _placement)
+                {
+                    return;   // moved on meanwhile: that move reads its own
+                }
 
-        if (Root.Background is SolidColorBrush current && current.Color == color)
-        {
-            _besidePending = null;
-        }
-        else if (_besidePending == color)
-        {
-            _besidePending = null;
-            Root.Background = BrushOf(color);
-            TaskbarHost.Log($"taskbar colour beside the pill changed to {color}");
-        }
-        else
-        {
-            _besidePending = color;
-        }
+                static (byte, byte, byte) Rgb(Windows.UI.Color c) => (c.R, c.G, c.B);
+                (byte R, byte G, byte B)? read = seen is { } s ? Rgb(s) : null;
+                var paint = _beside.Take(read, Root.Background is SolidColorBrush current ? Rgb(current.Color) : null);
+                if (_besideMoved && read is not null)
+                {
+                    _besideMoved = false;
+                    paint = read;   // a new place: its first read counts
+                }
+
+                if (paint is { } p)
+                {
+                    var color = Windows.UI.Color.FromArgb(255, p.R, p.G, p.B);
+                    Root.Background = BrushOf(color);
+                    TaskbarHost.Log($"taskbar colour beside the pill changed to {color}");
+                }
+            });
+        });
     }
 
     private Windows.UI.Color TaskbarColorBeside()
-        => SampleBeside() ?? (ThemeColors.FromSystem().Light
+        => SampleBeside(_placement) ?? (ThemeColors.FromSystem().Light
             ? Windows.UI.Color.FromArgb(255, 0xDF, 0xE6, 0xF3)
             : Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20));
 
@@ -1630,9 +1682,9 @@ public sealed partial class MainWindow : Window
     /// The screen pixel just left of the pill, or null when it can't be the taskbar: unreadable, or far from the theme's taskbar
     /// (a light taskbar read near-black while the UAC prompt dimmed the screen, and a display switch read it black — 10-03).
     /// </summary>
-    private Windows.UI.Color? SampleBeside()
+    private Windows.UI.Color? SampleBeside(BarPlacement spot)
     {
-        if (_placement.Mode == PlacementMode.Hide)
+        if (spot.Mode == PlacementMode.Hide)
         {
             return null;
         }
@@ -1640,8 +1692,7 @@ public sealed partial class MainWindow : Window
         var dc = GetDC(IntPtr.Zero);
         try
         {
-            var y = _placement.Y + (_height / 2);
-            var c = GetPixel(dc, _placement.X - DpiSetup.Px(4), y);
+            var c = GetPixel(dc, spot.X - DpiSetup.Px(4), spot.Y + (_height / 2));
             if (c == 0xFFFFFFFF)
             {
                 return null;
@@ -1791,6 +1842,10 @@ public sealed partial class MainWindow : Window
 
     private string? _albumArtKey;
 
+    /// <summary>The track whose art could not be read, and when to try again. Every draw used to try again (review 12-23).</summary>
+    private string? _albumArtFailed;
+    private DateTimeOffset _albumArtRetryAt;
+
     /// <summary>
     /// Album art for music in the left slot (as in the mockup). If the player provides no art, keep the note icon.
     /// Only re-read when the track changes (reading art is async).
@@ -1805,9 +1860,15 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        var key = current!.Item2;
+        if (key == _albumArtFailed && DateTimeOffset.UtcNow < _albumArtRetryAt)
+        {
+            AlbumArt.Visibility = Visibility.Collapsed;   // the note icon stays
+            return;
+        }
+
         LeadIcon.Visibility = Visibility.Collapsed;
         AlbumArt.Visibility = Visibility.Visible;
-        var key = current!.Item2;
         if (key == _albumArtKey)
         {
             return;
@@ -1839,9 +1900,14 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)   // async void: anything escaping here ends the app (a player's cover file gone — review 10-03)
         {
-            _albumArtKey = null;
-            AlbumArt.Visibility = Visibility.Collapsed;
-            LeadIcon.Visibility = Visibility.Visible;
+            _albumArtFailed = key;
+            _albumArtRetryAt = DateTimeOffset.UtcNow.AddSeconds(30);
+            if (_albumArtKey == key)   // the next track may be on screen by now, with its own art
+            {
+                _albumArtKey = null;
+                AlbumArt.Visibility = Visibility.Collapsed;
+                LeadIcon.Visibility = Visibility.Visible;
+            }
         }
     }
 
@@ -1934,6 +2000,8 @@ public sealed partial class MainWindow : Window
             _equalizerTint = fillKey;
             Eq0.Fill = Eq1.Fill = Eq2.Fill = Eq3.Fill = brush;
         }
+
+        on = on && !_rest.Resting;   // out of sight: the bars stay on the pill but stand still
 
         // Follow the real sound (setting) — a 30 Hz timer reads the speaker meter and sets the bar heights
         var meter = on && _settings.AudioBars;
@@ -2094,7 +2162,7 @@ public sealed partial class MainWindow : Window
 
     private void RenderIslandContent()
     {
-        _animator.Breathe(_snapshot.IsActive && !_typing && _snapshot.Primary?.Kind == ActivityKind.AgentWorking);
+        _animator.Breathe(!_rest.Resting && _snapshot.IsActive && !_typing && _snapshot.Primary?.Kind == ActivityKind.AgentWorking);
         ApplyStyle();
         GlowRing.Visibility = _typing ? Visibility.Collapsed : Visibility.Visible;   // the island is hidden while typing, so the border goes too
         UpdateGlow();
@@ -2523,6 +2591,11 @@ public sealed partial class MainWindow : Window
         if (_preview is not null)
         {
             _preview.ApplyFonts(_language);   // Korean / Japanese / Chinese glyph shapes differ (review 10-03)
+        }
+
+        if (_expanded is not null)
+        {
+            AppFonts.Apply(_expanded, _language);   // the message card is made once and kept (review 12-23)
         }
 
         Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
@@ -2971,14 +3044,19 @@ public sealed partial class MainWindow : Window
         }
 
         var now = DateTimeOffset.UtcNow;
-        var next = state.IsPaused ? TimerParser.Resume(state, now) : TimerParser.Pause(state, now);
+        var copy = state.Copy();   // the shown state is the store's own: if the file can't be written, the pill must not say "paused" either
+        var next = state.IsPaused ? TimerParser.Resume(copy, now) : TimerParser.Pause(copy, now);
         try
         {
             _activities.Write(Path.GetFileName(path), next);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            TaskbarHost.Log("timer: could not write — " + ex.Message);
+            return;
         }
+
+        _snapshot = _snapshot with { Primary = next };   // the next tick reads the same from the file
 
         UpdateHoverButtons();
         RenderIsland();
@@ -3237,7 +3315,7 @@ public sealed partial class MainWindow : Window
         UpdateChevron();   // the arrow menu may have just been emptied or filled (issue #3)
         if (!ArrowShowsAi)
         {
-            ChevronButton.Foreground = BrushOf(_theme.Hint);
+            ChevronGlyph.Foreground = BrushOf(_theme.Hint);
             return;
         }
 
@@ -3245,7 +3323,7 @@ public sealed partial class MainWindow : Window
         var plain = new LaunchOptions();
         var changed = now.Session != plain.Session || now.Model != plain.Model || now.Effort != plain.Effort
                       || now.Perm != plain.Perm || now.Rc != plain.Rc;
-        ChevronButton.Foreground = BrushOf(changed ? _theme.Accent : _theme.Hint);
+        ChevronGlyph.Foreground = BrushOf(changed ? _theme.Accent : _theme.Hint);
     }
 
     /// <summary>
@@ -4217,6 +4295,7 @@ public sealed partial class MainWindow : Window
 
     /// <summary>A new timer waiting for "Replace the running timer?" to be answered (Enter = replace, Esc = keep).</summary>
     private ActivityState? _pendingTimer;
+    private DateTimeOffset _pendingSince;
 
     /// <summary>
     /// Starts a timer — unless one is already running (or paused), in which case the input box asks first instead of silently
@@ -4237,6 +4316,7 @@ public sealed partial class MainWindow : Window
         }
 
         _pendingTimer = next;
+        _pendingSince = now;
         if (!_typing)
         {
             _taskbar.TakeFocus();
@@ -4567,6 +4647,7 @@ public sealed partial class MainWindow : Window
         _settingsWindow?.Close();
 
         _islandTimer?.Stop();
+        _sight.Dispose();
         _searchTimer?.Stop();
         _watchdog.Dispose();
         _tracker.Dispose();

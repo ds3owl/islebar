@@ -14,6 +14,35 @@ public static class MediaSources
         "chrome", "msedge", "edge", "firefox", "opera", "brave", "whale", "vivaldi", "iexplore", "arc", "chromium", "waterfox",
     ];
 
+    /// <summary>
+    /// Which session to show: a music app that is playing, else the one Windows calls current (if it is a music app), else the first
+    /// music app. Browsers never count: even while one is the current session, music playing in the background is what shows.
+    /// Returns its index, or -1 for none.
+    /// </summary>
+    public static int Pick(IReadOnlyList<(string? AppId, bool Playing)> sessions, string? currentAppId)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        int first = -1, current = -1;
+        for (var i = 0; i < sessions.Count; i++)
+        {
+            var (appId, playing) = sessions[i];
+            if (IsBrowser(appId))
+            {
+                continue;
+            }
+
+            if (playing)
+            {
+                return i;
+            }
+
+            first = first < 0 ? i : first;
+            current = current < 0 && currentAppId is not null && appId == currentAppId ? i : current;
+        }
+
+        return current >= 0 ? current : first;
+    }
+
     /// <summary>Whether the playback comes from a browser.</summary>
     public static bool IsBrowser(string? appId)
     {

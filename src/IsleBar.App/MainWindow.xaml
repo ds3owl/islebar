@@ -62,9 +62,11 @@
             Grid.Column="0"
             Margin="1.5,0,0,0"
             Style="{StaticResource IslandGlyphButton}"
-            Content="&#xE70D;"
             FontSize="9"
-            VerticalAlignment="Center" />
+            VerticalAlignment="Center">
+            <!-- its own colour: a button that was hovered once goes back to the default text colour, not to the one it was given (12-23) -->
+            <TextBlock x:Name="ChevronGlyph" Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="9" />
+        </Button>
 
         <Grid x:Name="LeadSlot" Grid.Column="1" Width="17" Height="17" Margin="4,0,9,0" VerticalAlignment="Center">
             <!-- Claude mode: spark extracted from claude.exe's official icon (ClaudeGlyph). If extraction fails, the glyph below -->
