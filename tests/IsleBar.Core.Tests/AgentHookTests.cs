@@ -189,8 +189,8 @@ public class AgentHookTests
     public void A_usage_limit_is_a_red_notice_that_lasts_until_the_reset()
     {
         var reset = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
-        var action = AgentHook.FromClaude("{\"hook_event_name\":\"StopFailure\",\"session_id\":\"abc\",\"error_type\":\"rate_limit\",\"error\":\"x\",\"rate_limit\":{\"reset_time\":" + reset + "}}",
-            text: IsleBar.Core.Localization.LanguageCatalog.For("ko"))!;
+        var action = AgentHook.FromClaude("{\"hook_event_name\":\"StopFailure\",\"session_id\":\"abc\",\"error\":\"rate_limit\",\"error_details\":\"429 Too Many Requests\"}",
+            text: IsleBar.Core.Localization.LanguageCatalog.For("ko"), limitReset: () => DateTimeOffset.FromUnixTimeSeconds(reset))!;
         var state = action.Write!;
         Assert.Equal(ActivityKind.Notice, state.Kind);
         Assert.Equal(ActivityRunState.Error, state.RunState);
@@ -199,7 +199,7 @@ public class AgentHookTests
         Assert.Equal(reset, (long)state.Due!.Value);
         Assert.True(ActivityStore.IsAlive(state, DateTimeOffset.UtcNow.AddMinutes(90), DateTimeOffset.UtcNow.AddMinutes(90)));
 
-        Assert.Equal("서버 혼잡 · 잠시 후 다시", AgentHook.FromClaude("""{"hook_event_name":"StopFailure","session_id":"abc","error_type":"server_error"}""",
+        Assert.Equal("서버 혼잡 · 잠시 후 다시", AgentHook.FromClaude("""{"hook_event_name":"StopFailure","session_id":"abc","error":"server_error"}""",
             text: IsleBar.Core.Localization.LanguageCatalog.For("ko"))!.Write!.Msg);
     }
 }

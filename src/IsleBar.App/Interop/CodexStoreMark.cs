@@ -13,21 +13,50 @@ internal static class CodexStoreMark
     /// <summary>Where Windows lists the current user's Store packages and their install folders.</summary>
     private const string Packages = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
+    /// <summary>
+    /// A read of the mark: the mask, or the stage that failed — a fixed word for the log (registry, package, logo, file,
+    /// decode), never a path or anything of the user's.
+    /// </summary>
+    public readonly record struct Result(byte[]? Mask, string? FailedStage);
+
     /// <summary>A <paramref name="pixelSize"/> square alpha mask of the mark, or null when no OpenAI app is installed or its logo can't be read.</summary>
-    public static byte[]? ReadMask(int pixelSize)
+    public static byte[]? ReadMask(int pixelSize) => Read(pixelSize).Mask;
+
+    /// <summary>
+    /// <see cref="ReadMask"/> with the stage that failed. Right after sign-in the Store app may not be readable yet, so a
+    /// failure can be worth another try later; the caller paces them.
+    /// </summary>
+    public static Result Read(int pixelSize)
     {
+        var stage = "registry";
         try
         {
-            if (CodexMark.FindStoreLogo(PackageRoots()) is not { } logo)
+            var roots = PackageRoots();
+            if (roots.Count == 0)
             {
-                return null;
+                return new(null, "package");
             }
 
-            return ReadMaskAsync(logo, pixelSize).GetAwaiter().GetResult();
+            stage = "logo";
+            if (CodexMark.FindStoreLogo(roots) is not { } logo)
+            {
+                return new(null, stage);
+            }
+
+            // read with plain file I/O: an unpackaged app may open files under WindowsApps but not broker them as StorageFiles
+            stage = "file";
+            var png = File.ReadAllBytes(logo);
+            stage = "decode";
+            if (DecodeMaskAsync(png, pixelSize).GetAwaiter().GetResult() is not { } mask)
+            {
+                return new(null, stage);
+            }
+
+            return new(mask, null);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)   // a missing or odd package just means "no mark"
+        catch (Exception ex) when (ex is not OutOfMemoryException)   // a missing, odd or still-starting package just means "no mark (yet)"
         {
-            return null;
+            return new(null, stage);
         }
     }
 
@@ -58,10 +87,9 @@ internal static class CodexStoreMark
         return roots;
     }
 
-    private static async Task<byte[]?> ReadMaskAsync(string png, int pixelSize)
+    private static async Task<byte[]?> DecodeMaskAsync(byte[] png, int pixelSize)
     {
-        // read with plain file I/O: an unpackaged app may open files under WindowsApps but not broker them as StorageFiles
-        using var stream = new MemoryStream(File.ReadAllBytes(png)).AsRandomAccessStream();
+        using var stream = new MemoryStream(png).AsRandomAccessStream();
         var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
         var pixels = await decoder.GetPixelDataAsync(
             Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,

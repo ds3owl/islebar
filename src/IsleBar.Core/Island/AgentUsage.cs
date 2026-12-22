@@ -118,6 +118,51 @@ public static class AgentUsage
     public static DateTimeOffset? ResetOfFullest(IReadOnlyList<UsageWindow>? windows, DateTimeOffset now)
         => windows is { Count: > 0 } && windows.MaxBy(w => w.Percent)!.ResetsAt is { } r && r > now ? r : null;
 
+    /// <summary>
+    /// Keeps when the fullest window resets, so the usage-limit notice can say it: Claude Code gives its plan usage only to the
+    /// status line, and its "the turn failed" event carries no time (review 12-22). Never throws.
+    /// </summary>
+    public static void RememberReset(string file, IReadOnlyList<UsageWindow> windows, DateTimeOffset now)
+    {
+        if (ResetOfFullest(windows, now) is not { } reset)
+        {
+            return;
+        }
+
+        try
+        {
+            var line = reset.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (File.Exists(file) && File.ReadAllText(file) == line)
+            {
+                return;   // the status line runs every turn — don't rewrite the same value
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, line);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // the notice then falls back to an hour
+        }
+    }
+
+    /// <summary>The reset kept by <see cref="RememberReset"/>. Null if there is none or it has passed.</summary>
+    public static DateTimeOffset? RememberedReset(string file, DateTimeOffset now)
+    {
+        try
+        {
+            return File.Exists(file)
+                   && long.TryParse(File.ReadAllText(file), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var epoch)
+                   && FromUnixTime(epoch) is { } reset && reset > now
+                ? reset
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The window to warn about (at or above <see cref="AgentNotices.WarnAtPercent"/>, below 100), fullest first.</summary>
     public static UsageWindow? ToWarnAbout(IReadOnlyList<UsageWindow>? windows)
         => windows?.Where(w => w.Percent >= AgentNotices.WarnAtPercent && w.Percent < 100).OrderByDescending(w => w.Percent).FirstOrDefault();

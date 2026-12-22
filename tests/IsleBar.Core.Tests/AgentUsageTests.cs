@@ -139,7 +139,7 @@ public class AgentUsageTests
         Assert.Equal(StopReason.Billing, AgentNotices.ClaudeReason("billing_error"));
         Assert.Equal(StopReason.Busy, AgentNotices.ClaudeReason("overloaded"));
         Assert.Equal(StopReason.Other, AgentNotices.ClaudeReason("max_output_tokens"));
-        var stopped = AgentHook.FromClaude("""{"hook_event_name":"StopFailure","session_id":"s","error_type":"authentication_failed"}""")!.Write!;
+        var stopped = AgentHook.FromClaude("""{"hook_event_name":"StopFailure","session_id":"s","error":"authentication_failed"}""")!.Write!;
         Assert.Equal(ActivityRunState.Error, stopped.RunState);
         Assert.Equal("Claude stopped", stopped.Title);
         Assert.Equal("sign in again", stopped.Msg);

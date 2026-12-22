@@ -126,11 +126,18 @@ public static partial class TimerParser
 
         if (state.Left is { } left)
         {
-            return TimeSpan.FromSeconds(left);
+            return Span(left);
         }
 
-        return state.Due is { } due ? TimeSpan.FromSeconds(due - Seconds(now)) : null;
+        return state.Due is { } due ? Span(due - Seconds(now)) : null;
     }
+
+    /// <summary>Seconds to a span without overflowing: a pushed end time in milliseconds threw on every tick and froze the whole
+    /// bar until the file was a day old (review 12-22).</summary>
+    private static TimeSpan Span(double seconds)
+        => double.IsNaN(seconds) ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Clamp(seconds, -MaxSpanSeconds, MaxSpanSeconds));
+
+    private const double MaxSpanSeconds = 100.0 * 365 * 24 * 3600;
 
     /// <summary>
     /// A plain timer (not a pomodoro, not a stopwatch, not paused) that has reached zero — the one that waits on the bar for as long

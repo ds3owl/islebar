@@ -47,6 +47,14 @@ public sealed class ConfigStore
     /// <summary>Settings read from the file and shape-checked. Defaults on failure.</summary>
     public IsleBarSettings Load() => SettingsCodec.FromJson(LoadRaw());
 
+    /// <summary>
+    /// The last full read found the file but couldn't open it (locked by a backup or antivirus, no access). What was handed out are
+    /// defaults, so <see cref="Save"/> must not write them over the real settings — a start during such a lock wiped every setting
+    /// and the history without a trace (review 12-22). Only a <see cref="Load"/> that works clears it: <see cref="TryLoad"/> callers take
+    /// single values out of what they read and still hold the defaults for the rest.
+    /// </summary>
+    public bool HoldsDefaultsForUnreadableFile { get; private set; }
+
     /// <summary>The settings, or null when the file exists but can't be read right now (locked, no access).</summary>
     public IsleBarSettings? TryLoad()
     {
@@ -62,7 +70,9 @@ public sealed class ConfigStore
     {
         lock (_gate)
         {
-            return ReadRawNoLock(out _, out _);
+            var raw = ReadRawNoLock(out _, out var unreadable);
+            HoldsDefaultsForUnreadableFile = unreadable;
+            return raw;
         }
     }
 
@@ -102,6 +112,11 @@ public sealed class ConfigStore
     public bool Save(IsleBarSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (HoldsDefaultsForUnreadableFile)
+        {
+            return false;   // these settings are only the defaults we fell back to — see above
+        }
+
         return Update(current =>
         {
             SettingsCodec.Apply(settings, current);
@@ -185,8 +200,19 @@ public sealed class ConfigStore
                 stream.Flush(flushToDisk: true);   // so no half-written file is left even if power is lost
             }
 
-            File.Move(tmp, Path, overwrite: true); // atomic swap
-            return true;
+            // atomic swap; a reader without delete sharing (a sync client, antivirus) can hold the file for a moment — retry briefly
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    File.Move(tmp, Path, overwrite: true);
+                    return true;
+                }
+                catch (Exception ex) when (attempt < 10 && ex is IOException or UnauthorizedAccessException)
+                {
+                    Thread.Sleep(attempt < 4 ? 20 : 60);
+                }
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {

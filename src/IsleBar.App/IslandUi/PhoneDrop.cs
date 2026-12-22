@@ -146,6 +146,35 @@ internal sealed class PhoneDrop
             process.Dispose();
         };
         process.EnableRaisingEvents = true;
+        _ = DoneWhenItOpensAWindowAsync(process, state);
+    }
+
+    /// <summary>A drop command can be a normal program (an editor, an archiver): it has the file once its window is up, but the pill
+    /// said "sending" — over timers and music, without a ✕ — until that program was closed (review 12-22).</summary>
+    private async Task DoneWhenItOpensAWindowAsync(System.Diagnostics.Process process, ActivityState state)
+    {
+        try
+        {
+            for (var second = 0; second < 60; second++)
+            {
+                await Task.Delay(1000).ConfigureAwait(false);
+                process.Refresh();
+                if (process.HasExited)
+                {
+                    return;   // Exited has reported it
+                }
+
+                if (process.MainWindowHandle != IntPtr.Zero)
+                {
+                    Finish(state, true);
+                    return;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // it ended (and was disposed) meanwhile
+        }
     }
 
     /// <summary>Removes send folders older than an hour (left by earlier sends or a crash). Never throws.</summary>
@@ -177,7 +206,7 @@ internal sealed class PhoneDrop
         lock (_gate)
         {
             var i = _sends.FindIndex(s => ReferenceEquals(s.State, state));
-            if (i >= 0)
+            if (i >= 0 && _sends[i].EndedAt is null)   // once: its window opening counts, closing it later doesn't
             {
                 state.State = ok ? "done" : "error";
                 _sends[i] = (state, DateTimeOffset.UtcNow);

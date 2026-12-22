@@ -21,3 +21,4 @@ build/
 *.pfx
 *.cer
 native/IsleBarTap/out/
+__pycache__/

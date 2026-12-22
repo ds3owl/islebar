@@ -47,6 +47,43 @@ public class CliHookTests
     }
 
     [Fact]
+    public void Two_Codex_threads_with_the_same_prefix_keep_separate_completions()
+    {
+        using var dir = new TempDir();
+        var a = Guid.Parse("019f2134-babb-7111-abcd-123456789abc");
+        var b = Guid.Parse("019f2134-ffee-7222-bbaa-0123456789ab");
+        var store = new ActivityStore(dir.Path);
+        foreach (var id in new[] { a, b })
+        {
+            Hook($$"""{"session_id":"{{id}}","hook_event_name":"Stop"}""", "--agent", "codex", "--dir", dir.Path);
+        }
+
+        var live = store.Read(DateTimeOffset.UtcNow);
+        Assert.Equal(2, live.Count);
+        Assert.Single(live, s => CodexDesktop.Seen(s, s.UpdatedAt.AddSeconds(1), b, b));
+        Hook($$"""{"session_id":"{{a}}","hook_event_name":"SessionEnd"}""", "--agent", "codex", "--dir", dir.Path);
+        Assert.Equal($"codex_{b:N}.json", Path.GetFileName(Assert.Single(store.Read(DateTimeOffset.UtcNow)).SourcePath));
+    }
+
+    [Fact]
+    public void An_in_flight_short_id_can_only_be_updated_by_its_own_thread()
+    {
+        using var dir = new TempDir();
+        var store = new ActivityStore(dir.Path);
+        var a = Guid.Parse("019f2134-babb-7111-abcd-123456789abc");
+        var b = Guid.Parse("019f2134-ffee-7222-bbaa-0123456789ab");
+        store.Write("codex_019f2134", new ActivityState
+        {
+            RawKind = ActivityState.KindAgentWorking, Agent = "codex", Transcript = $"rollout-2026-12-14T01-02-03-{a}.jsonl",
+        });
+        Hook($$"""{"session_id":"{{b}}","hook_event_name":"Stop"}""", "--agent", "codex", "--dir", dir.Path);
+        Assert.Equal(ActivityKind.AgentWorking, store.ReadById("codex_019f2134")!.Kind);
+        Hook($$"""{"session_id":"{{a}}","hook_event_name":"Stop"}""", "--agent", "codex", "--dir", dir.Path);
+        Assert.Equal(ActivityKind.AgentDone, store.ReadById("codex_019f2134")!.Kind);
+        Assert.Equal(2, store.Read(DateTimeOffset.UtcNow).Count);
+    }
+
+    [Fact]
     public void Claude_done_keeps_its_own_naming_after_a_permission_prompt()
     {
         // Claude's "done" shows no folder when the session has no title — the Codex name carry-over must not change that (code review 10-01)

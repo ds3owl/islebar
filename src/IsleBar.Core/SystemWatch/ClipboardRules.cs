@@ -27,7 +27,9 @@ public static class ClipboardRules
     ];
 
     private static readonly System.Text.RegularExpressions.Regex SecretAssignment = new(
-        @"(?<![a-z])(pass(word|wd)?|pwd|secret|token|api[_\- ]?key|access[_\- ]?key|private[_\- ]?key|credential|비밀번호|암호)[""']?\s*[:=]",
+        // the words for "password" in the languages the bar speaks, too (review 12-22: "Passwort: …" was shown in full)
+        @"(?<![a-z])(pass(word|wd)?|pwd|secret|token|api[_\- ]?key|access[_\- ]?key|private[_\- ]?key|credential|비밀번호|비번|암호"
+        + @"|passwort|kennwort|mot de passe|contrase[ñn]a|clave|senha|パスワード|暗証番号|密码|密碼|口令)[""']?\s*[:=：]",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>

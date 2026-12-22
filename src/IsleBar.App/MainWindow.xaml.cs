@@ -102,7 +102,7 @@ public sealed partial class MainWindow : Window
         _hwnd = WindowNative.GetWindowHandle(this);
         _taskbar = new TaskbarHost(_hwnd);
 
-        _settings = _store.Load();
+        _settings = LoadSettingsPatiently();
         _activities.TimerHold = ActivityStore.HoldFor(_settings.TimerDoneHold);   // issue #6
         _language = LanguageResolver.Resolve(_settings.Lang, CurrentUiLanguageId());
         _text = LanguageCatalog.For(_language);
@@ -779,7 +779,14 @@ public sealed partial class MainWindow : Window
 
         var notice = IsleBar.Core.SystemWatch.SystemNotice.Make(_text.FormatLaunchFail(message), "\uE7BA", DateTimeOffset.UtcNow, urgent: true);
         notice.State = "error";   // red, like other things that need fixing
-        _activities.Write("islebar_launch", notice);
+        try
+        {
+            _activities.Write("islebar_launch", notice);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            TaskbarHost.Log("launch notice not written — " + ex.Message);
+        }
     }
 
     /// <returns>Whether the agent was started (false: the question is kept for another try).</returns>
@@ -813,7 +820,15 @@ public sealed partial class MainWindow : Window
         {
             // Claude Code doesn't persist trust for the home folder, so the Security guide shows every time → use a dedicated folder
             workDir = Path.Combine(home, FolderTrust.DefaultFolderName);
-            Directory.CreateDirectory(workDir);
+            try
+            {
+                Directory.CreateDirectory(workDir);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)   // took the whole bar down (review 12-22)
+            {
+                ShowLaunchFailure(ex.Message, question);
+                return false;
+            }
         }
 
         // Only IsleBar's own folder is marked trusted: for a folder the person picked (a repository just cloned, say) the agent's
@@ -831,7 +846,9 @@ public sealed partial class MainWindow : Window
             }
             else if (_settings.Agent == AgentKind.Claude)
             {
-                FolderTrust.Ensure(Path.Combine(home, ".claude.json"), workDir);
+                // with CLAUDE_CONFIG_DIR set, Claude Code keeps this file in that folder (review 12-22)
+                var claudeHome = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } moved ? moved : home;
+                FolderTrust.Ensure(Path.Combine(claudeHome, ".claude.json"), workDir);
             }
         }
 
@@ -1001,13 +1018,22 @@ public sealed partial class MainWindow : Window
             RetryAttachIfNeeded();
             FollowRealSearchBox();
             RefreshBesideColor();
-            if (DateTimeOffset.UtcNow - _lastPrune > TimeSpan.FromMinutes(1))
+            // A gap this long between ticks means the PC slept: a timer that ended meanwhile still gets its "done" and its chime
+            // (it had vanished without either when the wake came more than ten seconds after the end — review 12-22)
+            var tickAt = DateTimeOffset.UtcNow;
+            if (_lastTickAt != default && tickAt - _lastTickAt > TimeSpan.FromSeconds(10))
             {
-                _lastPrune = DateTimeOffset.UtcNow;
+                _activities.NoteWake(_lastTickAt, tickAt);
+            }
+
+            _lastTickAt = tickAt;
+            if (tickAt - _lastPrune > TimeSpan.FromMinutes(1))
+            {
+                _lastPrune = tickAt;
                 _activities.PruneDead(_lastPrune);   // so finished timer files don't pile up
             }
 
-            var items = _activities.Read(DateTimeOffset.UtcNow).ToList();
+            var items = _activities.Read(tickAt).ToList();
             AdvancePomodoros(items);
             ChimeFinishedTimers(items);
             DismissSeenAgents(items);   // first, so a completion whose terminal is already gone is cleared without a chime
@@ -1070,19 +1096,18 @@ public sealed partial class MainWindow : Window
                 return;
             }
 
-            // Music is the long-running island and its only per-tick change is the progress bar, which now advances ~once a second
-            // (the media watcher is event-driven). So skip its re-render when nothing visible changed — the title marquee keeps
-            // scrolling on the compositor regardless. Timers still draw every tick for a smooth ring; a quick sig catches the rest.
-            var musicPrimary = change is IslandAnimator.Change.None && !_hovering && !_typing
-                ? _snapshot.Primary is { Kind: ActivityKind.Music } m ? m : null
+            // Most of the time nothing on the pill changes: idle, an agent working for minutes, a notice, a paused song. Drawing it
+            // anyway laid the pill out and rebuilt its text four times a second all day (6.6 % of a core while an agent worked,
+            // measured 12-22). So skip the draw when nothing visible changed — the marquee, the bars and the breathing icon run on
+            // the compositor regardless. Timers and transfers still draw every tick. A full draw every few seconds stays as a net
+            // for anything the signature doesn't know about.
+            var steady = change is IslandAnimator.Change.None && !_hovering && !_typing && !_dropHover && _compose is null
+                ? SteadyRenderSig()
                 : null;
-            if (musicPrimary is not null && MusicRenderSig(musicPrimary) == _lastMusicSig)
+            if (steady is null || steady != _lastSteadySig || tickAt - _lastFullRender >= FullRenderEvery)
             {
-                // nothing visible changed for the music island this tick — don't re-render
-            }
-            else
-            {
-                _lastMusicSig = musicPrimary is null ? null : MusicRenderSig(musicPrimary);
+                _lastSteadySig = steady;
+                _lastFullRender = tickAt;
                 RenderIsland();
             }
 
@@ -1517,9 +1542,32 @@ public sealed partial class MainWindow : Window
     /// <summary>The finished task behind <see cref="_backgroundDoneKey"/> (what a click on the pill acknowledges while music holds it).</summary>
     private ActivityState? _backgroundDone;
 
-    private string? _lastMusicSig;
+    private string? _lastSteadySig;
+    private DateTimeOffset _lastFullRender;
+    private static readonly TimeSpan FullRenderEvery = TimeSpan.FromSeconds(5);
 
-    /// <summary>The fields that decide how the music island looks; when unchanged tick-to-tick, the re-render is skipped.</summary>
+    /// <summary>
+    /// Everything that decides how the pill looks while its content stands still; when unchanged tick-to-tick, the re-render is
+    /// skipped. Null for content that moves by itself (timers, transfers): those draw every tick.
+    /// </summary>
+    private string? SteadyRenderSig()
+    {
+        var state = _snapshot.Primary;
+        if (state is not null && state.Kind is not (ActivityKind.Music or ActivityKind.AgentWorking or ActivityKind.AgentDone
+                or ActivityKind.AgentPermission or ActivityKind.Notice))
+        {
+            return null;
+        }
+
+        static int Same(object? o) => o is null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o);
+        return string.Join("|",
+            state is null ? "idle" : MusicRenderSig(state), state?.Kind, state?.Title, state?.State, state?.Glyph, state?.Agent, state?.IsPaused,
+            // a title that has finished its lap goes back to its "…" look on the next draw
+            _marqueeRunning, _mode, _settings.Agent, _settings.StyleGlass,
+            Same(_theme), Same(_text), DoneColor, Same(_claudeGlyph), Same(CodexGlyph.Source), Same(AntigravityGlyph.Source));
+    }
+
+    /// <summary>The fields that decide how the music island looks.</summary>
     // The text slot's width is part of it: coming back from typing, the columns are still animating when the island first renders,
     // so the title clip was set to a mid-animation (too wide) width and — with re-renders skipped — the scrolling title ran under
     // the now-playing bars (found 10-01 right after sending a prompt).
@@ -1839,6 +1887,11 @@ public sealed partial class MainWindow : Window
         }
 
         var codex = state.AgentLabel == "Codex";
+        if (codex)
+        {
+            RequestCodexMark();   // a Codex alert on screen without the Store mark asks for it again (paced, no I/O here)
+        }
+
         var antigravity = state.AgentLabel == "Antigravity";
         if (state.AgentLabel != "Claude" && !codex && !antigravity)
         {
@@ -2487,10 +2540,10 @@ public sealed partial class MainWindow : Window
     {
         _claudeGlyph = ClaudeGlyph.Create(
             ClaudeExecutable.Resolve(AgentProfiles.Get(AgentKind.Claude)), DpiSetup.Px(21), _theme.Icon);
-        _codexMarkLoad++;
         if (CodexMark.Find(CodexMark.DefaultRoots(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
                 ThemeColors.FromSystem().Light) is { } blossom)
         {
+            _codexMarkRetry.Reset();   // a Store read still running or waiting is now stale
             CodexGlyph.Source = new Microsoft.UI.Xaml.Media.Imaging.SvgImageSource(new Uri(blossom));
             _codexMarkFromStore = false;
         }
@@ -2499,7 +2552,7 @@ public sealed partial class MainWindow : Window
             // The mark from the Store app is read and repainted off the UI thread. The current picture stays until then: cleared
             // first, the plain chat glyph showed in its place for a moment on every theme change (review 11-03).
             _codexMarkFromStore = true;
-            _ = LoadStoreCodexMarkAsync(_codexMarkLoad, _theme.Icon);
+            _ = LoadStoreCodexMarkAsync(_codexMarkRetry.Begin(), CodexMarkSize);
         }
 
         // Antigravity: the IDE's own one-colour mark, as it ships (not repainted), like the Codex extension's
@@ -2526,25 +2579,127 @@ public sealed partial class MainWindow : Window
     /// <summary>The Codex mark is (being) taken from the Store app rather than the VS Code extension.</summary>
     private bool _codexMarkFromStore;
 
-    /// <summary>Counts <see cref="LoadAgentMarks"/> calls, so a slower read for an older theme doesn't land after a newer one.</summary>
-    private int _codexMarkLoad;
+    /// <summary>
+    /// Paces the Store reads of the Codex mark. Right after sign-in the Store app may not be readable yet: a failed read is
+    /// tried again with growing delays, one read at a time; once those run out, only a switch into Codex or a Codex alert
+    /// tries again. Repeated alerts respect the cooldown. Each <see cref="LoadAgentMarks"/> starts a new generation, so a slower read for an older
+    /// theme doesn't land after a newer one.
+    /// </summary>
+    private readonly ReadRetryPolicy _codexMarkRetry = new(
+        [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(45), TimeSpan.FromMinutes(2)],
+        TimeSpan.FromMinutes(2));
+
+    /// <summary>Store masks read this session, by pixel size: a theme change repaints one without reading the logo again.</summary>
+    private readonly Dictionary<int, byte[]> _codexMasks = new();
+
+    /// <summary>Whether <see cref="UpdateLeadIcon"/> last ran for Codex, so only a switch into Codex asks again for a missing mark.</summary>
+    private bool _codexLead;
+
+    /// <summary>The Store mark's pixel size: the 20×20 image with its -1.5 margins.</summary>
+    private static int CodexMarkSize => DpiSetup.Px(23);
+
+    /// <summary>
+    /// Asks again for a Store mark still missing at this size — on a switch into Codex or a Codex alert on screen. Safe on the
+    /// polling path: no I/O here, and <see cref="_codexMarkRetry"/> lets one read run at a time, with a cooldown after a burst
+    /// that gave up.
+    /// </summary>
+    private void RequestCodexMark(bool agentChanged = false)
+    {
+        if (!_codexMarkFromStore || CodexGlyph.Source is not null || _watchdog.Quitting || _codexMarkRetry.IsBusy)
+        {
+            return;
+        }
+
+        var size = CodexMarkSize;
+        if (_codexMasks.ContainsKey(size))
+        {
+            return;
+        }
+
+        // An explicit switch can try immediately even after the previous sequence ran out.
+        if (agentChanged)
+        {
+            _codexMarkRetry.Reset();
+        }
+
+        if (_codexMarkRetry.TryTrigger(TimeSpan.FromMilliseconds(Environment.TickCount64)))
+        {
+            _ = LoadStoreCodexMarkAsync(_codexMarkRetry.Generation, size);
+        }
+    }
 
     /// <summary>
     /// No VS Code extension: take the mark from OpenAI's ChatGPT app (Microsoft Store) instead — read off the UI thread,
-    /// painted in the theme's icon colour like the Claude spark.
+    /// painted in the theme's icon colour like the Claude spark. A mask read before at this size is only repainted. A failed
+    /// read is retried as <see cref="_codexMarkRetry"/> allows and never clears the current picture; a result for an older
+    /// generation (newer theme, extension found) is dropped, success or not.
     /// </summary>
-    private async Task LoadStoreCodexMarkAsync(int load, Windows.UI.Color color)
+    private async Task LoadStoreCodexMarkAsync(int generation, int size)
     {
-        var size = DpiSetup.Px(23);   // the 20×20 image with its -1.5 margins
-        var alpha = await Task.Run(() => CodexStoreMark.ReadMask(size));
-        if (load != _codexMarkLoad || !_codexMarkFromStore)
+        while (true)
         {
-            return;   // a newer load has taken over
-        }
+            CodexStoreMark.Result read;
+            if (_codexMasks.TryGetValue(size, out var cached))
+            {
+                await Task.Yield();   // repainted once the caller is done, as after a read
+                read = new(cached, null);
+            }
+            else
+            {
+                read = await Task.Run(() => CodexStoreMark.Read(size));
+            }
 
-        CodexGlyph.Source = alpha is null ? null : ClaudeGlyph.Paint(alpha, size, color);
-        UpdateLeadIcon();
-        UpdateTabHint();
+            if (_watchdog.Quitting)
+            {
+                return;
+            }
+
+            var step = _codexMarkRetry.Complete(generation, read.Mask is not null, TimeSpan.FromMilliseconds(Environment.TickCount64));
+            if (step.Outcome == ReadRetryOutcome.Stale)
+            {
+                return;   // a newer load has taken over
+            }
+
+            if (read.Mask is { } mask)
+            {
+                _codexMasks[size] = mask;
+                CodexGlyph.Source = ClaudeGlyph.Paint(mask, size, _theme.Icon);
+                // Keep the current alert, drag hint and animation intact. A swap renders its new state on completion.
+                if (!_swapping && (!_dropHover || _typing))
+                {
+                    if (!_snapshot.IsActive || _typing || _compose is not null)
+                    {
+                        UpdateLeadIcon();
+                    }
+                    else if (_snapshot.Primary is { AgentLabel: "Codex" } state)
+                    {
+                        ShowAgentMark(state);
+                    }
+                }
+
+                UpdateTabHint();
+                return;
+            }
+
+            // Logged on a burst's first failure and when it gives up: the stage only
+            if (step.Failures == 1 || step.Outcome == ReadRetryOutcome.GaveUp)
+            {
+                TaskbarHost.Log(step.Outcome == ReadRetryOutcome.GaveUp
+                    ? $"Codex mark: Store read gave up at {read.FailedStage} after {step.Failures} tries"
+                    : $"Codex mark: Store read failed at {read.FailedStage}, retrying");
+            }
+
+            if (step.Outcome != ReadRetryOutcome.Retry)
+            {
+                return;
+            }
+
+            await Task.Delay(step.Delay);
+            if (_watchdog.Quitting || !_codexMarkRetry.TryResume(generation))
+            {
+                return;   // quitting, or a newer load took over while waiting
+            }
+        }
     }
 
     /// <summary>
@@ -2832,17 +2987,9 @@ public sealed partial class MainWindow : Window
     /// <summary>Removes the currently shown item (cancel a timer, clear a finished alert).</summary>
     private void DismissPrimary()
     {
-        if (_snapshot.Primary?.SourcePath is not { } path)
+        if (_snapshot.Primary is { SourcePath: { } path } shown)
         {
-            return;
-        }
-
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
+            DeleteState(path, shown.UpdatedAt);   // not if the agent just wrote something newer into it (review 12-22)
         }
     }
 
@@ -2929,7 +3076,7 @@ public sealed partial class MainWindow : Window
     private void UpdateRecentHover()
     {
         var now = DateTimeOffset.UtcNow;
-        var onPill = NativeMethods.GetCursorPos(out var cursor) && Inside(_taskbar.OuterWindow, cursor);
+        var onPill = NativeMethods.GetCursorPos(out var cursor) && Inside(_taskbar.OuterWindow, cursor) && PillShowsAt(cursor);
         if (_recentFlyout is { HoverMode: true } open)
         {
             if (_typing || _menuOpen)
@@ -2995,6 +3142,17 @@ public sealed partial class MainWindow : Window
             .TransformBounds(new Windows.Foundation.Rect(0, 0, HoverActions.ActualWidth, HoverActions.ActualHeight));
         var scale = root.RasterizationScale;
         return cursor.X >= pill.Left + (box.Left * scale) && cursor.X < pill.Left + (box.Right * scale);
+    }
+
+    /// <summary>
+    /// The pill is what the mouse sees at this point, not only where it sits: a full-screen video or game covers the taskbar, and the
+    /// cursor resting at the pill's spot under it opened the recent list over the video (user 12-12).
+    /// </summary>
+    private bool PillShowsAt(NativeMethods.POINT point)
+    {
+        var hit = NativeMethods.WindowFromPoint(point);
+        var pill = _taskbar.OuterWindow;
+        return hit == pill || NativeMethods.IsChild(pill, hit);
     }
 
     private static bool Inside(IntPtr window, NativeMethods.POINT point)
@@ -3091,6 +3249,25 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
+    /// The settings at start. A backup, sync client or antivirus can hold the file for a few seconds right after sign-in; starting on
+    /// the defaults then showed a bar that had forgotten everything (review 12-22). If it stays locked, the bar starts on the defaults
+    /// but never saves them (<see cref="ConfigStore.HoldsDefaultsForUnreadableFile"/>).
+    /// </summary>
+    private IsleBarSettings LoadSettingsPatiently()
+    {
+        for (var attempt = 0; attempt < 12; attempt++)   // each try waits up to ~0.6 s itself
+        {
+            if (_store.TryLoad() is not null)
+            {
+                return _store.Load();
+            }
+        }
+
+        TaskbarHost.Log("settings: the file stayed locked — starting on the defaults, nothing will be saved over it");
+        return _store.Load();
+    }
+
+    /// <summary>
     /// The model list check writes the lists to the file in the background; keep them current in memory too, or the next save
     /// (a launch, a settings change) wrote the old ones back (review 10-03).
     /// </summary>
@@ -3155,6 +3332,13 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void UpdateLeadIcon()
     {
+        var codexSelected = _settings.Agent == AgentKind.Codex;
+        if (codexSelected && !_codexLead)
+        {
+            RequestCodexMark(agentChanged: true);
+        }
+
+        _codexLead = codexSelected;
         var island = _snapshot.IsActive && !_typing && _compose is null;   // composing counts as typing (agent mark, not the island icon)
         var agentIcon = !island && _mode == BarMode.Claude;
         var spark = agentIcon && _settings.Agent == AgentKind.Claude && _claudeGlyph is not null;
@@ -3407,6 +3591,7 @@ public sealed partial class MainWindow : Window
     }
 
     private bool _timerChimeSeeded;
+    private DateTimeOffset _lastTickAt;
 
     private readonly HashSet<string> _chimedDone = new();   // agent-done states already sounded, so a finished task chimes once
 
@@ -3451,7 +3636,7 @@ public sealed partial class MainWindow : Window
     // A failed lookup (no visible terminal — e.g. an editor's built-in terminal) is retried after a while rather than kept forever.
     // A background session has no terminal of its own: the terminals it's read from are looked up again every few seconds, since
     // you may attach to it after it finished (11-11).
-    private sealed record DoneTerminals(IntPtr[] Windows, bool Background, DateTimeOffset LookAgain);
+    private sealed record DoneTerminals(IntPtr[] Windows, bool Background, DateTimeOffset LookAgain, int? DesktopPid = null);
 
     private readonly Dictionary<string, DoneTerminals> _doneWindows = new(StringComparer.OrdinalIgnoreCase);
     private readonly Interop.TerminalInputWatch _terminalInput = new();
@@ -3467,7 +3652,16 @@ public sealed partial class MainWindow : Window
         var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // Taken once for every window, then matched to each task: two finished tasks in one terminal (tabs, or a background session
         // read from the same terminal) both clear on that click — taking it per task left the second one green.
-        var touched = _watchedWindows.Where(_terminalInput.TakeTouched).ToHashSet();
+        var touched = new Dictionary<IntPtr, DateTimeOffset>();
+        foreach (var window in _watchedWindows)
+        {
+            if (_terminalInput.TakeTouched(window) is { } when)
+            {
+                touched[window] = when;
+            }
+        }
+
+        var desktop = new Dictionary<IntPtr, List<ActivityState>>();
         foreach (var state in items)
         {
             // A question/permission prompt whose terminal was closed can't be answered any more — clear the orange too.
@@ -3495,18 +3689,37 @@ public sealed partial class MainWindow : Window
 
             present.Add(path);
             _doneWindows.TryGetValue(path, out var found);
-            if (found is null || ((found.Windows.Length == 0 || found.Background) && DateTimeOffset.UtcNow >= found.LookAgain))
+            if (found is null || (found.DesktopPid is { } previous && (pid != previous || !NativeMethods.IsWindow(found.Windows[0])))
+                || ((found.Windows.Length == 0 || found.Background) && DateTimeOffset.UtcNow >= found.LookAgain))
             {
-                found = LookUpTerminals(path, pid, found);
+                found = LookUpTerminals(path, pid, found, state.Agent == AgentKind.Codex);
                 _doneWindows[path] = found;
             }
 
-            if (found.Windows.Any(touched.Contains))
+            if (found.DesktopPid is not null)
+            {
+                var window = found.Windows[0];
+                if (touched.ContainsKey(window))
+                {
+                    if (!desktop.TryGetValue(window, out var tasks))
+                    {
+                        desktop[window] = tasks = [];
+                    }
+
+                    tasks.Add(state);
+                }
+            }
+            else if (found.Windows.Any(touched.ContainsKey))
             {
                 TaskbarHost.Log($"done seen: {Path.GetFileName(path)} (clicked or typed in {(found.Background ? "a terminal it's read from" : "its terminal")})");
                 DeleteState(path, state.UpdatedAt);
                 present.Remove(path);
             }
+        }
+
+        foreach (var (window, tasks) in desktop)
+        {
+            _ = DismissDesktopAsync(window, touched[window], tasks);
         }
 
         foreach (var gone in _doneWindows.Keys.Where(p => !present.Contains(p)).ToList())
@@ -3524,15 +3737,79 @@ public sealed partial class MainWindow : Window
     }
 
     private HashSet<IntPtr> _watchedWindows = [];
+    private readonly Dictionary<IntPtr, DateTimeOffset> _latestDesktopInput = [];
 
-    /// <summary>The finished task's own terminal; for a background session, the terminals it's read from (see AgentWindow.FindViewers).</summary>
-    private static DoneTerminals LookUpTerminals(string path, int pid, DoneTerminals? before)
+    /// <summary>A sidebar click changes routes after mouse-down. Wait for a stable route and acknowledge only that turn.</summary>
+    private async Task DismissDesktopAsync(IntPtr window, DateTimeOffset input, List<ActivityState> tasks)
+    {
+        _latestDesktopInput[window] = input;
+        bool Current() => !_watchdog.Quitting && _latestDesktopInput.GetValueOrDefault(window) == input
+            && _watchedWindows.Contains(window) && NativeMethods.GetForegroundWindow() == window && !NativeMethods.MouseButtonDown();
+
+        try
+        {
+            var pid = tasks[0].Pid!.Value;
+            await Task.Delay(300);
+            if (!Current())
+            {
+                return;
+            }
+
+            var first = await Task.Run(() => CodexDesktopWindow.ActiveThread(window, pid));
+            if (first is null)
+            {
+                return;
+            }
+
+            await Task.Delay(200);
+            if (!Current())
+            {
+                return;
+            }
+
+            var second = await Task.Run(() => CodexDesktopWindow.ActiveThread(window, pid));
+            if (!Current())
+            {
+                return;
+            }
+
+            foreach (var state in tasks)
+            {
+                if (state.Pid == pid && state.SourcePath is { } path && CodexDesktop.Seen(state, input, first, second))
+                {
+                    DeleteState(path, state.UpdatedAt);   // a new prompt or a newer completion wins
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A missing or inaccessible preference must leave the completion available for manual dismissal.
+        }
+        finally
+        {
+            if (_latestDesktopInput.GetValueOrDefault(window) == input)
+            {
+                _latestDesktopInput.Remove(window);
+            }
+        }
+    }
+
+    /// <summary>The task's terminal, its desktop host or the terminals reading a background session.</summary>
+    private static DoneTerminals LookUpTerminals(string path, int pid, DoneTerminals? before, bool codex)
     {
         var now = DateTimeOffset.UtcNow;
         var own = AgentWindow.Find(pid, log: before is null);
         if (own != IntPtr.Zero)
         {
             return new DoneTerminals([own], false, now.AddSeconds(30));
+        }
+
+        if (codex)
+        {
+            var desktop = CodexDesktopWindow.Find(pid);
+            return desktop != IntPtr.Zero
+                ? new DoneTerminals([desktop], false, now.AddSeconds(30), DesktopPid: pid)
+                : new DoneTerminals([], false, now.AddSeconds(30));
         }
 
         if (AgentWindow.FindViewers(pid) is not { } viewers)
@@ -3762,7 +4039,12 @@ public sealed partial class MainWindow : Window
             }
             else
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(hit.FullPath) { UseShellExecute = true });
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(hit.FullPath)
+                {
+                    UseShellExecute = true,
+                    // like opening it from Explorer: a script with relative paths ran in IsleBar's own folder (review 12-22)
+                    WorkingDirectory = Path.GetDirectoryName(hit.FullPath) is { Length: > 0 } folder && Directory.Exists(folder) ? folder : string.Empty,
+                });
             }
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)

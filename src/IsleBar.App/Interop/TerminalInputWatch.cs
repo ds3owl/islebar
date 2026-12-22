@@ -8,7 +8,7 @@ namespace IsleBar.App.Interop;
 /// alone isn't proof you saw it (it may have been left open while you stepped away), and plain mouse movement doesn't count.
 /// <para>
 /// Low-level mouse/keyboard hooks run on their own thread and <b>only while there is a window to watch</b> (a finished task is up).
-/// Nothing about the input is kept — not which key, not where — only "that window got input".
+/// Only the window and the time of the last input are kept until the next poll. No key or position is stored.
 /// </para>
 /// </summary>
 internal sealed class TerminalInputWatch : IDisposable
@@ -28,7 +28,7 @@ internal sealed class TerminalInputWatch : IDisposable
     private readonly object _gate = new();
     private readonly object _life = new();   // Start / Stop never interleave
     private readonly HashSet<IntPtr> _watched = [];
-    private readonly HashSet<IntPtr> _touched = [];
+    private readonly Dictionary<IntPtr, DateTimeOffset> _touched = [];
     private Thread? _thread;
     private uint _threadId;
     private ManualResetEventSlim? _ready;
@@ -40,7 +40,10 @@ internal sealed class TerminalInputWatch : IDisposable
         {
             _watched.Clear();
             _watched.UnionWith(windows.Where(w => w != IntPtr.Zero));
-            _touched.IntersectWith(_watched);
+            foreach (var gone in _touched.Keys.Where(w => !_watched.Contains(w)).ToArray())
+            {
+                _touched.Remove(gone);
+            }
         }
 
         if (windows.Count > 0)
@@ -53,12 +56,12 @@ internal sealed class TerminalInputWatch : IDisposable
         }
     }
 
-    /// <summary>True (once) if <paramref name="window"/> got a click or a key press since the last call.</summary>
-    public bool TakeTouched(IntPtr window)
+    /// <summary>Consume the most recent click or keystroke in this window.</summary>
+    public DateTimeOffset? TakeTouched(IntPtr window)
     {
         lock (_gate)
         {
-            return _touched.Remove(window);
+            return _touched.Remove(window, out var when) ? when : null;
         }
     }
 
@@ -189,7 +192,7 @@ internal sealed class TerminalInputWatch : IDisposable
         {
             if (_watched.Contains(window))
             {
-                _touched.Add(window);
+                _touched[window] = DateTimeOffset.UtcNow;
             }
         }
     }

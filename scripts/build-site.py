@@ -13,6 +13,7 @@ SITE = 'https://ds3owl.github.io/islebar/'
 # lastmod (the day the pages last changed in substance — a build date that moves with every rebuild is ignored by search engines)
 with open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8') as _f:
     VERSION, RELEASED = re.search(r'^## (\d+\.\d+\.\d+) \((\d{4}-\d\d-\d\d)\)', _f.read(), re.M).groups()
+FILM_DAY = '2026-12-09'   # the day the current films were made: change it only when docs/media gets new films
 # code (films, i18n file), url path, html lang / hreflang, og locale, name in its own language
 LANGS = [
     ('en', '', 'en', 'en_US', 'English'),
@@ -99,7 +100,7 @@ def build(code, path, lang, locale, own_name, en):
         '{date}', f'<time datetime="{RELEASED}">{RELEASED}</time>')
     ld_video = json.dumps({
         '@context': 'https://schema.org', '@type': 'VideoObject', 'name': 'IsleBar', 'inLanguage': lang,
-        'description': strip(t['film_text']), 'uploadDate': RELEASED,
+        'description': strip(t['film_text']), 'uploadDate': FILM_DAY,
         'thumbnailUrl': f'{SITE}media/films/IsleBar-{code}-light.jpg',
         'contentUrl': f'{SITE}media/films/IsleBar-{code}-light.mp4',
     }, ensure_ascii=False, indent=2)

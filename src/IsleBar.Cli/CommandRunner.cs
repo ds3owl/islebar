@@ -139,6 +139,7 @@ public static class CommandRunner
         {
             var opts = ArgMap.Parse(args);
             var windows = AgentUsage.FromClaudeStatus(input.ReadToEnd());
+            AgentUsage.RememberReset(ClaudeResetFile(opts), windows, DateTimeOffset.UtcNow);
             if (AgentUsage.ToWarnAbout(windows) is { } high)
             {
                 var warned = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IsleBar", "usage_warned.txt");
@@ -161,6 +162,11 @@ public static class CommandRunner
 
         return ExitOk;
     }
+
+    /// <summary>Where the last known reset of Claude's plan is kept: next to the bar's settings, or in the --dir given (tests).</summary>
+    private static string ClaudeResetFile(ArgMap opts)
+        => Path.Combine(opts.Value("dir") is { Length: > 0 } dir ? dir
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IsleBar"), "claude_reset.txt");
 
     // ---------------- hook ----------------
 
@@ -209,7 +215,7 @@ public static class CommandRunner
                 AgentKind.Codex => opts.Rest.Count > 0 ? AgentHook.FromCodex(opts.Rest[^1]) : AgentHook.FromCodexHook(json),
                 AgentKind.Antigravity => AgentHook.FromAntigravityHook(json, BarLanguage),
                 _ => AgentHook.FromClaude(json, Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR"), SessionTitle.FromTranscript,
-                    BarLanguage),
+                    BarLanguage, () => AgentUsage.RememberedReset(ClaudeResetFile(opts), DateTimeOffset.UtcNow)),
             };
             if (action is null)
             {
@@ -217,6 +223,17 @@ public static class CommandRunner
             }
 
             var store = StoreFor(opts);
+            // Keep an in-flight turn from an older install in its original slot only if its full thread ID matches.
+            if (agent == AgentKind.Codex && action.Id.Length == "codex_".Length + 32)
+            {
+                var previous = action.Id[..("codex_".Length + 8)];
+                if (CodexDesktop.ThreadId(store.ReadById(previous)?.Transcript) is { } oldId
+                    && action.Id == $"codex_{oldId:N}")
+                {
+                    action = action with { Id = previous };
+                }
+            }
+
             if (action.OnlyOver is { } required)
             {
                 if (store.ReadById(action.Id) is not { } current || (current.Kind != required && current.Kind != action.OrOver))
@@ -546,15 +563,16 @@ public static class CommandRunner
             return _values.TryGetValue(name, out var value) ? value : null;
         }
 
+        /// <summary>A number option. Not given = null; given but not a number is an error — it used to be dropped in silence (review 12-22).</summary>
         public long? Long(string name)
-            => Value(name) is { Length: > 0 } text && long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)
-                ? v
-                : null;
+            => Value(name) is not { Length: > 0 } text ? null
+                : long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v
+                : throw new ArgError($"--{name} must be a whole number (got: {text}).");
 
         public double? Double(string name)
-            => Value(name) is { Length: > 0 } text && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
-                ? v
-                : null;
+            => Value(name) is not { Length: > 0 } text ? null
+                : double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && double.IsFinite(v) ? v
+                : throw new ArgError($"--{name} must be a number (got: {text}).");
 
         /// <summary>Reports options dropped because of typos (silently ignoring them leaves no clue why things fail).</summary>
         public void WarnUnknown(TextWriter error)

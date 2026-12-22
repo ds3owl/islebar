@@ -3,7 +3,7 @@
 ; Settings, logs and state in %LOCALAPPDATA%\IsleBar are kept on uninstall (reinstalling picks them up again).
 
 #ifndef AppVersion
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.3.1"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\build\app"
@@ -113,7 +113,7 @@ Filename: "{app}\IsleBar.App.exe"; Flags: nowait; Check: IsRelaunch
 Filename: "taskkill.exe"; Parameters: "/F /IM IsleBar.App.exe"; Flags: runhidden; RunOnceId: "StopBar"
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\setup\restore-banners.ps1"""; \
   Flags: runhidden waituntilterminated; RunOnceId: "RestoreBanners"
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\setup\hooks.ps1"" -Revert"; \
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\setup\hooks.ps1"" -Revert -OnlyThisExe"; \
   Flags: runhidden waituntilterminated; RunOnceId: "RemoveHooks"
 
 [UninstallDelete]

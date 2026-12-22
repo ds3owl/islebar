@@ -100,8 +100,9 @@ still see, from the corner of your eye, where it is.
 
 - **Orange border — it needs you.** The agent is asking for permission or has a question. Answer it in the terminal and
   the pill goes straight back to *working*.
-- **Green border — it is done**, with a soft chime. It stays green until you look at that terminal, click the bar, or
-  close the session, so you won't miss it after a coffee break.
+- **Green border — it is done**, with a soft chime. Click or type in the terminal to clear it. In the Codex desktop
+  app, clicking or typing clears only the open conversation's completion. If IsleBar cannot tell which conversation
+  is open, click the bar to dismiss the alert.
 - Running several sessions? The most urgent one is shown and a small dot tells you there is more.
 - **Usage limits and failures.** When Claude Code or Codex hits its plan's usage limit, the pill says so in red with the time it
   resets ("Claude usage limit · resets at 18:59") and keeps it up until then. A turn stopped by another error (sign-in expired,
@@ -113,8 +114,8 @@ still see, from the corner of your eye, where it is.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/codex-dark.webp"><img src="docs/media/codex-light.webp" width="720" alt="Codex working, then done"></picture></p>
 
-Codex CLI (0.15x and later) gets exactly the same *working · needs you · done*. The Codex mark is read from the Codex
-extension already installed on your PC (VS Code, Cursor, Windsurf); IsleBar ships no OpenAI logo. Effort is sent as
+Codex CLI (0.15x and later) gets the same *working · needs you · done*. IsleBar looks for the Codex mark in your
+editor's Codex extension or the installed OpenAI.Codex app. IsleBar ships no OpenAI logo. Effort is sent as
 `-c model_reasoning_effort=…`, with the levels Codex lists for each model; remote control is not available for Codex.
 
 ### Antigravity, and any AI CLI you add
@@ -399,6 +400,6 @@ IsleBar comes with **no warranty** (see the licence). Third-party parts keep the
 ## Trademarks
 
 - Claude and Claude Code are trademarks of Anthropic. The Claude icon shown in the bar is read at runtime from your own installed `claude.exe`; IsleBar does not ship it.
-- OpenAI and Codex are trademarks of OpenAI. IsleBar ships no OpenAI logo — like the Claude icon, the Codex mark is read at runtime from your own installed Codex extension for VS Code/Cursor; without it a plain Windows glyph is used. IsleBar is not affiliated with or endorsed by OpenAI or Anthropic.
+- OpenAI and Codex are trademarks of OpenAI. IsleBar reads the mark from your installed Codex extension or desktop app and uses a Windows glyph if neither supplies it. IsleBar is not affiliated with or endorsed by OpenAI or Anthropic.
 - Everything and the Everything SDK are by voidtools.
 - Pretendard font by Kil Hyung-jin (orioncactus), bundled under the SIL Open Font License 1.1 — see `Assets/Fonts/Pretendard-OFL.txt`.

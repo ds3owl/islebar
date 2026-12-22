@@ -38,6 +38,23 @@ public sealed class ActivityStore
     /// </summary>
     public TimeSpan TimerHold { get; set; } = TimerDoneLinger;
 
+    private double _sleptAt = double.NaN, _wokeAt = double.NaN;
+
+    /// <summary>The PC slept from <paramref name="sleptAt"/> to <paramref name="wokeAt"/> (the bar's clock stood still).</summary>
+    public void NoteWake(DateTimeOffset sleptAt, DateTimeOffset wokeAt)
+    {
+        _sleptAt = sleptAt.ToUnixTimeMilliseconds() / 1000.0;
+        _wokeAt = wokeAt.ToUnixTimeMilliseconds() / 1000.0;
+    }
+
+    /// <summary><see cref="IsAlive(ActivityState, DateTimeOffset, DateTimeOffset, TimeSpan)"/>, and a plain timer that ended while the
+    /// PC slept counts as ending at the moment it woke.</summary>
+    private bool Alive(ActivityState state, DateTimeOffset updated, DateTimeOffset now)
+        => IsAlive(state, updated, now, TimerHold)
+           || (state.Kind == ActivityKind.Timer && !state.IsPaused && !TimerParser.IsStopwatch(state) && TimerParser.PomodoroPhase(state) is null
+               && state.Due is { } due && due >= _sleptAt && due <= _wokeAt
+               && now.ToUnixTimeMilliseconds() / 1000.0 <= _wokeAt + TimerHold.TotalSeconds);
+
     /// <summary>The <see cref="TimerHold"/> for a setting value in seconds: 0 or less = until you click.</summary>
     public static TimeSpan HoldFor(int seconds)
         => seconds <= 0 || seconds >= TimerMaxLife.TotalSeconds ? TimerMaxLife : TimeSpan.FromSeconds(seconds);
@@ -50,6 +67,10 @@ public sealed class ActivityStore
 
     /// <summary>Maximum file age worth opening (long for timers since they are written only once — one day).</summary>
     private static readonly TimeSpan TimerMaxLife = TimeSpan.FromDays(1);
+
+    /// <summary>The same with room for the longest timer to be seen ending: a 24-hour timer's file is a day old at that moment, so it
+    /// vanished without "done" and could miss its chime (review 12-22).</summary>
+    private static readonly TimeSpan FileMaxAge = TimerMaxLife + TimeSpan.FromMinutes(10);
 
     /// <summary>
     /// Whether to show this item now.
@@ -74,7 +95,10 @@ public sealed class ActivityStore
         {
             // A pomodoro whose phase ended while the PC slept is picked up on waking (the bar starts the next phase then): it
             // used to count as finished-and-gone, so the whole set vanished after any sleep (review 10-03). Not after hours away.
-            var grace = TimerParser.PomodoroPhase(state) is null ? timerHold : PomodoroWakeGrace;
+            // Only timers wait as long as the "after a timer ends" setting says. Notices with an end (a usage limit, the 90%
+            // heads-up) used it too: with "until you click" they covered music and running timers for a day (review 12-22).
+            var grace = state.Kind != ActivityKind.Timer ? TimeSpan.Zero
+                : TimerParser.PomodoroPhase(state) is null ? timerHold : PomodoroWakeGrace;
             return now.ToUnixTimeMilliseconds() / 1000.0 <= due + grace.TotalSeconds;
         }
 
@@ -163,6 +187,11 @@ public sealed class ActivityStore
         _seen.Clear();
         foreach (var source in _sources)
         {
+            if (!Directory.Exists(source.Directory))
+            {
+                continue;   // the second folder rarely exists: asking first spares an exception on every poll (review 12-22)
+            }
+
             string[] files;
             try
             {
@@ -191,8 +220,8 @@ public sealed class ActivityStore
                 _seen.Add(file);
                 var updated = new DateTimeOffset(mtimeUtc, TimeSpan.Zero);
 
-                // if not a timer, filter out old ones before opening the file (most end here)
-                if (now - updated > TimerMaxLife)
+                // filter out old ones before opening the file (most end here)
+                if (now - updated > FileMaxAge)
                 {
                     continue;
                 }
@@ -211,7 +240,7 @@ public sealed class ActivityStore
                     }
                 }
 
-                if (state is null || !IsAlive(state, updated, now, TimerHold))
+                if (state is null || !Alive(state, updated, now))
                 {
                     continue;
                 }
@@ -356,8 +385,8 @@ public sealed class ActivityStore
                 var state = ReadFile(file);
                 var dead = state is null
                     ? now - updated > StaleAfter                  // broken files may be mid-write, so only old ones
-                    : (!IsAlive(state, updated, now, TimerHold) && now - updated > TimerDoneLinger)
-                      || now - updated > TimerMaxLife;            // a stopwatch or paused timer left a day: no longer shown, so not kept forever (review 10-03)
+                    : (!Alive(state, updated, now) && now - updated > TimerDoneLinger)
+                      || now - updated > FileMaxAge;              // a stopwatch or paused timer left a day: no longer shown, so not kept forever (review 10-03)
                 if (dead)
                 {
                     File.Delete(file);

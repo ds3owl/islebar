@@ -56,18 +56,22 @@ public static class CodexMark
         return candidates.OrderByDescending(c => c.Version).Select(c => c.Path).FirstOrDefault();
     }
 
-    /// <summary>Package name prefix of OpenAI's Microsoft Store apps (the ChatGPT app's package is <c>OpenAI.Codex</c>).</summary>
-    public const string StorePackagePrefix = "OpenAI.";
+    /// <summary>The underscore ends the app name in a package full name, excluding helpers such as OpenAI.CodexPrimaryRuntime.</summary>
+    public const string StorePackagePrefix = "OpenAI.Codex_";
 
     /// <summary>
-    /// The best tile logo of the newest OpenAI Store app among <paramref name="packageRoots"/> (install folders, named by the
+    /// The best tile logo of the newest Codex Store app among <paramref name="packageRoots"/> (install folders, named by the
     /// package's full name), or null. The manifest names the logos; of the variants next to them an "unplated" one (the bare mark,
     /// filling the image) wins, then the widest.
     /// Never throws.
     /// </summary>
     public static string? FindStoreLogo(IEnumerable<string> packageRoots)
     {
-        foreach (var root in packageRoots.OrderByDescending(r => PackageVersionOf(Path.GetFileName(r.TrimEnd('\\', '/')))))
+        var apps = packageRoots
+            .Select(root => (Root: root, Name: Path.GetFileName(root.TrimEnd('\\', '/'))))
+            .Where(p => p.Name.StartsWith(StorePackagePrefix, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(p => PackageVersionOf(p.Name));
+        foreach (var (root, _) in apps)
         {
             try
             {

@@ -59,7 +59,7 @@ public class CodexMarkTests
     }
 
     [Fact]
-    public void Store_logo_is_the_widest_unplated_variant_of_the_newest_OpenAI_package()
+    public void Store_logo_is_the_widest_unplated_variant_of_the_newest_Codex_app()
     {
         using var dir = new TempDir();
         var old = Package(dir, "OpenAI.Codex_1.2025.100.0_x64__2p2nqsd0c76g0", ("Square44x44Logo.targetsize-256.png", 256));
@@ -71,6 +71,29 @@ public class CodexMarkTests
 
         Assert.Equal(Path.Combine(current, "Assets", "Square44x44Logo.targetsize-256_altform-unplated.png"),
             CodexMark.FindStoreLogo([old, current]));
+    }
+
+    [Fact]
+    public void A_newer_Codex_runtime_does_not_replace_the_app_mark()
+    {
+        using var dir = new TempDir();
+        var app = Package(dir, "OpenAI.Codex_26.1209.5187.0_x64__2p2nqsd0c76g0",
+            ("Square44x44Logo.targetsize-256_altform-lightunplated.png", 256));
+        var runtime = Package(dir, "OpenAI.CodexPrimaryRuntime.v26-1210-742-0_26.1210.742.0_x64__3k8sg7r9htsxt",
+            ("StoreLogo.png", 256));
+
+        Assert.Equal(Path.Combine(app, "Assets", "Square44x44Logo.targetsize-256_altform-lightunplated.png"),
+            CodexMark.FindStoreLogo([runtime, app]));
+    }
+
+    [Fact]
+    public void A_runtime_alone_is_not_a_source_for_the_Codex_mark()
+    {
+        using var dir = new TempDir();
+        var runtime = Package(dir, "OpenAI.CodexPrimaryRuntime.v26-1210-742-0_26.1210.742.0_x64__3k8sg7r9htsxt",
+            ("StoreLogo.png", 256));
+
+        Assert.Null(CodexMark.FindStoreLogo([runtime]));
     }
 
     [Fact]

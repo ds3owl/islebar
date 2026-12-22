@@ -68,7 +68,9 @@ public static class FolderTrust
             File.Move(temp, claudeJsonPath, overwrite: true);
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        // InvalidOperationException: text cut in the middle of an emoji can't be written back · ArgumentException: a key written twice.
+        // Either used to crash the bar on Enter (review 12-22); Claude simply asks its trust question instead.
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException)
         {
             return false;
         }
@@ -103,6 +105,14 @@ public static class FolderTrust
             if (System.Text.RegularExpressions.Regex.IsMatch(text, @"(?m)^\s*projects\s*="))
             {
                 return false;   // `projects = { ... }` inline — adding a [projects.'x'] table would break the file (code review 10-01)
+            }
+
+            // the folder listed another way ('c:\path' = { … } under [projects], or a dotted key) — a second table for it is invalid
+            // TOML and Codex would stop reading its whole config (review 12-22)
+            if (text.Contains($"'{key}'", StringComparison.OrdinalIgnoreCase)
+                || text.Contains($"\"{key.Replace(@"\", @"\\")}\"", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
             }
 
             var header = $"[projects.'{key}']";

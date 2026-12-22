@@ -136,6 +136,14 @@ internal static partial class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetCursorPos(out POINT point);
 
+    /// <summary>The topmost visible window under a screen point (the deepest child) — what the mouse actually sees there.</summary>
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr WindowFromPoint(POINT point);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsChild(IntPtr parent, IntPtr window);
+
     [StructLayout(LayoutKind.Sequential)]
     internal struct POINT
     {

@@ -11,7 +11,8 @@ internal static class HookConnector
     public const string Command = "islebar:connect";
 
     private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    private static readonly string ClaudeSettings = Path.Combine(Home, ".claude", "settings.json");
+    private static readonly string ClaudeSettings = Path.Combine(   // the folder Claude Code itself uses (review 12-22), like CODEX_HOME below
+        Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } claudeHome ? claudeHome : Path.Combine(Home, ".claude"), "settings.json");
     private static readonly string CodexHooks = Path.Combine(
         Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } codexHome ? codexHome : Path.Combine(Home, ".codex"), "hooks.json");
 

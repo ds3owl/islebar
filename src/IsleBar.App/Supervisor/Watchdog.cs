@@ -53,7 +53,9 @@ internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action
 
             if (startedDpi == 0)
             {
-                startedDpi = TaskbarDpi();   // no taskbar yet when we started — take the first real reading as the baseline
+                // no taskbar yet when we started (Explorer restarting): the bar was laid out with the system scale, so that is the
+                // baseline — taking the first real reading hid a mismatch and the pill kept the wrong size (review 12-22)
+                startedDpi = (uint)Math.Round(DpiSetup.Scale * 96);
             }
 
             var verdict = HealthCheck.Check(

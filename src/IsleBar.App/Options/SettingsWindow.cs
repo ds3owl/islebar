@@ -576,7 +576,18 @@ internal sealed class SettingsWindow : Window
             var picker = new Windows.Storage.Pickers.FolderPicker();
             picker.FileTypeFilter.Add("*");
             WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
-            if (await picker.PickSingleFolderAsync() is { } picked)
+            Windows.Storage.StorageFolder? picked;
+            try
+            {
+                picked = await picker.PickSingleFolderAsync();
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+            {
+                AppLog.Write("folder picker: " + ex.Message);   // e.g. running as administrator — closed the whole bar (review 12-22)
+                return;
+            }
+
+            if (picked is not null)
             {
                 _settings.Folder = picked.Path;
                 _settings.RecentFolders = RecentFolders.Add(_settings.RecentFolders, picked.Path);

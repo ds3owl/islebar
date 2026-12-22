@@ -55,7 +55,7 @@ internal static class AppIcon
         ImageSource? source = null;
         try
         {
-            var bitmap = LoadSoftwareBitmap(aumid);
+            var bitmap = await Task.Run(() => LoadSoftwareBitmap(aumid));   // 20–100 ms each: a fresh result list froze typing (review 12-22)
             if (bitmap is not null)
             {
                 var wic = new SoftwareBitmapSource();

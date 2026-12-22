@@ -316,11 +316,17 @@ internal sealed class IslandAnimator
 
     private void StartBreath(Visual visual)
     {
-        var ease = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.37f, 0f), new Vector2(0.63f, 1f));
+        // Ten steps a second along the same sine instead of every frame. An agent works for minutes to hours, and the smooth fade
+        // kept this process and Windows' own compositor drawing 60 frames a second all that time (measured 12-22, of one core:
+        // the bar 5.4 % → 2.5 %, dwm.exe 11.6 % → 8.5 %). On an icon this small the steps don't show.
+        const int steps = 18;
+        var hold = _compositor.CreateStepEasingFunction(1);
         var fade = _compositor.CreateScalarKeyFrameAnimation();
-        fade.InsertKeyFrame(0f, 1f);
-        fade.InsertKeyFrame(0.5f, 0.55f, ease);
-        fade.InsertKeyFrame(1f, 1f, ease);
+        for (var i = 0; i <= steps; i++)
+        {
+            fade.InsertKeyFrame((float)i / steps, 0.775f + (0.225f * MathF.Cos(2 * MathF.PI * i / steps)), hold);
+        }
+
         fade.Duration = TimeSpan.FromMilliseconds(1800);
         fade.IterationBehavior = AnimationIterationBehavior.Forever;
         fade.DelayTime = TimeSpan.FromMilliseconds(600);   // after the entrance pop settles

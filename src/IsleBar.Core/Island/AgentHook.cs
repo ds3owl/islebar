@@ -17,7 +17,7 @@ public sealed record HookAction(string Id, ActivityState? Write, ActivityKind? O
 /// <c>Stop</c> = answer finished → ✅, <c>SessionEnd</c> = clear.</item>
 /// <item>Codex <c>notify</c> (JSON as the last argument): <c>agent-turn-complete</c> → ✅.</item>
 /// </list>
-/// One item per session (<c>agent_first8charsOfSession</c>) — done overwrites the permission prompt so both never linger together.
+/// One item per session — done overwrites the permission prompt so both never linger together.
 /// Anything unknown gives null (do nothing). <b>A hook must never block the agent</b>, so no exceptions are thrown.
 /// </summary>
 public static class AgentHook
@@ -31,8 +31,9 @@ public static class AgentHook
     /// Done notices show no folder either when there is no name (user feedback: no need to show the folder name on completion).
     /// </param>
     /// <param name="text">Strings for the usage-limit notice (the bar's language); English if not given.</param>
+    /// <param name="limitReset">When the plan's limit lifts, from the last status line reading — StopFailure itself doesn't say.</param>
     public static HookAction? FromClaude(string? json, string? projectDir = null, Func<string?, string?>? titleOf = null,
-        Localization.LanguageStrings? text = null)
+        Localization.LanguageStrings? text = null, Func<DateTimeOffset?>? limitReset = null)
     {
         if (Parse(json) is not { } root)
         {
@@ -84,15 +85,17 @@ public static class AgentHook
             }, OnlyOver: ActivityKind.AgentPermission),
             "Stop" => new HookAction(id, Done(AgentKind.Claude, title)),
             // the turn failed: the usage limit (red until it resets) or another error (login, billing, busy servers…) — user 10-03
-            "StopFailure" => new HookAction(id, AgentNotices.ClaudeReason(Text(root, "error_type")) is { } reason
+            // Claude Code calls the field "error" (hooks reference); reading "error_type" showed every failure as "stopped by an
+            // error", the usage limit too (review 12-22)
+            "StopFailure" => new HookAction(id, AgentNotices.ClaudeReason(Text(root, "error") ?? Text(root, "error_type")) is { } reason
                 ? AgentNotices.Stopped(AgentKind.Claude, reason, text, DateTimeOffset.UtcNow)
-                : AgentNotices.UsageLimit(AgentKind.Claude, ResetTime(root), text, DateTimeOffset.UtcNow)),
+                : AgentNotices.UsageLimit(AgentKind.Claude, ResetTime(root) ?? limitReset?.Invoke(), text, DateTimeOffset.UtcNow)),
             "SessionEnd" => new HookAction(id, null),
             _ => null,
         };
     }
 
-    /// <summary>When Claude Code's usage limit lifts (StopFailure's <c>rate_limit.reset_time</c>, Unix seconds). Null if not given.</summary>
+    /// <summary>When Claude Code's usage limit lifts, if the event says so (<c>rate_limit.reset_time</c>, Unix seconds). Null if not given.</summary>
     private static DateTimeOffset? ResetTime(JsonObject root)
         => (root["rate_limit"] as JsonObject)?["reset_time"] is JsonValue v && v.TryGetValue(out long epoch)
             ? AgentUsage.FromUnixTime(epoch)
@@ -238,7 +241,7 @@ public static class AgentHook
     /// Without the field (older versions) every non-idle notification counts, as before.
     /// </summary>
     private static bool NeedsAnswer(JsonObject root)
-        => Text(root, "notification_type") is not { } type || type is "permission_prompt" or "elicitation_dialog";
+        => Text(root, "notification_type") is not { } type || type is "permission_prompt" or "elicitation_dialog" or "elicitation_url_dialog";
 
     private static bool IsInterrupt(JsonObject root)
         => root["is_interrupt"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
@@ -260,6 +263,12 @@ public static class AgentHook
     /// <summary>An id usable as a file name. Just the agent name if there is no session id.</summary>
     public static string IdFor(string agent, string? session)
     {
+        // Codex desktop threads opened close together can share the first eight digits of their time-based IDs.
+        if (agent == AgentKind.Codex && Guid.TryParseExact(session, "D", out var thread))
+        {
+            return $"codex_{thread:N}";
+        }
+
         var clean = new string((session ?? string.Empty).Where(char.IsAsciiLetterOrDigit).Take(8).ToArray());
         return clean.Length == 0 ? $"{agent}_agent" : $"{agent}_{clean}";
     }

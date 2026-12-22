@@ -7,24 +7,56 @@
 param(
     [switch]$Apply,
     [switch]$Revert,
-    [string]$SettingsPath = (Join-Path $env:USERPROFILE '.claude\settings.json'),
+    [switch]$OnlyThisExe,   # with -Revert: only hooks that call this very islebar.exe (the uninstaller — the Store version's stay)
+    [string]$SettingsPath = (Join-Path ($(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' })) 'settings.json'),
     [string]$CodexConfig = (Join-Path ($(if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' })) 'config.toml'),
     [string]$Exe = (Join-Path $env:LOCALAPPDATA 'IsleBar\bin\islebar.exe'),
     [string]$GeminiHome = (Join-Path $env:USERPROFILE '.gemini')
 )
 
 $ErrorActionPreference = 'Stop'
-$command = '"' + $Exe + '" hook'
+# Claude Code runs a command in Git Bash, or in PowerShell when Git Bash isn't installed — where a quoted path followed by a word is a
+# syntax error, so no light ever came on (review 12-22). Forward slashes without quotes work in both; a path with spaces or other
+# special characters needs quotes, and then PowerShell needs its call operator and Claude Code has to be told the shell.
+$plain = $Exe -match '^[A-Za-z]:[\\/][^\s"''`$&|<>;(){}\[\],@#%!*?~^=]+$'
+function Has-GitBash {
+    if ($env:CLAUDE_CODE_GIT_BASH_PATH) { return (Test-Path $env:CLAUDE_CODE_GIT_BASH_PATH) }
+    $git = Get-Command git.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    $places = @("$env:ProgramFiles\Git\bin\bash.exe", "${env:ProgramFiles(x86)}\Git\bin\bash.exe", "$env:LOCALAPPDATA\Programs\Git\bin\bash.exe")
+    if ($git) { $places += Join-Path (Split-Path (Split-Path $git.Source -Parent) -Parent) 'bin\bash.exe' }
+    return [bool]($places | Where-Object { Test-Path $_ })
+}
+$shell = $null
+if ($plain) { $call = $Exe.Replace('\', '/') }
+elseif (Has-GitBash) { $call = '"' + $Exe + '"' }
+else { $call = '& "' + $Exe + '"'; $shell = 'powershell' }
+$command = $call + ' hook'
 # Claude Code hands its plan usage only to a status line command — ours shows "5h 42% | 7d 17%" there and lets the bar warn at
 # 90% (10-03). Added only when no status line is set (someone's own is never replaced); removed again only if it is ours.
-$statusCommand = '"' + $Exe + '" statusline'
-function Is-OurStatus($s) { $s -and $s.command -like '*\islebar.exe*statusline*' }
+$statusCommand = $call + ' statusline'
+# Ours = exactly a command we write (now or in an earlier version). Anything longer is someone's own line that also calls islebar —
+# it used to be overwritten on connect and deleted on disconnect (review 12-22).
+$ourCall = '^\s*(?:&\s*)?(?:"(?<exe>[^"|;&<>]*[\\/]islebar\.exe)"|(?<exe>[^\s"|;&<>]*[\\/]islebar\.exe))\s+'
+function Is-ThisExe($path) { -not ($Revert -and $OnlyThisExe) -or ($path.Replace('/', '\') -eq $Exe.Replace('/', '\')) }
+function Is-OurStatus($s) { $s -and ([string]$s.command -match ($ourCall + 'statusline\s*$')) -and (Is-ThisExe $Matches['exe']) }
 # Notification = permission/question (orange) · Stop = answer finished (green) · SessionEnd = clear ·
 # UserPromptSubmit = working · PostToolUse/PostToolUseFailure = a question was answered → back to working · StopFailure (rate_limit) = usage limit (red, until it resets)
 $events = @('Notification', 'Stop', 'StopFailure', 'SessionEnd', 'UserPromptSubmit', 'PostToolUse', 'PostToolUseFailure')
 
 # Setup build: ...\IsleBar\bin\islebar.exe · Store build: ...\Microsoft\WindowsApps\islebar.exe (app execution alias) — both are ours
-function Is-Ours($h) { $h.command -like '*\islebar.exe*hook*' }
+function Is-Ours($h) {
+    $c = [string]$h.command
+    # the Codex line reads stdin and pipes it in; its first versions differed only in what came before the pipe
+    (($c -match ($ourCall + 'hook(?:\s+--agent\s+\w+)?\s*$')) -or
+     ($c -match '^\s*(?:\[Console\]|\$d\b|\$input\b|\$OutputEncoding)[^|]*\|\s*&\s*"(?<exe>[^"]*[\\/]islebar\.exe)"\s+hook\s+--agent\s+codex\s*$')) -and
+    (Is-ThisExe $Matches['exe'])
+}
+function Set-Command($h, $cmd, $limit, $sh) {
+    $h | Add-Member -NotePropertyName command -NotePropertyValue $cmd -Force
+    $h | Add-Member -NotePropertyName timeout -NotePropertyValue $limit -Force
+    if ($sh) { $h | Add-Member -NotePropertyName shell -NotePropertyValue $sh -Force }
+    elseif ($h.PSObject.Properties['shell']) { $h.PSObject.Properties.Remove('shell') }
+}
 
 # Takes our hooks out of a "hooks" object; groups we don't recognise and everyone else's hooks stay as they are.
 function Remove-OurHooks($hooks) {
@@ -62,9 +94,11 @@ if (Test-Path (Split-Path $SettingsPath -Parent)) {
             $has = $false
             # already there → bring the command up to date (a reinstall must replace an older build's command, not keep it)
             # a time limit like the Codex hooks: Claude Code's default would wait a minute if the hook ever hung (reinstall test 10-03)
-            foreach ($g in $groups) { foreach ($h in @($g.hooks)) { if (Is-Ours $h) { $has = $true; $h | Add-Member -NotePropertyName command -NotePropertyValue $command -Force; $h | Add-Member -NotePropertyName timeout -NotePropertyValue 10 -Force } } }
+            foreach ($g in $groups) { foreach ($h in @($g.hooks)) { if (Is-Ours $h) { $has = $true; Set-Command $h $command 10 $shell } } }
             if ($has) { continue }
-            $entry = [pscustomobject]@{ hooks = @([pscustomobject]@{ type = 'command'; command = $command; timeout = 10 }) }
+            $ours = [pscustomobject]@{ type = 'command' }
+            Set-Command $ours $command 10 $shell
+            $entry = [pscustomobject]@{ hooks = @($ours) }
             if ($json.hooks.PSObject.Properties[$e]) { $json.hooks.$e = @($groups) + $entry }
             else { $json.hooks | Add-Member -NotePropertyName $e -NotePropertyValue @($entry) }
         }

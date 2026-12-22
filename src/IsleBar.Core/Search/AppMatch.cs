@@ -37,8 +37,10 @@ public static class AppMatch
         }
 
         var file = FileName(id);
-        if (file.StartsWith("unins", StringComparison.OrdinalIgnoreCase) || file.Contains("uninstall", StringComparison.OrdinalIgnoreCase)
-            || app.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase))
+        // "Uninstall X" and its unins000.exe / uninstall.exe — but not apps that are uninstallers themselves ("Revo Uninstaller"),
+        // which could never be found (review 12-22)
+        if (System.Text.RegularExpressions.Regex.IsMatch(file, @"^(unins\d*|uninst(all)?)\.(exe|lnk)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            || System.Text.RegularExpressions.Regex.IsMatch(app.Name, @"\buninstall\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
         {
             return false;
         }

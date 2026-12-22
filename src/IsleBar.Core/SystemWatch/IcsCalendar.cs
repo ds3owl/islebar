@@ -528,7 +528,7 @@ public static class IcsSchedule
         var result = new List<IcsOccurrence>();
         foreach (var e in list)
         {
-            foreach (var start in Starts(e, from, to))
+            foreach (var start in SafeStarts(e, from, to))
             {
                 if (start < from || start > to)
                 {
@@ -547,6 +547,25 @@ public static class IcsSchedule
         }
 
         return [.. result.OrderBy(o => o.Start)];
+    }
+
+    /// <summary>One event with an impossible rule (a huge INTERVAL runs past the year 9999) must not silence the whole calendar (review 12-22).</summary>
+    private static List<DateTimeOffset> SafeStarts(IcsEvent e, DateTimeOffset from, DateTimeOffset to)
+    {
+        var starts = new List<DateTimeOffset>();
+        try
+        {
+            foreach (var start in Starts(e, from, to))
+            {
+                starts.Add(start);
+            }
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            // keep what came before the calendar ran out
+        }
+
+        return starts;
     }
 
     private static IEnumerable<DateTimeOffset> Starts(IcsEvent e, DateTimeOffset from, DateTimeOffset to)

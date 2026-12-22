@@ -49,8 +49,10 @@ service for that list with your sign-in, as it does whenever you use it; IsleBar
 password manager, or that looks like a password, is masked.</li>
 <li><b>Microphone and camera</b> — whether one is in use and by which app (from Windows' privacy settings), for the small dot.</li>
 <li><b>Windows notifications</b> (off by default) — new notifications from Windows' local notification list, to show them on the bar.</li>
-<li><b>Keyboard and mouse activity</b> — only <i>that</i> you clicked or typed in an agent's terminal, to know you have seen a
-finished task. What you type is never read.</li>
+<li><b>Keyboard and mouse activity</b> — while a completion is waiting, IsleBar checks which agent window received a click
+or keystroke and when. It does not record the keys or click positions. For the Codex desktop app, it reads the last
+conversation ID from the app's local navigation settings to clear only the matching completion. This check does not
+read messages or change Codex settings.</li>
 <li><b>File search</b> — your search text goes to Everything (voidtools) on your own PC.</li>
 <li>Battery, Bluetooth devices, network state, Focus sessions and CPU/memory load — for the short notices.</li>
 </ul>
@@ -114,8 +116,9 @@ and fix bugs. They are kept only as long as the Sentry plan keeps them (at most 
 보이는 내용은 가립니다.</li>
 <li><b>마이크·카메라</b> — 사용 중인지, 어떤 앱이 쓰는지(Windows 개인정보 설정 기준). 작은 점을 표시하는 데 씁니다.</li>
 <li><b>Windows 알림</b>(기본 꺼짐) — Windows가 PC에 보관하는 알림 목록에서 새 알림을 읽어 바에 보여 줍니다.</li>
-<li><b>키보드·마우스 활동</b> — 에이전트 터미널에서 클릭하거나 입력했다는 <i>사실</i>만 봅니다(완료된 작업을 확인했는지 알기 위해).
-무엇을 입력했는지는 읽지 않습니다.</li>
+<li><b>키보드·마우스 활동</b> — 완료 표시가 남아 있을 때 어느 에이전트 창에서 언제 클릭하거나 입력했는지 확인합니다.
+누른 키나 클릭 위치는 기록하지 않습니다. Codex 데스크톱 앱에서는 해당 대화의 완료 표시만 지우기 위해
+앱이 PC에 저장한 마지막 대화의 식별번호를 확인합니다. 이 과정에서 대화 내용을 읽거나 Codex 설정을 바꾸지 않습니다.</li>
 <li><b>파일 검색</b> — 검색어는 PC에 설치된 Everything(voidtools)으로만 갑니다.</li>
 <li>배터리, 블루투스 기기, 네트워크 상태, 집중 모드, CPU·메모리 부하 — 짧은 알림용입니다.</li>
 </ul>

@@ -66,7 +66,11 @@ internal sealed class LoadWatcher : NoticeWatcher
             {
                 var wasActive = _cpu.Active;
                 var active = _cpu.Update(cpu, now);
-                if (_cpu.Elevated)
+                if (active && wasActive && now >= _cpuUntil)
+                {
+                    // the notice has stepped aside: naming the busiest process would scan them all every 2 s for nothing (review 12-22)
+                }
+                else if (_cpu.Elevated)
                 {
                     _topProcess = TopProcess(now) ?? _topProcess;
                 }

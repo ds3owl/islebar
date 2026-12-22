@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.1 (2026-12-22)
+
+### Changed
+- IsleBar uses less than half the processor time while an agent works (measured on one laptop: 6.6 % of one core before, about
+  2.5 % now), and Windows itself draws less for it. The pill is drawn only when something on it changes, and the breathing icon moves
+  in small steps.
+
+### Fixed
+- Reaching Claude's usage limit now says so and shows when it resets. It used to read "stopped by an error", as did
+  an expired sign-in and a billing problem.
+- Claude Code's hooks work on PCs without Git Bash, and with a custom `CLAUDE_CONFIG_DIR`. Connecting again replaces only
+  IsleBar's own lines, and uninstalling leaves the hooks of a Store copy alone.
+- Settings are no longer replaced by the defaults when the file is locked by another program at start.
+- A timer that ended while the PC slept rings on waking. A timer of 24 hours or more shows its end correctly.
+- Passwords copied in the other nine languages are masked too, a calendar entry with an impossible date no longer
+  silences the rest, and a program's uninstaller can be found by its name.
+- A file opened from search starts in its own folder, like from Explorer.
+- A drop command that opens a normal program no longer keeps the pill on "sending".
+- Choosing a folder while running as administrator, or a work folder that can't be created, no longer closes the bar.
+- On Windows, Codex uses the mark from the installed app even if its runtime package is newer.
+- Clicking or typing in a Codex desktop conversation clears its green completion border. Other conversations
+  keep their own alerts, including threads opened close together. If IsleBar cannot identify the conversation,
+  you can still dismiss the alert on the bar.
+- Hovering over the search box's position behind a full-screen video or game no longer opens recent notices.
+
 ## 0.3.0 (2026-12-09)
 
 ### New
