@@ -9,7 +9,8 @@ namespace IsleBar.App.SystemWatch;
 /// <item>Codex fires no hook when a turn fails (user 10-03) — on the usage limit the pill used to keep saying "working" — but its
 /// record says so (<c>task_complete</c> with an error) and records the plan's usage windows (<c>token_count</c>). A failed turn
 /// replaces the session's item with the red usage-limit or "stopped" notice, and the first time a usage window passes 90% a
-/// short heads-up goes up.</item>
+/// short heads-up goes up. A turn stopped with Esc (<c>turn_aborted</c>) and a refused command fire no hook either: the item is
+/// cleared, or goes back to "working" (<see cref="CodexAsks"/>).</item>
 /// <item>Claude Code fires no Stop hook when the user interrupts it (Esc) — the pill said "working" for hours (review 10-03). Its
 /// transcript gets "[Request interrupted by user]"; the session's item is then cleared.</item>
 /// </list>
@@ -66,20 +67,36 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
                 var id = Path.GetFileNameWithoutExtension(file);
                 var written = File.GetLastWriteTimeUtc(file);   // before reading it — a hook rewriting it after this is noticed below
                 if (!(id.StartsWith("codex_", StringComparison.OrdinalIgnoreCase) || id.StartsWith("claude_", StringComparison.OrdinalIgnoreCase))
-                    || store.ReadById(id) is not { Transcript: { Length: > 0 } record } state
+                    || store.ReadById(id) is not { } state
                     || state.Agent is not (AgentKind.Codex or AgentKind.Claude)
-                    || state.Kind is not (ActivityKind.AgentWorking or ActivityKind.AgentPermission)
-                    || !File.Exists(record))
+                    || state.Kind is not (ActivityKind.AgentWorking or ActivityKind.AgentPermission))
                 {
                     continue;
                 }
 
-                live.Add(record);
                 try
                 {
+                    // Without a record of its own only its questions are looked at: a subagent asked after the main turn was stopped
+                    // with Esc, and refusing it left the orange on (review 12-25).
+                    if (state.Transcript is not { Length: > 0 } record || !File.Exists(record))
+                    {
+                        if (state.Asks is not null)
+                        {
+                            Review(store, id, state, () => File.GetLastWriteTimeUtc(file) == written);
+                        }
+
+                        continue;
+                    }
+
+                    live.Add(record);
+
                     // the turn's start: its own time, else when the state file was written (a permission state carries no t0)
                     var since = state.T0 is { } t0 ? DateTimeOffset.FromUnixTimeMilliseconds((long)(t0 * 1000)) : new DateTimeOffset(written, TimeSpan.Zero);
                     Follow(store, id, record, state.Agent, since, () => File.GetLastWriteTimeUtc(file) == written);
+                    if (state.Asks is not null)
+                    {
+                        Review(store, id, state, () => File.GetLastWriteTimeUtc(file) == written);
+                    }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
@@ -96,6 +113,27 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
         {
             Monitor.Exit(_gate);
         }
+    }
+
+    /// <summary>A Codex question that was answered, or left to the person by the automatic review, without a hook saying so.</summary>
+    private static void Review(ActivityStore store, string id, ActivityState state, Func<bool> unchanged)
+    {
+        if (CodexAsks.Review(state, DateTimeOffset.UtcNow) is not { } next)
+        {
+            return;
+        }
+
+        using (StateLock.Take(id))
+        {
+            if (!unchanged())
+            {
+                return;
+            }
+
+            store.Write(id, next);
+        }
+
+        Interop.TaskbarHost.Log($"codex: {state.RawKind} -> {next.RawKind}, {next.Asks?.Count ?? 0} open (from the record)");
     }
 
     private void Follow(ActivityStore store, string id, string record, string agent, DateTimeOffset since, Func<bool> unchanged)
@@ -168,6 +206,27 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
         for (var i = first; i < lines.Length; i++)
         {
             var line = lines[i];
+            if (CodexAsks.IsStopped(line) && AgentRecord.LineTime(line) is { } stopped && stopped > since)
+            {
+                using (StateLock.Take(id))
+                {
+                    if (unchanged() && store.ReadById(id) is { } current)
+                    {
+                        if (CodexAsks.Stopped(current) is { } kept)
+                        {
+                            store.Write(id, kept);
+                        }
+                        else
+                        {
+                            store.Remove(id);
+                        }
+
+                        Interop.TaskbarHost.Log("codex: turn interrupted");
+                    }
+                }
+
+                continue;
+            }
 
             // only readings from this turn whose windows haven't reset count: an old one (codex resume on an old session) gave a
             // stale heads-up and an already-expired "limit reached" end time (review 11-03)

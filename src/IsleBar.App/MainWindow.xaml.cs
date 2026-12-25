@@ -115,7 +115,7 @@ public sealed partial class MainWindow : Window
         _animator = new IslandAnimator([LeadSlot, IslandContent], IslandContent, GlowRing, PillBody);
         _fileSearch = new FileSearchWorker(OnSearchResult);
         _watchdog = new Watchdog(_taskbar, () => ThemeColors.FromSystem().Light, RequestExit,
-            _ => _ui.TryEnqueue(Retheme));
+            _ => _ui.TryEnqueue(Retheme), () => (_typing && _entryHasText) || _compose is not null);
         // Alt+F4 while typing (the detached pill can be the foreground window) closed the bar with the "quit" exit code, so the
         // supervisor didn't bring it back until the next sign-in (review 11-03). The bar only closes through RequestExit.
         AppWindow.Closing += (_, e) =>
@@ -192,7 +192,9 @@ public sealed partial class MainWindow : Window
         // pressing ⌄ while typing (focus moves to the button) ended typing, ⌄ vanished, and on release there was nothing to click so settings never opened (user feedback 09-30).
         Activated += (_, e) =>
         {
-            if (e.WindowActivationState == WindowActivationState.Deactivated && !_switching)
+            // Not while exiting: hiding the detached pill deactivates it, and ending typing put it back into the taskbar that
+            // ReleaseForClose was just taking it out of (review 12-25).
+            if (e.WindowActivationState == WindowActivationState.Deactivated && !_switching && !_watchdog.Quitting)
             {
                 // A click on a result / the preview is on its way — what it does ends typing itself (10-03). Not tied to the button
                 // state: a touchpad tap arrives as press+release together, so the button already reads "up" here (review 10-03).
@@ -231,6 +233,7 @@ public sealed partial class MainWindow : Window
         };
         Entry.TextChanged += (_, _) =>
         {
+            _entryHasText = Entry.Text.Length > 0;
             UpdateTabHint();
             // When a person types, forget the history position. If the text was inserted from history, keep it — WinUI sends this notification
             // later and separately, so an "inserting" flag can't tell them apart (measured on PC 09-29) → compare against the inserted text instead.
@@ -358,6 +361,15 @@ public sealed partial class MainWindow : Window
 
     // ---------------- Input ----------------
 
+    /// <summary>Something is written in the input box (read by the watchdog's thread).</summary>
+    private volatile bool _entryHasText;
+
+    /// <summary>The main screen when typing started. The detached pill stays where it is unless this changes.</summary>
+    private Windows.Graphics.RectInt32 _typingScreen;
+
+    /// <summary>The screen changed while typing: until then the pill follows the taskbar as it settles.</summary>
+    private DateTimeOffset _followScreenUntil;
+
     /// <summary>
     /// When typing starts, <b>detach</b> from the taskbar. Typing while attached tangles IME/focus
     /// with Explorer and can hang it (09-29 AppHangXProc).
@@ -368,6 +380,9 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
+
+        _typingScreen = Microsoft.UI.Windowing.DisplayArea.Primary.OuterBounds;
+        _followScreenUntil = DateTimeOffset.MinValue;
 
         var before = Interop.NativeMethods.GetForegroundWindow();
         _previousForeground = before != _taskbar.OuterWindow ? before : IntPtr.Zero;   // window to give focus back to when closed with Esc
@@ -1178,8 +1193,12 @@ public sealed partial class MainWindow : Window
         }
         if (placement.Mode == PlacementMode.Hide)
         {
-            // don't use AppWindow.Show/Hide on a taskbar child window (PC 09-29: Show hung and the position was never set)
-            Interop.NativeMethods.ShowWindow(_taskbar.OuterWindow, Interop.NativeMethods.SW_HIDE);
+            if (!_typing)   // hiding it under someone typing closed the box and threw the text away; EndTyping hides it (review 12-25)
+            {
+                // don't use AppWindow.Show/Hide on a taskbar child window (PC 09-29: Show hung and the position was never set)
+                Interop.NativeMethods.ShowWindow(_taskbar.OuterWindow, Interop.NativeMethods.SW_HIDE);
+            }
+
             return;
         }
 
@@ -1192,6 +1211,20 @@ public sealed partial class MainWindow : Window
             // Typing: the detached pill stays where it is. Shown first and moved after, a hidden pill flashed for a frame at its old
             // spot when it came back (review 11-03), so it is only shown here, where it doesn't move.
             Interop.NativeMethods.ShowWindow(_taskbar.OuterWindow, Interop.NativeMethods.SW_SHOWNOACTIVATE);
+
+            // Except when the main screen itself changed (docked, another resolution): its old spot is then somewhere in the
+            // middle of the screen, or on none.
+            var screen = Microsoft.UI.Windowing.DisplayArea.Primary.OuterBounds;
+            if (screen != _typingScreen)
+            {
+                _typingScreen = screen;
+                _followScreenUntil = DateTimeOffset.UtcNow.AddSeconds(5);
+            }
+
+            if (DateTimeOffset.UtcNow < _followScreenUntil && !_taskbar.IsAttached)
+            {
+                _taskbar.PlaceAt(placement.X, placement.Y, _width, _height);
+            }
         }
 
         // when the position changes, re-read the adjacent taskbar color too — after the move: the read waits for the screen's next
@@ -2074,8 +2107,10 @@ public sealed partial class MainWindow : Window
         if (_taskbar.IsAttached)
         {
             _attachFailures = 0;   // attached by another path (end of typing, menu closed) — a later run of failures counts from zero
-            if (_nativeShown && _settings.NativeSearchBox && _placement.Mode == PlacementMode.OverRealSearchBox)
+            if (_settings.NativeSearchBox && _nativeShown == (_placement.Mode == PlacementMode.OverRealSearchBox))
             {
+                // The other way round, search became an icon while the pill was out of the taskbar (typing, the menu): the icon
+                // stayed hidden, an empty gap (review 12-25).
                 // attached by one of those paths after a failed start: the real box was never hidden (hiding waits for an
                 // attach), so it showed behind the pill until a setting or Explorer changed (review 10-03)
                 ApplyNativeSearchBox();
@@ -3657,7 +3692,10 @@ public sealed partial class MainWindow : Window
             var finished = !state.IsPaused && !TimerParser.IsStopwatch(state) && TimerRemaining(state, now) <= TimeSpan.Zero;
             // A timer already waiting for its click when the bar starts (restart, update, sign-in) rang back then: ringing again on
             // every restart while it waits "until you click" (issue #6) would be a false alarm. One that ends during start-up still rings.
-            var rangBefore = !_timerChimeSeeded && TimerRemaining(state, now) < -TimeSpan.FromSeconds(5);
+            // So does one that ended while the bar restarted itself (Explorer, a new display scale), which takes longer (review 12-25).
+            var rangBefore = !_timerChimeSeeded && TimerRemaining(state, now) < -TimeSpan.FromSeconds(5)
+                && !(double.TryParse(Environment.GetEnvironmentVariable(Program.LeftAt), System.Globalization.CultureInfo.InvariantCulture, out var left)
+                     && state.Due >= left);
             if (finished && _chimed.Add(slot) && !rangBefore)
             {
                 PlayChime(alarm: true);

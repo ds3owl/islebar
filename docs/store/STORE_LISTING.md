@@ -97,7 +97,7 @@ What you need: Windows 11. Claude Code, Codex or Antigravity for the AI features
 
 **Search terms** (max 7): dynamic island · taskbar · timer · pomodoro · music · notifications · AI agent
 
-**What's new**: Fixes a crash that could happen when a player reported a new song. The "needs you" notice now stays until you answer, even while another agent works in the same Claude Code session. Timers end on time; they used to ring up to a second early. IsleBar rests while nobody can see it: with the display off, or behind a full-screen game or video. An open message card follows a change of language.
+**What's new**: Codex: the "needs you" notice now stays until the agent that asked has its answer, even while other agents of the same session work. Stopping Codex with Esc or refusing a command updates the pill within seconds, and questions Codex reviews by itself no longer light it. Text you are typing is kept when the display scale changes, and the pill gets the right size when that happens while IsleBar starts.
 
 ---
 
@@ -135,7 +135,7 @@ IsleBar는 Windows 11 작업 표시줄의 검색창을 살아 있는 "섬"으로
 
 **검색어**: 다이나믹 아일랜드 · 작업 표시줄 · 타이머 · 뽀모도로 · 음악 · 알림 · AI 에이전트
 
-**새 기능**: 음악 앱이 새 곡을 알리는 순간 드물게 꺼지던 문제를 고쳤습니다. 같은 Claude Code 세션에서 다른 에이전트가 일하고 있어도 "확인 필요" 표시가 답할 때까지 남습니다. 최대 1초 일찍 울리던 타이머가 제시간에 끝납니다. 화면이 꺼졌거나 전체 화면 게임이나 영상에 가려 보이지 않을 때는 IsleBar도 쉽니다. 열려 있는 메시지 카드에도 바꾼 언어가 바로 적용됩니다.
+**새 기능**: Codex의 "확인 필요" 표시가 질문한 에이전트가 답을 받을 때까지 남습니다. 같은 세션의 다른 에이전트가 일하고 있어도 꺼지지 않습니다. Esc로 Codex를 멈추거나 명령을 거절하면 몇 초 안에 표시가 바뀌고, Codex가 스스로 검토하는 질문에는 표시가 켜지지 않습니다. 화면 배율이 바뀌어도 입력하던 글이 남고, IsleBar가 시작하는 중에 배율이 바뀌어도 크기가 맞습니다.
 
 ---
 
@@ -173,7 +173,7 @@ IsleBar は Windows 11 のタスクバーの検索ボックスを、生きた「
 
 **検索キーワード**: ダイナミックアイランド · タスクバー · タイマー · ポモドーロ · 音楽 · 通知 · AI エージェント
 
-**新機能**: プレーヤーが新しい曲を知らせた瞬間に、まれに終了してしまう問題を修正しました。同じ Claude Code セッションで別のエージェントが作業していても、「確認待ち」の表示は回答するまで残ります。最大 1 秒早く鳴っていたタイマーが、時間どおりに終わります。画面がオフのときや、全画面のゲームや動画に隠れて見えないときは、IsleBar も休みます。開いているメッセージカードにも、変更した言語がすぐに反映されます。
+**新機能**: Codex の「確認待ち」の表示は、質問したエージェントが回答を受け取るまで残ります。同じセッションの別のエージェントが作業していても消えません。Esc で Codex を止めたりコマンドを拒否したりすると数秒で表示が変わり、Codex が自分で審査する質問では表示されなくなりました。画面の拡大率が変わっても入力中の文字は残り、起動中に拡大率が変わっても正しい大きさになります。
 
 ---
 
@@ -211,7 +211,7 @@ IsleBar 把 Windows 11 任务栏的搜索框变成一座会动的"小岛"。
 
 **搜索词**: 灵动岛 · 任务栏 · 计时器 · 番茄钟 · 音乐 · 通知 · AI 助手
 
-**新增内容**: 修复了播放器报告新歌曲时偶尔会崩溃的问题。即使同一个 Claude Code 会话中有其他智能体在工作，“待确认”的提示也会保留到您回答为止。计时器现在准时结束，以前最多会提前一秒响铃。屏幕关闭，或被全屏游戏或视频遮住而看不见时，IsleBar 也会休息。已打开的消息卡片会随语言更改而更新。
+**新增内容**: Codex 的“待确认”提示现在会一直保留到提问的智能体得到回答为止，即使同一会话中的其他智能体在工作。按 Esc 停止 Codex 或拒绝命令后，状态会在几秒内更新；由 Codex 自行审核的问题不再触发提示。显示缩放比例改变时，正在输入的文字会保留；IsleBar 启动期间缩放比例改变时，大小也会正确。
 
 ---
 
@@ -249,7 +249,7 @@ IsleBar 把 Windows 11 工作列的搜尋框變成一座會動的「小島」。
 
 **搜尋詞**: 動態島 · 工作列 · 計時器 · 番茄鐘 · 音樂 · 通知 · AI 助理
 
-**新功能**: 修正了播放器回報新歌曲時偶爾會當機的問題。即使同一個 Claude Code 工作階段中有其他代理在工作，「待確認」的提示也會保留到您回答為止。計時器現在準時結束，以前最多會提早一秒響鈴。螢幕關閉，或被全螢幕遊戲或影片遮住而看不見時，IsleBar 也會休息。已開啟的訊息卡片會隨語言變更而更新。
+**新功能**: Codex 的「待確認」提示現在會保留到提問的代理得到回答為止，即使同一工作階段中的其他代理在工作。按 Esc 停止 Codex 或拒絕命令後，狀態會在幾秒內更新；由 Codex 自行審核的問題不再觸發提示。顯示縮放比例改變時，正在輸入的文字會保留；IsleBar 啟動期間縮放比例改變時，大小也會正確。
 
 ---
 
@@ -287,7 +287,7 @@ Prérequis : Windows 11. Claude Code, Codex ou Antigravity pour les fonctions IA
 
 **Termes de recherche**: dynamic island · barre des tâches · minuteur · pomodoro · musique · notifications · agent IA
 
-**Nouveautés**: Corrige un plantage possible quand un lecteur annonçait un nouveau morceau. L'avis « attend » reste affiché jusqu'à votre réponse, même si un autre agent travaille dans la même session Claude Code. Les minuteurs se terminent à l'heure ; ils sonnaient jusqu'à une seconde trop tôt. IsleBar se repose quand personne ne le voit : écran éteint, ou derrière un jeu ou une vidéo en plein écran. Une carte de message ouverte suit le changement de langue.
+**Nouveautés**: Codex : l'avis « attend » reste affiché jusqu'à ce que l'agent qui a posé la question ait sa réponse, même si d'autres agents de la même session travaillent. Arrêter Codex avec Échap ou refuser une commande met l'affichage à jour en quelques secondes, et les questions que Codex examine lui-même ne l'allument plus. Le texte en cours de saisie est conservé quand l'échelle d'affichage change, et la taille reste correcte si cela arrive au démarrage d'IsleBar.
 
 ---
 
@@ -325,7 +325,7 @@ Voraussetzungen: Windows 11. Claude Code, Codex oder Antigravity für die KI-Fun
 
 **Suchbegriffe**: Dynamic Island · Taskleiste · Timer · Pomodoro · Musik · Benachrichtigungen · KI-Agent
 
-**Neuigkeiten**: Behebt einen Absturz, der auftreten konnte, wenn ein Player einen neuen Titel meldete. Der Hinweis „wartet“ bleibt jetzt stehen, bis Sie antworten, auch wenn ein anderer Agent in derselben Claude-Code-Sitzung arbeitet. Timer enden pünktlich; bisher klingelten sie bis zu eine Sekunde zu früh. IsleBar ruht, wenn es niemand sehen kann: bei ausgeschaltetem Bildschirm oder hinter einem Spiel oder Video im Vollbild. Eine offene Nachrichtenkarte folgt einem Sprachwechsel.
+**Neuigkeiten**: Codex: Der Hinweis „wartet“ bleibt stehen, bis der fragende Agent seine Antwort hat, auch wenn andere Agenten derselben Sitzung arbeiten. Wird Codex mit Esc gestoppt oder ein Befehl abgelehnt, ändert sich die Anzeige innerhalb weniger Sekunden, und Fragen, die Codex selbst prüft, lösen den Hinweis nicht mehr aus. Getippter Text bleibt erhalten, wenn sich die Anzeigeskalierung ändert, und die Größe stimmt auch, wenn das beim Start von IsleBar geschieht.
 
 ---
 
@@ -363,7 +363,7 @@ Requisiti: Windows 11. Claude Code, Codex o Antigravity per le funzioni IA (oppu
 
 **Termini di ricerca**: dynamic island · barra applicazioni · timer · pomodoro · musica · notifiche · agente IA
 
-**Novità**: Corregge un arresto anomalo che poteva verificarsi quando un lettore segnalava un nuovo brano. L'avviso «in attesa» ora resta finché non rispondi, anche se un altro agente lavora nella stessa sessione di Claude Code. I timer finiscono in orario; prima suonavano fino a un secondo in anticipo. IsleBar riposa quando nessuno può vederla: a schermo spento o dietro un gioco o un video a schermo intero. Una scheda di messaggio aperta segue il cambio di lingua.
+**Novità**: Codex: l'avviso «in attesa» resta finché l'agente che ha fatto la domanda non riceve la risposta, anche se altri agenti della stessa sessione lavorano. Se fermi Codex con Esc o rifiuti un comando, lo stato si aggiorna in pochi secondi, e le domande che Codex esamina da solo non accendono più l'avviso. Il testo che stai scrivendo resta quando cambia la scala dello schermo, e le dimensioni sono corrette anche se succede all'avvio di IsleBar.
 
 ---
 
@@ -401,7 +401,7 @@ Requisitos: Windows 11. Claude Code, Codex ou Antigravity para os recursos de IA
 
 **Termos de pesquisa**: dynamic island · barra de tarefas · timer · pomodoro · música · notificações · agente de IA
 
-**Novidades**: Corrige uma falha que podia ocorrer quando um player informava uma nova música. O aviso "aguardando" agora permanece até você responder, mesmo com outro agente trabalhando na mesma sessão do Claude Code. Os timers terminam na hora; antes tocavam até um segundo mais cedo. O IsleBar descansa quando ninguém pode vê-lo: com a tela desligada ou atrás de um jogo ou vídeo em tela cheia. Um cartão de mensagem aberto acompanha a mudança de idioma.
+**Novidades**: Codex: o aviso "aguardando" permanece até o agente que perguntou receber a resposta, mesmo com outros agentes da mesma sessão trabalhando. Ao parar o Codex com Esc ou recusar um comando, o estado é atualizado em segundos, e as perguntas que o próprio Codex analisa não acendem mais o aviso. O texto que você está digitando é mantido quando a escala da tela muda, e o tamanho fica correto mesmo que isso ocorra durante a inicialização do IsleBar.
 
 ---
 
@@ -439,4 +439,4 @@ Requisitos: Windows 11. Claude Code, Codex o Antigravity para las funciones de I
 
 **Términos de búsqueda**: dynamic island · barra de tareas · temporizador · pomodoro · música · notificaciones · agente de IA
 
-**Novedades**: Corrige un cierre inesperado que podía ocurrir cuando un reproductor anunciaba una canción nueva. El aviso «esperando» ahora permanece hasta que respondes, aunque otro agente trabaje en la misma sesión de Claude Code. Los temporizadores terminan a su hora; antes sonaban hasta un segundo antes. IsleBar descansa cuando nadie puede verlo: con la pantalla apagada o detrás de un juego o vídeo a pantalla completa. Una tarjeta de mensaje abierta sigue el cambio de idioma.
+**Novedades**: Codex: el aviso «esperando» permanece hasta que el agente que preguntó recibe su respuesta, aunque trabajen otros agentes de la misma sesión. Al detener Codex con Esc o rechazar un comando, el estado se actualiza en segundos, y las preguntas que Codex revisa por sí mismo ya no encienden el aviso. El texto que estás escribiendo se conserva cuando cambia la escala de la pantalla, y el tamaño es correcto aunque ocurra mientras IsleBar se inicia.

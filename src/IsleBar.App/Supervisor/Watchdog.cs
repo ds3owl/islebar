@@ -17,7 +17,8 @@ namespace IsleBar.App.Supervisor;
 ///
 /// <b>This file has never been built. Needs phase-0 verification on PC.</b>
 /// </summary>
-internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action<int> requestExit, Action<bool>? onThemeChanged = null) : IDisposable
+internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action<int> requestExit, Action<bool>? onThemeChanged = null,
+    Func<bool>? unsentText = null) : IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
@@ -42,7 +43,9 @@ internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action
     private void Loop()
     {
         var attachedTo = host.Host;
-        var startedDpi = TaskbarDpi();
+        // The scale the bar was laid out with, not the taskbar's now: a scale change (or a taskbar that came up) while the bar
+        // was starting became the baseline, and the pill kept the wrong size until the next change (review 12-25).
+        var startedDpi = (uint)Math.Round(DpiSetup.Scale * 96);
         var startedLight = _startedLight;
         while (!_stop.Token.WaitHandle.WaitOne(Interval))
         {
@@ -51,11 +54,9 @@ internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action
                 return;
             }
 
-            if (startedDpi == 0)
+            if (attachedTo == IntPtr.Zero)
             {
-                // no taskbar yet when we started (Explorer restarting): the bar was laid out with the system scale, so that is the
-                // baseline — taking the first real reading hid a mismatch and the pill kept the wrong size (review 12-22)
-                startedDpi = (uint)Math.Round(DpiSetup.Scale * 96);
+                attachedTo = host.Host;   // started before the taskbar was there: attached since
             }
 
             var verdict = HealthCheck.Check(
@@ -80,10 +81,26 @@ internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action
                 continue;
             }
 
+            if (verdict.Problem != HealthProblem.WindowGone && unsentText?.Invoke() == true)
+            {
+                // Docking to a screen with another scale, or an Explorer restart, threw away the question being typed. The input
+                // box is a window of its own then, so the restart can wait until the text is sent or given up (review 12-25).
+                continue;
+            }
+
             Log($"restart: {verdict.Reason}");
             if (verdict.SettleDelay > TimeSpan.Zero)
             {
                 Thread.Sleep(verdict.SettleDelay);
+                if (Quitting)
+                {
+                    return;   // turned off meanwhile: this exit code would have brought the bar back
+                }
+
+                if (verdict.Problem != HealthProblem.WindowGone && unsentText?.Invoke() == true)
+                {
+                    continue;   // someone began to type during the wait
+                }
             }
 
             requestExit(verdict.ExitCode);

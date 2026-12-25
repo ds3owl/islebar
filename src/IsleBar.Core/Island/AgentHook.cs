@@ -10,8 +10,9 @@ namespace IsleBar.Core.Island;
 /// <param name="MayNotAnswer">The event doesn't prove that a pending question was answered (a subagent may still be waiting):
 /// over a permission state, apply only if <see cref="AgentQuestion.StillOpen"/> says no.</param>
 /// <param name="Finished">The tool call that finished, when that is the event.</param>
+/// <param name="Codex">Which of a Codex session's agents the event is about; <see cref="CodexAsks.After"/> then decides what is written.</param>
 public sealed record HookAction(string Id, ActivityState? Write, ActivityKind? OnlyOver = null, string? FallbackName = null,
-    ActivityKind? OrOver = null, bool MayNotAnswer = false, HookCall? Finished = null);
+    ActivityKind? OrOver = null, bool MayNotAnswer = false, HookCall? Finished = null, CodexEvent? Codex = null);
 
 /// <summary>
 /// Turns notifications sent by agents into island items. Used by <c>islebar hook</c>.
@@ -118,6 +119,7 @@ public static class AgentHook
     /// Codex lifecycle hooks (Codex 0.15x+, JSON on stdin, same shape as Claude's): <c>UserPromptSubmit</c> = working,
     /// <c>PermissionRequest</c> = needs an answer (orange), <c>PostToolUse</c> = answered → working again, <c>Stop</c> = done,
     /// <c>SessionEnd</c> = clear. The legacy <c>notify</c> only ever said "done", so Codex had no working/orange light (user 10-01).
+    /// Subagents' events come here too, under the main conversation's id: see <see cref="CodexAsks"/>.
     /// </summary>
     public static HookAction? FromCodexHook(string? json)
     {
@@ -129,28 +131,44 @@ public static class AgentHook
         var id = IdFor(AgentKind.Codex, Text(root, "session_id"));
         var folder = FolderName(Text(root, "cwd"));
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+        var eventName = Text(root, "hook_event_name");
+        var record = Text(root, "transcript_path");
+        var who = new CodexEvent(eventName ?? string.Empty, SubagentOf(root, record), CodexAsks.CallOf(Text(root, "tool_name"), root["tool_input"]), record);
         // Codex has no session title like Claude's, so the prompt is the name ("Codex working · Fix the login bug…"); the later
         // events carry no prompt and keep that name (the CLI copies it over), falling back to the folder (user 10-01: same feel as Claude)
-        return Text(root, "hook_event_name") switch
+        return eventName switch
         {
+            // the instructions a subagent is given: nobody typed them, and the session works already
+            "UserPromptSubmit" when who.Agent is not null => null,
             "UserPromptSubmit" => new HookAction(id, new ActivityState
             {
                 RawKind = ActivityState.KindAgentWorking, Agent = AgentKind.Codex, Name = PromptName(Text(root, "prompt")) ?? folder, State = "run", T0 = now,
-                Transcript = Text(root, "transcript_path"),
-            }),
+                Transcript = record,
+            }, Codex: who),
             "PermissionRequest" => new HookAction(id, new ActivityState
             {
                 RawKind = ActivityState.KindAgentPermission, Agent = AgentKind.Codex, State = "run",
-            }, FallbackName: folder),
+            }, FallbackName: folder, Codex: who),
             "PostToolUse" => new HookAction(id, new ActivityState
             {
                 RawKind = ActivityState.KindAgentWorking, Agent = AgentKind.Codex, State = "run", T0 = now,
-            }, OnlyOver: ActivityKind.AgentPermission, FallbackName: folder),
-            "Stop" => new HookAction(id, Done(AgentKind.Codex, null), FallbackName: folder),
+            }, OnlyOver: ActivityKind.AgentPermission, FallbackName: folder, Codex: who),
+            "Stop" when who.Agent is not null => null,
+            "Stop" => new HookAction(id, Done(AgentKind.Codex, null), FallbackName: folder, Codex: who),
             "SessionEnd" => new HookAction(id, null),
             _ => null,
         };
     }
+
+    /// <summary>
+    /// The subagent a Codex event is about, or null for the main conversation. Codex names it (<c>agent_id</c>) for the agents a
+    /// conversation starts; its other helpers (a review) can be told by their record, whose name has another id than the session.
+    /// </summary>
+    private static string? SubagentOf(JsonObject root, string? record)
+        => Text(root, "agent_id") is { Length: > 0 } agent ? agent
+            : CodexDesktop.ThreadId(record) is { } thread && Guid.TryParseExact(Text(root, "session_id"), "D", out var session) && thread != session
+                ? thread.ToString("D")
+                : null;
 
     /// <summary>
     /// Antigravity CLI hooks (<c>~/.gemini/config/hooks.json</c>, JSON on stdin with camelCase keys — payloads recorded on PC 12-02,

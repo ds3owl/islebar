@@ -227,6 +227,7 @@ public static class CommandRunner
             }
 
             var store = StoreFor(opts);
+            using var turn = agent == AgentKind.Codex ? StateLock.Take(action.Id) : null;   // several agents of a session report at once
             // Keep an in-flight turn from an older install in its original slot only if its full thread ID matches.
             if (agent == AgentKind.Codex && action.Id.Length == "codex_".Length + 32)
             {
@@ -244,7 +245,16 @@ public static class CommandRunner
                 return ExitOk;   // another agent of the session still waits for its answer (12-23)
             }
 
-            if (action.OnlyOver is { } required)
+            if (action.Codex is not null)
+            {
+                if (CodexAsks.After(action, store.ReadById(action.Id), DateTimeOffset.UtcNow) is not { } next)
+                {
+                    return ExitOk;
+                }
+
+                action = action with { Write = next };
+            }
+            else if (action.OnlyOver is { } required)
             {
                 if (store.ReadById(action.Id) is not { } current || (current.Kind != required && current.Kind != action.OrOver))
                 {

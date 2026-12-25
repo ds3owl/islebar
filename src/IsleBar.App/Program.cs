@@ -24,6 +24,9 @@ public static partial class Program
     /// <summary>Marker the supervising launcher adds when starting the search box (child).</summary>
     private const string ChildFlag = "--child";
 
+    /// <summary>When the bar before this one ended (Unix seconds), told to the next one: a timer that ran out in between hasn't rung.</summary>
+    internal const string LeftAt = "ISLEBAR_LEFT_AT";
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -59,6 +62,7 @@ public static partial class Program
 
         // The supervisor's own start, end and death are logged too: when it stopped one night (11-03), nothing said why.
         Interop.TaskbarHost.Log($"supervisor: start (pid {Environment.ProcessId})");
+        Environment.SetEnvironmentVariable(LeftAt, null);   // Setup, started by the bar for an update, hands its own on
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             Interop.TaskbarHost.Log($"supervisor: FATAL {e.ExceptionObject}");
         try
@@ -124,6 +128,7 @@ public static partial class Program
                     Interop.TaskbarHost.Log($"supervisor: the bar keeps dying at start — next try in {wait.TotalMinutes:0} min");
                 }
 
+                Environment.SetEnvironmentVariable(LeftAt, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
                 Thread.Sleep(wait);
             }
         }

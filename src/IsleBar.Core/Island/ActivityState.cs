@@ -72,6 +72,14 @@ public sealed class ActivityState
     [JsonPropertyName("transcript")]
     public string? Transcript { get; set; }
 
+    /// <summary>Codex: the questions of this session's agents that aren't known to be answered (see <see cref="CodexAsks"/>).</summary>
+    [JsonPropertyName("asks")]
+    public List<CodexAsk>? Asks { get; set; }
+
+    /// <summary>Codex: the main conversation's turn has ended, and only a subagent still waits for an answer.</summary>
+    [JsonPropertyName("ended")]
+    public bool? Ended { get; set; }
+
     /// <summary>When the item ends (Unix seconds): a timer's end, or until when an agent notice (usage limit, error) stays.</summary>
     [JsonPropertyName("due")]
     public double? Due { get; set; }

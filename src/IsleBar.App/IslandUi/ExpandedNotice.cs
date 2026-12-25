@@ -143,8 +143,12 @@ internal sealed class ExpandedNotice : Window
     {
         var w = DpiSetup.Px(CardWidthDip);
         var h = DpiSetup.Px(frontHeightDip);
+        // Within the screen: with search as an icon the pill can sit at the very left, and the card's icon and first letters
+        // were cut off (review 12-25)
+        var screen = DisplayArea.GetFromPoint(new Windows.Graphics.PointInt32(_pill.X + (_pill.Width / 2), _pill.Y - 1), DisplayAreaFallback.Primary).OuterBounds;
+        var left = screen.X + DpiSetup.Px(8);
         var next = new Windows.Graphics.RectInt32(
-            _pill.X + ((_pill.Width - w) / 2),
+            Math.Max(left, Math.Min(_pill.X + ((_pill.Width - w) / 2), screen.X + screen.Width - w - DpiSetup.Px(8))),
             _pill.Y - h - DpiSetup.Px(10),
             w,
             h);

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.3 (2026-12-25)
+
+### Fixed
+- *Codex needs you* stays until the agent that asked has its answer. While a Codex subagent waited, the main conversation's
+  next command used to clear it, and the subagent's instructions replaced the name on the pill.
+- Stopping Codex with Esc clears the pill, and refusing a command puts it back to *working* within a few seconds.
+- Questions that Codex reviews by itself no longer light the orange border.
+- Text you are typing is kept when the display scale changes or Explorer restarts. The bar now waits until it is sent or cleared.
+- The pill no longer keeps the wrong size when the display scale changes while IsleBar is starting.
+- The settings window keeps its size after it has been on a second monitor with another scale. It used to come back twice as
+  large, or half.
+- A message card stays on the screen when the pill sits at its very left.
+- With search shown as an icon, the icon comes back when the pill returns to the taskbar.
+- Ctrl+Alt+C right after an Explorer restart works, and a timer that ends during the restart still rings.
+
 ## 0.3.2 (2026-12-23)
 
 ### Changed

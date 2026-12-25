@@ -110,19 +110,28 @@ internal sealed class TaskbarHost(IntPtr windowHandle)
     /// </summary>
     public void Detach(int x, int y, int width, int height)
     {
-        if (Detached || Host == IntPtr.Zero)
+        if (Detached)
         {
             return;
         }
 
-        ScreenGhost.Pill.Cover(_wrap);   // the move out of the taskbar reaches the screen in steps — no frame without the pill
-        SetParent(_wrap, IntPtr.Zero);
-
         var style = Unsigned32(GetWindowLong(_wrap, GWL_STYLE));
-        SetWindowLong(_wrap, GWL_STYLE, Signed32((style & ~WS_CHILD) | WS_POPUP));
-
         var exStyle = Unsigned32(GetWindowLong(_wrap, GWL_EXSTYLE));
-        SetWindowLong(_wrap, GWL_EXSTYLE, Signed32(exStyle & ~WS_EX_NOACTIVATE));   // allow activation
+        if (!_savedOriginal)
+        {
+            (_originalStyle, _originalExStyle, _savedOriginal) = (style, exStyle, true);
+        }
+
+        ScreenGhost.Pill.Cover(_wrap);   // the move out of the taskbar reaches the screen in steps — no frame without the pill
+        if (Host != IntPtr.Zero)
+        {
+            SetParent(_wrap, IntPtr.Zero);
+        }
+
+        // Also when it isn't in the taskbar yet (Ctrl+Alt+C right after an Explorer restart): returning here left typing on with
+        // no window to type in, and the bar never attached again (review 12-25). Its frame is still on then.
+        SetWindowLong(_wrap, GWL_STYLE, Signed32((style & ~(WS_CHILD | FrameBits)) | WS_POPUP));
+        SetWindowLong(_wrap, GWL_EXSTYLE, Signed32((exStyle | WS_EX_TOOLWINDOW) & ~WS_EX_NOACTIVATE));   // allow activation
 
         Host = IntPtr.Zero;
         Detached = true;

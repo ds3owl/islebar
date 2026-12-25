@@ -282,6 +282,16 @@ internal static class PopupPlacement
         }
 
         app.MoveAndResize(new Windows.Graphics.RectInt32(at.X, at.Y, size.Width, size.Height));
+        if (app.Size.Width != size.Width || app.Size.Height != size.Height)
+        {
+            // It came from a screen with another scale (Settings, dragged to a second monitor): Windows then sizes the window once
+            // more for the new scale, and it came out twice as large, past the edge of the screen (12-25). Its borders have the
+            // new scale now, so the size is worked out again too.
+            size = ContentSize(window, content, widthDip);
+            at = AbovePosition(size, anchorX, bandTop);
+            app.MoveAndResize(new Windows.Graphics.RectInt32(at.X, at.Y, size.Width, size.Height));
+        }
+
         return true;
     }
 

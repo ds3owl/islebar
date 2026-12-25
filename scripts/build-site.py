@@ -100,7 +100,7 @@ def build(code, path, lang, locale, own_name, en):
         '{date}', f'<time datetime="{RELEASED}">{RELEASED}</time>')
     ld_video = json.dumps({
         '@context': 'https://schema.org', '@type': 'VideoObject', 'name': 'IsleBar', 'inLanguage': lang,
-        'description': strip(t['film_text']), 'uploadDate': FILM_DAY,
+        'description': strip(t['film_text']), 'uploadDate': FILM_DAY + 'T00:00:00+09:00',   # Google wants a time and a zone here, not the day alone (12-25)
         'thumbnailUrl': f'{SITE}media/films/IsleBar-{code}-light.jpg',
         'contentUrl': f'{SITE}media/films/IsleBar-{code}-light.mp4',
     }, ensure_ascii=False, indent=2)
