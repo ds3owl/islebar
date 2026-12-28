@@ -4,9 +4,9 @@ using Windows.Media.Control;
 namespace IsleBar.App.Media;
 
 /// <summary>
-/// Turns what's playing now (Windows media controls — what Spotify, browser YouTube, etc. report)
-/// into an island item. Nothing is written to disk; memory only.
-/// Shown only while playing — pausing removes it from the island.
+/// Turns what's playing now (Windows media controls — what Spotify and other music apps report; browsers are left out, see
+/// <see cref="MediaSources"/>) into an island item. Nothing is written to disk; memory only.
+/// Shown while playing, and for a moment after pausing (<see cref="PausedLinger"/>).
 /// <para>
 /// <b>GetPlaybackInfo and GetTimelineProperties are read inside the session's own change events, not whenever we like.</b> Windows
 /// keeps the last value in a field that its update task releases and replaces without a lock, while these two calls read that field
@@ -163,7 +163,7 @@ internal sealed class MediaWatcher : IDisposable
     {
         public MediaReport Report { get; } = new();
 
-        public volatile bool PropertiesStale = true;
+        public int PropertiesStale = 1;   // 0 or 1: the loop takes it and clears it in one step
     }
 
     /// <summary>One player's session and what we know of it. Everything but <see cref="Live"/> belongs to the loop.</summary>
@@ -190,7 +190,14 @@ internal sealed class MediaWatcher : IDisposable
         public string Artist { get; set; } = string.Empty;
 
         public Tuple<Windows.Storage.Streams.IRandomAccessStreamReference?, string?>? Art { get; set; }
+
+        /// <summary>Which change of the track info <see cref="Art"/> was read after, part of its key.</summary>
+        public int ArtVersion { get; set; }
     }
+
+    /// <summary>Counts the changes of track info, over all sessions: Windows makes new session objects, and one starting over could
+    /// give an old number again.</summary>
+    private int _artVersions;
 
     /// <summary>Matches the followed sessions to the ones Windows lists now (both lists are read under Windows' own lock). Browsers are left out.</summary>
     private void FollowSessions(GlobalSystemMediaTransportControlsSessionManager manager)
@@ -257,7 +264,7 @@ internal sealed class MediaWatcher : IDisposable
                     live.Report.SetPosition(position);   // shown with the next second's step
                 }
             }, refresh: false),
-            OnProperties = (_, _) => FromEvent(() => live.PropertiesStale = true, refresh: true),
+            OnProperties = (_, _) => FromEvent(() => Volatile.Write(ref live.PropertiesStale, 1), refresh: true),
         };
         session.PlaybackInfoChanged += followed.OnPlayback;
         session.TimelinePropertiesChanged += followed.OnTimeline;
@@ -369,21 +376,31 @@ internal sealed class MediaWatcher : IDisposable
             return null;
         }
 
-        if (followed.Live.PropertiesStale || followed.Title.Length == 0 || DateTimeOffset.UtcNow - followed.PropertiesAt >= PropertiesEvery)
+        if (Volatile.Read(ref followed.Live.PropertiesStale) != 0 || followed.Title.Length == 0 || DateTimeOffset.UtcNow - followed.PropertiesAt >= PropertiesEvery)
         {
-            followed.Live.PropertiesStale = false;   // before reading: a change meanwhile asks for another read
+            // Cleared before reading: a change meanwhile asks for another read. And in the same step as it is looked at: a change that came
+            // between the two was cleared without a new key, and its cover never showed.
+            if (Interlocked.Exchange(ref followed.Live.PropertiesStale, 0) != 0)
+            {
+                // Some players (those built on Chromium) send the new title first, still with the picture of the track before, and the
+                // new picture a moment later. Under the same key that one was never loaded: the old cover and its colour stayed under
+                // the new song to its end. The look every ten seconds without a change keeps the key.
+                followed.ArtVersion = ++_artVersions;
+            }
+
             var props = await followed.Session.TryGetMediaPropertiesAsync();
             followed.PropertiesAt = DateTimeOffset.UtcNow;
-            followed.Art = Tuple.Create(props?.Thumbnail, props is null ? null : $"{followed.AppId}|{props.Title}|{props.AlbumTitle}");
+            followed.Art = Tuple.Create(props?.Thumbnail, props is null ? null : $"{followed.AppId}|{props.Title}|{props.AlbumTitle}|{followed.ArtVersion}");
             followed.Title = props?.Title?.Trim() ?? string.Empty;
             followed.Artist = props?.Artist?.Trim() ?? string.Empty;
         }
 
-        _art = followed.Art;
         if (followed.Title.Length == 0)
         {
             return null;
         }
+
+        _art = followed.Art;   // after the check: a moment without track info keeps the track shown, so also its cover and colour
 
         // Playback position → bar (same progress bar as the timer)
         var bar = followed.Live.Report.Position?.At(DateTimeOffset.UtcNow, playing);

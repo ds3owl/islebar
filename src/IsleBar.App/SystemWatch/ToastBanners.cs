@@ -22,6 +22,8 @@ internal static class ToastBanners
 
     private static string LedgerFile => Path.Combine(AppPaths.DataDirectory, "toast_banners.json");
 
+    private static string BrokenLedgerFile => Path.Combine(AppPaths.DataDirectory, "toast_banners.broken.json");
+
     /// <summary>Silences every app that still shows banners (also apps that appeared since the last call). Never throws.</summary>
     public static void Hide()
     {
@@ -43,7 +45,14 @@ internal static class ToastBanners
                 var current = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
                 CollectApps(root, "", current, depth: 0);
 
-                var ledger = ReadLedger();
+                if (!ReadLedger(out var ledger))
+                {
+                    ledger = ToastBannerPlan.Recover(ledger, current);
+                    File.Copy(LedgerFile, BrokenLedgerFile, overwrite: true);
+                    WriteLedger(ledger);
+                    AppLog.Write("toast banners: the ledger was broken — every silenced app is put back later");
+                }
+
                 var hide = ToastBannerPlan.ToHide(current, ledger);
                 if (hide.Count == 0)
                 {
@@ -83,8 +92,15 @@ internal static class ToastBanners
 
             try
             {
-                var ledger = ReadLedger();
                 using var root = Registry.CurrentUser.OpenSubKey(SettingsKey, writable: true);
+                var whole = ReadLedger(out var ledger);
+                if (!whole && root is not null)
+                {
+                    var current = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+                    CollectApps(root, "", current, depth: 0);
+                    ledger = ToastBannerPlan.Recover(ledger, current);
+                }
+
                 foreach (var (app, original) in ledger)
                 {
                     using var key = root?.OpenSubKey(app, writable: true);
@@ -103,8 +119,16 @@ internal static class ToastBanners
                     }
                 }
 
-                File.Delete(LedgerFile);
-                AppLog.Write($"toast banners restored: {ledger.Count} app(s)");
+                if (whole)
+                {
+                    File.Delete(LedgerFile);
+                }
+                else
+                {
+                    File.Move(LedgerFile, BrokenLedgerFile, overwrite: true);   // kept to look at; no longer read
+                }
+
+                AppLog.Write($"toast banners restored: {ledger.Count} app(s){(whole ? "" : " — the ledger was broken, so every silenced app")}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
             {
@@ -141,18 +165,21 @@ internal static class ToastBanners
         }
     }
 
-    private static Dictionary<string, int?> ReadLedger()
-    {
-        try
-        {
-            return ToastBannerPlan.Parse(File.Exists(LedgerFile) ? File.ReadAllText(LedgerFile) : null);
-        }
-        catch (IOException)
-        {
-            return ToastBannerPlan.Parse(null);
-        }
-    }
+    /// <summary>False when the ledger is broken (see <see cref="ToastBannerPlan.TryParse"/>). One that can't be read just now throws: the
+    /// callers then leave banners and ledger as they are and try again next time, instead of taking it for an empty one.</summary>
+    private static bool ReadLedger(out Dictionary<string, int?> ledger)
+        => ToastBannerPlan.TryParse(File.Exists(LedgerFile) ? File.ReadAllText(LedgerFile) : null, out ledger);
 
+    /// <summary>Written aside and swapped in, so a full disk or a power cut leaves the old ledger instead of half a new one.</summary>
     private static void WriteLedger(IReadOnlyDictionary<string, int?> ledger)
-        => File.WriteAllText(LedgerFile, ToastBannerPlan.Serialize(ledger));
+    {
+        var temp = LedgerFile + ".tmp";
+        using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            stream.Write(System.Text.Encoding.UTF8.GetBytes(ToastBannerPlan.Serialize(ledger)));
+            stream.Flush(flushToDisk: true);
+        }
+
+        File.Move(temp, LedgerFile, overwrite: true);
+    }
 }

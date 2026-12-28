@@ -9,33 +9,53 @@ namespace IsleBar.App.Search;
 /// (user 12-09: file search shows matching apps above the files, and Store apps are not files Everything could find).
 /// <para>
 /// The list is read on its own short-lived STA thread (shell enumeration is COM), never on the UI thread, and kept in memory.
-/// <see cref="Refresh"/> reads it again when the last read is older than <see cref="MaxAge"/> — called as file search starts,
-/// so an app installed a minute ago shows up the next time without polling. Every COM object is released as soon as it was
-/// read; nothing WinRT is involved.
+/// <see cref="Refresh"/> reads it again when the last read is older than <see cref="AppListRead.MaxAge"/> — called as file search starts,
+/// so an app installed a minute ago shows up the next time without polling. The first read comes earlier, before a search needs it
+/// (MainWindow.ReadAppsAhead). Every COM object is released as soon as it was read; nothing WinRT is involved.
 /// </para>
 /// </summary>
 internal static class AppCatalog
 {
-    private static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(2);
     private static readonly object Gate = new();
     private static IReadOnlyList<AppEntry> _apps = [];
-    private static DateTime _readAt = DateTime.MinValue;
+    private static DateTime _nextRead = DateTime.MinValue;
     private static bool _reading;
+    private static Action? _done;   // of the read under way
 
     /// <summary>The apps from the last read (empty until the first read finishes).</summary>
     public static IReadOnlyList<AppEntry> Apps => Volatile.Read(ref _apps);
 
+    /// <summary>The first list is still being read: <see cref="Apps"/> is empty, but that doesn't mean no app matches.</summary>
+    public static bool FirstReadRunning
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return _reading && _apps.Count == 0;
+            }
+        }
+    }
+
     /// <summary>Starts a new read in the background if the list is old (or was never read). Returns at once.</summary>
+    /// <param name="done">Runs on the reading thread when the read is over, also one already under way. Also after a failed one:
+    /// an Enter may be waiting for it.</param>
     public static void Refresh(Action? done = null)
     {
         lock (Gate)
         {
-            if (_reading || DateTime.UtcNow - _readAt < MaxAge)
+            if (_reading)
+            {
+                _done = done ?? _done;
+                return;
+            }
+
+            if (DateTime.UtcNow < _nextRead)
             {
                 return;
             }
 
-            _reading = true;
+            (_reading, _done) = (true, done);
         }
 
         var thread = new Thread(() =>
@@ -46,31 +66,28 @@ internal static class AppCatalog
             {
                 list = Read();
             }
-            catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is not OutOfMemoryException)   // on a thread of its own anything escaping ends the app, and it runs at every start
             {
                 AppLog.Write("apps: could not read the app list — " + ex.Message);
             }
 
             lock (Gate)
             {
-                if (list is not null)
+                if (list is not null && AppListRead.IsGood(list.Count))
                 {
                     Volatile.Write(ref _apps, list);
-                    _readAt = DateTime.UtcNow;
                     AppLog.Write($"apps: {list.Count} in {Environment.TickCount64 - started} ms");
                 }
-                else
+                else if (list is not null)
                 {
-                    _readAt = DateTime.UtcNow - MaxAge + TimeSpan.FromSeconds(30);   // try again in half a minute, not on every key
+                    AppLog.Write("apps: the app list came back empty");   // the one read before stays
                 }
 
-                _reading = false;
+                _nextRead = DateTime.UtcNow + AppListRead.NextIn(list?.Count);
+                (_reading, done, _done) = (false, _done, null);
             }
 
-            if (list is not null)
-            {
-                done?.Invoke();
-            }
+            done?.Invoke();
         })
         { IsBackground = true, Name = "IsleBar apps" };
         thread.SetApartmentState(ApartmentState.STA);

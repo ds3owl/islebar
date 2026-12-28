@@ -10,7 +10,7 @@ namespace IsleBar.App.SystemWatch;
 /// Parsing, recurrence expansion and notice rules are in Core (<see cref="IcsParser"/>, <see cref="IcsSchedule"/>, <see cref="CalendarLogic"/>) —
 /// the limits noted in their summaries (rules like BYMONTHDAY or "first Monday" only yield the first occurrence; all-day events aren't notified) apply as-is.
 /// If fetching fails (offline, bad URL), keeps notifying from the last fetched events.
-/// The URL contains a secret token, so it is never logged anywhere. No UI thread needed.
+/// The URL contains a secret token, so it is never logged anywhere (a failed fetch logs only its status code or kind). No UI thread needed.
 /// </summary>
 internal sealed class CalendarWatcher : NoticeWatcher
 {
@@ -23,6 +23,7 @@ internal sealed class CalendarWatcher : NoticeWatcher
     private IReadOnlyList<IcsEvent> _events = [];
     private Timer? _tick;
     private bool _started;
+    private string? _problem;   // why the last fetch gave no calendar (null = it did); only the fetch loop touches it
 
     public CalendarWatcher(Func<Core.Localization.LanguageStrings> strings, string icsUrl)
         : base(strings)
@@ -64,6 +65,11 @@ internal sealed class CalendarWatcher : NoticeWatcher
                 if (events.Count > 0 || text.Contains("BEGIN:VCALENDAR", StringComparison.OrdinalIgnoreCase))
                 {
                     _events = events;   // keep the previous events if the response is bogus (e.g. a login page)
+                    _problem = null;
+                }
+                else
+                {
+                    Report("the address gives something other than a calendar");
                 }
 
                 Guard(Tick);
@@ -75,12 +81,15 @@ internal sealed class CalendarWatcher : NoticeWatcher
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidOperationException or UriFormatException)
             {
                 // Retry on the next tick (timeouts arrive as OperationCanceledException)
+                Report(ex is HttpRequestException { StatusCode: { } status }
+                    ? "HTTP " + ((int)status).ToString(CultureInfo.InvariantCulture)
+                    : ex is OperationCanceledException ? "timeout" : ex.GetType().Name);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 // an unexpected parse failure (e.g. an RRULE UNTIL at year 9999) ended the loop silently — the calendar stopped
                 // refreshing until a restart (review 10-03). Keep the last events and try again next time.
-                Interop.AppLog.Write("calendar: refresh failed (" + ex.GetType().Name + ")");   // not the message: it can quote a calendar line
+                Report(ex.GetType().Name);   // not the message: it can quote a calendar line
             }
 
             try
@@ -91,6 +100,16 @@ internal sealed class CalendarWatcher : NoticeWatcher
             {
                 return;
             }
+        }
+    }
+
+    /// <summary>Logs why the calendar could not be read, once until that changes. Never the address or a message that could quote it.</summary>
+    private void Report(string problem)
+    {
+        if (problem != _problem)
+        {
+            _problem = problem;
+            Interop.AppLog.Write("calendar: refresh failed (" + problem + ")");
         }
     }
 
@@ -125,19 +144,8 @@ internal sealed class CalendarWatcher : NoticeWatcher
         Board.ReplaceAll(notices);
     }
 
-    /// <summary><c>webcal://</c> becomes https. Trims whitespace. Empty string (= off) if not http(s).</summary>
-    internal static string NormalizeUrl(string? url)
-    {
-        var value = (url ?? string.Empty).Trim();
-        if (value.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase))
-        {
-            value = "https://" + value["webcal://".Length..];
-        }
-
-        return Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-            ? value
-            : string.Empty;
-    }
+    /// <inheritdoc cref="IcsAddress.Normalize"/>
+    internal static string NormalizeUrl(string? url) => IcsAddress.Normalize(url);
 
     private static HttpClient CreateClient()
     {

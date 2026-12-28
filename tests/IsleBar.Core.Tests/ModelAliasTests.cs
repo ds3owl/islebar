@@ -282,6 +282,55 @@ public sealed class ModelAliasTests
     }
 
     [Fact]
+    public async Task The_check_does_not_lift_the_protection_of_stand_in_defaults()
+    {
+        // The bar started on the defaults because the file was locked; the check then read it fine through the same store, and the
+        // next settings change wrote the defaults over every setting (review 12-25).
+        using var dir = new TempDir();
+        var file = dir.File("islebar.json");
+        File.WriteAllText(file, """{ "lang": "ko", "history": ["a"] }""");
+        var store = new ConfigStore(file);
+        IsleBarSettings settings;
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            settings = store.Load();
+        }
+
+        Assert.True((await new ModelAliasUpdater(store, new FakeSource(RealDocument())).RunOnceAsync(Now)).Saved);
+        settings.Files = false;
+        store.Save(settings);
+
+        Assert.Equal("ko", store.Load().Lang);
+        Assert.Equal(["a"], store.Load().History);
+    }
+
+    [Fact]
+    public async Task A_file_locked_during_the_check_does_not_stop_later_saves()
+    {
+        using var dir = new TempDir();
+        var file = dir.File("islebar.json");
+        File.WriteAllText(file, """{ "lang": "ko" }""");
+        var store = new ConfigStore(file) { LockTimeout = TimeSpan.FromMilliseconds(100) };
+        var settings = store.Load();
+        var source = new FakeSource(RealDocument());
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var result = await new ModelAliasUpdater(store, source).RunOnceAsync(Now);
+            Assert.False(result.Checked);                                   // it can't tell whether a check is due
+            Assert.Equal(0, source.Calls);
+            Assert.Equal(LaunchOptionDefs.DefaultModels, result.Models);
+
+            var account = await new ModelAliasUpdater(store, source, () => ["opus", "sonnet", "haiku", "lyric"]).RunOnceAsync(Now);
+            Assert.False(account.Saved);
+            Assert.False(account.Changed);                                  // not written = no restart for it
+        }
+
+        settings.Lang = "ja";
+        Assert.True(store.Save(settings));
+        Assert.Equal("ja", store.Load().Lang);
+    }
+
+    [Fact]
     public void Is_it_due_for_a_check()
     {
         Assert.True(ModelAliasUpdater.IsDue(0, Now));                                    // never checked

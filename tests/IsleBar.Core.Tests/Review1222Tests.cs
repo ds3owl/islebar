@@ -87,13 +87,14 @@ public sealed class Review1222Tests
             settings = store.Load();
         }
 
-        Assert.True(store.HoldsDefaultsForUnreadableFile);
-        Assert.False(store.Save(settings));
+        Assert.True(settings.HoldsDefaultsForUnreadableFile);
+        Assert.True(store.Save(settings));     // nothing was changed on them: nothing to write
         Assert.NotNull(store.TryLoad());       // reading single values later must not lift the protection
-        Assert.False(store.Save(settings));
-        Assert.Contains("\"ko\"", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.True(store.Save(settings));
+        Assert.Equal("""{"lang":"ko","history":["a"]}""", File.ReadAllText(file));
         Assert.Equal("ko", store.Load().Lang);
-        Assert.False(store.HoldsDefaultsForUnreadableFile);
+        Assert.False(store.Load().HoldsDefaultsForUnreadableFile);
+        Assert.True(settings.HoldsDefaultsForUnreadableFile);
         Assert.True(store.Save(store.Load()));
     }
 

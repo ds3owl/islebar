@@ -232,12 +232,18 @@ internal sealed class SettingsWindow : Window
     // typed and the window closed at once with X redrew the closed window and ended the bar (review 12-03, seen on the PC)
     private bool _closed;
 
+    // the "connect" switch as built now (null = not on the page), and how many connect scripts run
+    private ToggleSwitch? _connect;
+    private bool _connectShown;   // what it shows; setting the switch to anything else is the person's own click
+    private int _connecting;
+
     private readonly ScrollViewer _scroll = new();
 
     private void Build()
     {
         _commitOnClose.Clear();
         _textRows.Clear();
+        _connect = null;
         BuildPages();
         BuildBody();
         BuildNav();
@@ -359,9 +365,9 @@ internal sealed class SettingsWindow : Window
                 _settings.ModesOff.Remove(BarModes.Key(BarMode.Web));   // the AI mode was the only one left: web search takes over (issue #2)
             }
 
-            if (name == AgentKind.Antigravity && Interop.HookConnector.MissesAntigravity)
+            if (Interop.HookConnector.Misses(name))
             {
-                _ = Task.Run(() => Interop.HookConnector.Set(true));   // connected before agy was there: add its hooks too
+                Connect(true, name);   // connected before this agent was there: add its hooks too, and leave the other agents' alone
             }
 
             _changed();
@@ -723,7 +729,15 @@ internal sealed class SettingsWindow : Window
         {
             ToggleRow(_text.HideToastBanners, () => _settings.HideToastBanners, v => _settings.HideToastBanners = v);   // user 10-01 — a toggle, so it can ship
         }
-        TextRow(_text.CalendarIcs, _text.CalendarIcsHint, () => _settings.CalendarIcs, v => _settings.CalendarIcs = v);
+        // an address the watcher can't use is neither taken nor shown, like "5, 700" below: it stood in the box as if saved and did nothing (review 12-25)
+        static bool Usable(string url) => SystemWatch.CalendarWatcher.NormalizeUrl(url).Length > 0;
+        TextRow(_text.CalendarIcs, _text.CalendarIcsHint, () => Usable(_settings.CalendarIcs) ? _settings.CalendarIcs : string.Empty, v =>
+        {
+            if (v.Length == 0 || Usable(v))
+            {
+                _settings.CalendarIcs = v;
+            }
+        });
 
         // Issue #5: the recent notices list (also in the right-click menu)
         Section(_text.RecentNotices);
@@ -797,25 +811,46 @@ internal sealed class SettingsWindow : Window
         On(Tab.Ai);
         _body.Children.Add(new Border { Height = 6 });   // a little air under the working folder
 
-        ToggleSwitch? connect = null;
-        connect = ToggleRow(_text.ConnectAgents, () => Interop.HookConnector.IsConnected, v =>
+        _connectShown = Interop.HookConnector.IsConnectedWith(_settings.Agent);
+        _connect = ToggleRow(_text.ConnectAgents, () => _connectShown, v => Connect(v));
+        _connect.IsEnabled = _connecting == 0;   // drawn again while the script runs (choosing an agent does that): still held
+    }
+
+    /// <summary>
+    /// Runs the connect script off the UI thread. The switch is held until it has ended and then shows what the files say — the switch
+    /// on the page at that moment, which a redraw may have made meanwhile.
+    /// </summary>
+    /// <param name="agent">Only this agent. Null = all of them.</param>
+    private void Connect(bool on, string? agent = null)
+    {
+        var ui = DispatcherQueue;   // taken here, on the UI thread — not from the pool thread after the window may have closed
+        _connecting++;
+        if (_connect is not null)
         {
-            var row = connect!;
-            var ui = DispatcherQueue;   // taken here, on the UI thread — not from the pool thread after the window may have closed
-            row.IsEnabled = false;
-            _ = Task.Run(() => Interop.HookConnector.Set(v)).ContinueWith(_ => ui.TryEnqueue(() =>
+            _connect.IsEnabled = false;
+        }
+
+        _ = Task.Run(() => Interop.HookConnector.Set(on, agent)).ContinueWith(_ => ui.TryEnqueue(() =>
+        {
+            _connecting--;
+            if (_closed || _connecting > 0 || _connect is not { } row)
             {
-                try
-                {
-                    row.IsOn = Interop.HookConnector.IsConnected;
-                    row.IsEnabled = true;
-                }
-                catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
-                {
-                    // the window was closed meanwhile
-                }
-            }), TaskScheduler.Default);
-        });
+                return;
+            }
+
+            try
+            {
+                // After disconnecting, any agent still connected (its file was held by another program) shows as "on": the chosen one
+                // was already out, the switch said "off", and the other went on reporting.
+                _connectShown = on ? Interop.HookConnector.IsConnectedWith(_settings.Agent) : Interop.HookConnector.IsConnected;
+                row.IsOn = _connectShown;
+                row.IsEnabled = true;
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                // the window was closed meanwhile
+            }
+        }), TaskScheduler.Default);
     }
 
     /// <summary>

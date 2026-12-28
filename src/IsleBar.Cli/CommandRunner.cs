@@ -227,7 +227,9 @@ public static class CommandRunner
             }
 
             var store = StoreFor(opts);
-            using var turn = agent == AgentKind.Codex ? StateLock.Take(action.Id) : null;   // several agents of a session report at once
+            // Several agents of a session report at once, Claude Code's too: one that had read the old question wrote "working" over a new
+            // one (review 12-25).
+            using var turn = StateLock.Take(action.Id);
             // Keep an in-flight turn from an older install in its original slot only if its full thread ID matches.
             if (agent == AgentKind.Codex && action.Id.Length == "codex_".Length + 32)
             {
@@ -240,9 +242,16 @@ public static class CommandRunner
             }
 
             if (action.MayNotAnswer && store.ReadById(action.Id) is { Kind: ActivityKind.AgentPermission } asking
-                && AgentQuestion.StillOpen(asking.Transcript, asking.UpdatedAt, action.Finished, DateTimeOffset.UtcNow))
+                && AgentQuestion.StillOpen(asking.Transcript, asking.AskedAt, action.Finished, DateTimeOffset.UtcNow,
+                    mainEnded: action.Write?.Kind == ActivityKind.Notice))
             {
-                return ExitOk;   // another agent of the session still waits for its answer (12-23)
+                // another agent of the session still waits for its answer (12-23)
+                if (action.OnlyOver is not null || AgentQuestion.Kept(asking, action.Write) is not { } kept)
+                {
+                    return ExitOk;
+                }
+
+                action = action with { Write = kept };
             }
 
             if (action.Codex is not null)
@@ -256,20 +265,27 @@ public static class CommandRunner
             }
             else if (action.OnlyOver is { } required)
             {
-                if (store.ReadById(action.Id) is not { } current || (current.Kind != required && current.Kind != action.OrOver))
+                if (store.ReadById(action.Id) is not { } current || current.Kind != required || (action.FormAnswered && current.McpForm != true))
                 {
                     return ExitOk;   // e.g. an ordinary tool call — only a pending permission prompt is replaced
                 }
 
                 if (action.Write is { } replacing)
                 {
-                    replacing.Name ??= current.Name;   // keep the session name (not re-read from the transcript on every tool call)
+                    // keeps the session name (not re-read from the transcript on every tool call) and the start of the turn
+                    var answered = AgentQuestion.Answered(current);
+                    answered.Transcript ??= replacing.Transcript;
+                    action = action with { Write = answered };
                 }
+            }
+            else if (action.Write is { Kind: ActivityKind.AgentPermission, Asked: null } question)
+            {
+                AgentQuestion.CarryTurn(question, store.ReadById(action.Id));
             }
 
             if (action.Write is { } state)
             {
-                if (state.Name is null && action.FallbackName is not null)
+                if (state.Name is null && action.FallbackName is not null && state.Kind != ActivityKind.Notice)
                 {
                     state.Name = store.ReadById(action.Id)?.Name ?? action.FallbackName;   // Codex: keep the prompt name across events
                 }

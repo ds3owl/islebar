@@ -17,6 +17,7 @@ public static class ClipboardRules
     [
         "keepass", "keepassxc", "1password", "bitwarden", "lastpass", "dashlane", "enpass", "keeper",
         "nordpass", "roboform", "protonpass", "proton pass", "passwordsafe", "pwsafe", "kee", "strongbox", "authy",
+        "winauth",
     ];
 
     // well-known key / token shapes (OpenAI, Anthropic, Stripe, GitHub, GitLab, Slack, AWS, Google, Hugging Face, JWT)

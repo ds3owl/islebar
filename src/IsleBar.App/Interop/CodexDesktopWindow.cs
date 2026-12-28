@@ -111,7 +111,7 @@ internal static class CodexDesktopWindow
             return null;
         }
 
-        var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
+        var home = AppPaths.CodexHome;   // the desktop app keeps this file there too (review 12-25)
         var database = Path.Combine(home, ".codex-global-state.sqlite");
         if (!Directory.Exists(home) || File.GetAttributes(home).HasFlag(FileAttributes.ReparsePoint)
             || !File.Exists(database) || File.GetAttributes(database).HasFlag(FileAttributes.ReparsePoint))

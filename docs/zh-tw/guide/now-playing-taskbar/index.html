@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>在 Windows 11 工作列顯示正在播放的歌曲 – IsleBar</title>
-<meta name="description" content="在 Windows 11 工作列搜尋框的位置看到目前的歌曲、專輯封面和播放按鈕。支援大多數音樂 App 和瀏覽器裡的 YouTube。免費。">
+<meta name="description" content="在 Windows 11 工作列搜尋框的位置看到目前的歌曲、專輯封面和播放按鈕。支援大多數音樂 App。免費。">
 <link rel="canonical" href="https://ds3owl.github.io/islebar/zh-tw/guide/now-playing-taskbar/">
 <link rel="alternate" hreflang="en" href="https://ds3owl.github.io/islebar/guide/now-playing-taskbar/">
 <link rel="alternate" hreflang="ko" href="https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/">
@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:title" content="在 Windows 11 工作列顯示正在播放的歌曲 – IsleBar">
-<meta property="og:description" content="在 Windows 11 工作列搜尋框的位置看到目前的歌曲、專輯封面和播放按鈕。支援大多數音樂 App 和瀏覽器裡的 YouTube。免費。">
+<meta property="og:description" content="在 Windows 11 工作列搜尋框的位置看到目前的歌曲、專輯封面和播放按鈕。支援大多數音樂 App。免費。">
 <meta property="og:image" content="https://ds3owl.github.io/islebar/media/og.png">
 <meta property="og:url" content="https://ds3owl.github.io/islebar/zh-tw/guide/now-playing-taskbar/">
 <meta property="og:locale" content="zh_TW">
@@ -25,11 +25,11 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "在 Windows 11 工作列顯示正在播放的歌曲",
-  "description": "在 Windows 11 工作列搜尋框的位置看到目前的歌曲、專輯封面和播放按鈕。支援大多數音樂 App 和瀏覽器裡的 YouTube。免費。",
+  "description": "在 Windows 11 工作列搜尋框的位置看到目前的歌曲、專輯封面和播放按鈕。支援大多數音樂 App。免費。",
   "inLanguage": "zh-Hant",
   "url": "https://ds3owl.github.io/islebar/zh-tw/guide/now-playing-taskbar/",
   "image": "https://ds3owl.github.io/islebar/media/og.png",
-  "dateModified": "2026-12-25",
+  "dateModified": "2026-12-28",
   "author": {
     "@type": "Person",
     "name": "ds3owl",
@@ -41,7 +41,7 @@
     "operatingSystem": "Windows 11",
     "applicationCategory": "UtilitiesApplication",
     "url": "https://ds3owl.github.io/islebar/zh-tw/",
-    "softwareVersion": "0.3.3",
+    "softwareVersion": "0.3.4",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -165,7 +165,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
     <p class="lede">想在 Windows 11 工作列顯示正在播放的歌曲，可以安裝免費開源（MIT）的動態島應用程式 IsleBar：它直接在電腦上執行、不需要帳號，不搭配 AI 也能使用（設定 › AI › <i>無</i>）。</p>
     <p class="story">想知道正在播哪首歌或想跳下一首，通常得打開音樂 App 或音量面板。IsleBar 把它放在工作列搜尋框的位置，視線本來就會經過的地方。</p>
   </header>
-<section><h2>你會看到什麼</h2><div class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../media/zht/music-dark.webp"><img src="../../../media/zht/music-light.webp" alt="正在播放：專輯封面，以及染上專輯顏色的音樂條" loading="lazy" width="800" height="450"></picture></div><ul><li>歌曲名稱、歌手和專輯封面。</li><li>音樂條和細細的播放進度線，染上專輯的顏色。</li><li>滑鼠移上去會出現 ⏮ ⏯ ⏭。</li></ul></section><section><h2>設定方法</h2><ol><li>安裝 IsleBar：GitHub 的安裝程式、Microsoft Store，或 <code>winget install ds3owl.IsleBar</code>，選一個就好。</li><li>播放音樂。不需要連接任何東西。</li></ol><p>IsleBar 讀取的是 Windows 媒體控制項顯示的資訊，所以大多數音樂 App，以及瀏覽器裡的 YouTube 等播放器都能用。</p></section><section><h2>同一個位置，大家輪流用</h2><p>你啟動的計時器、完成的下載、連上的耳機會短暫出現，然後回到歌曲。播放歌曲時如果 AI 工作完成，只有邊框變成綠色，歌曲仍然看得到。只想用音樂功能的話不需要任何 AI 工具：在設定 › AI 選擇 <i>無</i>，AI 相關的部分就會消失。</p></section>
+<section><h2>你會看到什麼</h2><div class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../media/zht/music-dark.webp"><img src="../../../media/zht/music-light.webp" alt="正在播放：專輯封面，以及染上專輯顏色的音樂條" loading="lazy" width="800" height="450"></picture></div><ul><li>歌曲名稱、歌手和專輯封面。</li><li>音樂條和細細的播放進度線，染上專輯的顏色。</li><li>滑鼠移上去會出現 ⏮ ⏯ ⏭。</li></ul></section><section><h2>設定方法</h2><ol><li>安裝 IsleBar：GitHub 的安裝程式、Microsoft Store，或 <code>winget install ds3owl.IsleBar</code>，選一個就好。</li><li>播放音樂。不需要連接任何東西。</li></ol><p>IsleBar 讀取的是 Windows 媒體控制項顯示的資訊，所以大多數音樂 App 都能用。</p></section><section><h2>同一個位置，大家輪流用</h2><p>你啟動的計時器、完成的下載、連上的耳機會短暫出現，然後回到歌曲。播放歌曲時如果 AI 工作完成，只有邊框變成綠色，歌曲仍然看得到。只想用音樂功能的話不需要任何 AI 工具：在設定 › AI 選擇 <i>無</i>，AI 相關的部分就會消失。</p></section>
   <section>
     <h2>取得 IsleBar</h2>
     <div class="cta">

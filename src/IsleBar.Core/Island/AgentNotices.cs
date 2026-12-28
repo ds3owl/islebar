@@ -79,6 +79,27 @@ public static class AgentNotices
         };
     }
 
+    /// <summary>
+    /// A failure that waited behind a question, now that the question is answered. Its time starts here: counted from the failure it could
+    /// be over before the notice was ever seen, and the pill went from "needs an answer" to empty. A usage limit whose reset is known
+    /// still ends then.
+    /// </summary>
+    public static ActivityState ShownAfter(ActivityState failed, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(failed);
+        var shown = failed.Copy();
+        if (shown is { T0: { } from, Due: { } due } && (shown.Glyph == Warning || shown.Msg is null))   // no text = the reset isn't known
+        {
+            (shown.T0, shown.Due) = (Seconds(now), Seconds(now) + (due - from));
+        }
+
+        return shown;
+    }
+
+    /// <summary>Whether this is a failure notice whose time isn't over: what a subagent's question then covers, to be shown again after it.</summary>
+    public static bool IsStanding(ActivityState? state, DateTimeOffset now)
+        => state is { Kind: ActivityKind.Notice, RunState: ActivityRunState.Error, Due: { } due } && due > Seconds(now);
+
     /// <summary>Claude Code's StopFailure error types (hooks reference) → why it stopped. Null for the usage limit (its own notice).</summary>
     public static StopReason? ClaudeReason(string? errorType) => errorType switch
     {

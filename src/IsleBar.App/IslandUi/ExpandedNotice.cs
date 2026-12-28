@@ -44,6 +44,7 @@ internal sealed class ExpandedNotice : Window
     private static readonly TimeSpan Stay = TimeSpan.FromSeconds(6);
 
     private readonly Canvas _root;
+    private readonly IntPtr _card;          // this window's handle, for the hook thread
     private readonly Microsoft.UI.Dispatching.DispatcherQueue _ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
     private Message? _current;              // the message on the card (the newest one fed)
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _stayTimer;
@@ -76,6 +77,7 @@ internal sealed class ExpandedNotice : Window
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var ex = Unsigned32(GetWindowLong(hwnd, GWL_EXSTYLE));
         SetWindowLong(hwnd, GWL_EXSTYLE, Signed32(ex | WS_EX_NOACTIVATE));
+        _card = hwnd;
         AppWindow.Move(new Windows.Graphics.PointInt32(-32000, -32000));
     }
 
@@ -136,8 +138,8 @@ internal sealed class ExpandedNotice : Window
     }
 
     /// <summary>
-    /// Places the card window just above the pill and springs it in. It is a single DWM-rounded window, so its corners are
-    /// anti-aliased with no white fringe.
+    /// Places the card window just above the pill (below it at a taskbar at the top of the screen) and springs it in. It is a single
+    /// DWM-rounded window, so its corners are anti-aliased with no white fringe.
     /// </summary>
     private void Present(int frontHeightDip, bool firstGrow)
     {
@@ -152,24 +154,32 @@ internal sealed class ExpandedNotice : Window
             _pill.Y - h - DpiSetup.Px(10),
             w,
             h);
-        var covered = CoverResize(next);
+        var below = PopupPlacement.Below(_pill.X + (_pill.Width / 2), _pill.Y + _pill.Height);
+        if (below is { } main)
+        {
+            (next.X, next.Y) = PopupSpot.Below(w, h, _pill.X + (_pill.Width / 2), _pill.Y + _pill.Height, main.Screen, main.Work,
+                gap: DpiSetup.Px(10), side: DpiSetup.Px(8));
+        }
+
+        var grows = below is null ? 1 : -1;   // up out of the pill, or down out of it
+        var covered = CoverResize(next, below is not null);
         // Under the picture the first frames aren't seen, so the motion starts once it has gone (or it would play unseen)
         var delay = covered ? GhostTime : TimeSpan.Zero;
         _cardRect = next;
-        AppWindow.MoveAndResize(_cardRect);
+        PopupPlacement.Place(AppWindow, _cardRect);
         ApplyRegion();
         _root.Width = CardWidthDip;
         _root.Height = frontHeightDip;
         _root.UpdateLayout();
 
         var visual = ElementCompositionPreview.GetElementVisual(_root);
-        visual.CenterPoint = new Vector3(CardWidthDip / 2f, frontHeightDip, 0);   // scale from the bottom, where the pill is
+        visual.CenterPoint = new Vector3(CardWidthDip / 2f, below is null ? frontHeightDip : 0, 0);   // scale from the bottom, where the pill is (or the top)
         if (firstGrow)
         {
             visual.Opacity = 0;
             visual.Scale = new Vector3(0.86f, 0.86f, 1);
-            visual.Offset = new Vector3(0, 16, 0);
-            AppWindow.Show(activateWindow: false);
+            visual.Offset = new Vector3(0, 16 * grows, 0);
+            PopupPlacement.ShowInPlace(AppWindow, () => _cardRect);
             SpringVector(visual, "Scale", Vector3.One, delay);
             SpringVector(visual, "Offset", Vector3.Zero, delay);
             FadeTo(visual, 1f, 0.14, delay);
@@ -181,7 +191,7 @@ internal sealed class ExpandedNotice : Window
                 var iv = ElementCompositionPreview.GetElementVisual(icon);
                 iv.CenterPoint = new Vector3((float)(icon.ActualWidth <= 0 ? 13 : icon.ActualWidth / 2), (float)(icon.ActualHeight <= 0 ? 13 : icon.ActualHeight / 2), 0);
                 iv.Scale = new Vector3(0.45f, 0.45f, 1);
-                iv.Offset = new Vector3(0, 26, 0);
+                iv.Offset = new Vector3(0, 26 * grows, 0);
                 DelayedSpring(iv, "Scale", Vector3.One, delay);
                 DelayedSpring(iv, "Offset", Vector3.Zero, delay);
             }
@@ -207,7 +217,8 @@ internal sealed class ExpandedNotice : Window
     /// places: resized while on screen, the window reached its new size a frame or more before XAML had drawn it there, a white
     /// or empty strip when a second message of another height came in (review 11-03). Returns whether it covered anything.
     /// </summary>
-    private bool CoverResize(Windows.Graphics.RectInt32 next)
+    /// <param name="below">The card is below the pill.</param>
+    private bool CoverResize(Windows.Graphics.RectInt32 next, bool below)
     {
         var app = AppWindow;
         if (!app.IsVisible || app.Position.X <= -30000)
@@ -225,9 +236,9 @@ internal sealed class ExpandedNotice : Window
         var shadow = DpiSetup.Px(16);   // the system shadow around the windows moves with them; the bottom edge stays put above the pill
         ScreenGhost.Notice.Cover(
             Math.Min(app.Position.X, next.X) - shadow,
-            Math.Min(topNow, topNext) - shadow,
+            Math.Min(topNow, topNext) - (below ? 0 : shadow),   // below the pill it is the top edge that stays put
             Math.Max(app.Position.X + app.Size.Width, next.X + next.Width) + shadow,
-            Math.Max(app.Position.Y + app.Size.Height, next.Y + next.Height));
+            Math.Max(app.Position.Y + app.Size.Height, next.Y + next.Height) + (below ? shadow : 0));
         return true;
     }
 
@@ -465,7 +476,9 @@ internal sealed class ExpandedNotice : Window
         {
             var pt = System.Runtime.InteropServices.Marshal.PtrToStructure<POINT>(lParam);   // MSLLHOOKSTRUCT starts with the screen POINT
             var r = _cardRect;
-            var inside = pt.X >= r.X && pt.X < r.X + r.Width && pt.Y >= r.Y && pt.Y < r.Y + r.Height;
+            // On the card itself, not on a window over it: a click on the Start menu there opened the message's app too (review 12-25)
+            var inside = pt.X >= r.X && pt.X < r.X + r.Width && pt.Y >= r.Y && pt.Y < r.Y + r.Height
+                         && WindowFromPoint(new NativeMethods.POINT { X = pt.X, Y = pt.Y }) is var hit && (hit == _card || IsChild(_card, hit));
             var left = wParam == WM_LBUTTONDOWN;
             // A global hook handles the clicks because the card is a non-activating window — WinUI never routes its own pointer
             // events, so a tap on the card itself does nothing (user 10-01). Inside → open the app; outside → dismiss.

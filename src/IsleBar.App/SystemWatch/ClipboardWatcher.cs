@@ -16,6 +16,7 @@ namespace IsleBar.App.SystemWatch;
 /// Passwords: password managers mark copies as "don't record" (<c>ExcludeClipboardContentFromMonitorProcessing</c>,
 /// <c>CanIncludeInClipboardHistory</c>=0, <c>Clipboard Viewer Ignore</c>) — then we don't read the content and show "••••••".
 /// Even without the mark, it's masked if the copying program is a known manager or the text looks like a password (<see cref="ClipboardRules"/>).
+/// What a known manager copied stays masked when the same text is reported again without it (<see cref="MaskedCopy"/>).
 /// </para>
 /// Browsers send WM_CLIPBOARDUPDATE several times per copy, so we coalesce for 150 ms and read only once.
 /// </summary>
@@ -46,6 +47,7 @@ internal sealed class ClipboardWatcher : NoticeWatcher
     private uint _threadId;
     private WndProc? _proc;   // keep a reference so the GC doesn't collect it while native code calls it
     private uint _lastSequence;
+    private readonly MaskedCopy _masked = new();   // read and written on the clipboard thread only
 
     public ClipboardWatcher(Func<Core.Localization.LanguageStrings> strings)
         : base(strings)
@@ -75,7 +77,9 @@ internal sealed class ClipboardWatcher : NoticeWatcher
     {
         _threadId = GetCurrentThreadId();
         _proc = WindowProc;
-        var className = "IsleBarClipboardWatch_" + Environment.ProcessId;
+        // per thread: switched off and on again quickly, the thread before this one can still hold the class of the same name,
+        // and this one then gave up without a word — no copy notices until the next restart
+        var className = "IsleBarClipboardWatch_" + Environment.ProcessId + "_" + _threadId;
         var hInstance = GetModuleHandle(null);
         var wc = new WndClassEx
         {
@@ -100,6 +104,7 @@ internal sealed class ClipboardWatcher : NoticeWatcher
         try
         {
             _lastSequence = GetClipboardSequenceNumber();   // don't notify what was already there at startup
+            Guard(() => RememberWhatIsThere(hwnd));
             if (!AddClipboardFormatListener(hwnd) || IsDisposed)
             {
                 return;
@@ -146,8 +151,8 @@ internal sealed class ClipboardWatcher : NoticeWatcher
         }
 
         _lastSequence = sequence;
-        var owner = OwnerProcessName();
-        if (Read(hwnd, owner) is not { } notice)
+        var owner = OwnerProcessName(out var owned);
+        if (Read(hwnd, owner, owned) is not { } notice)
         {
             return;
         }
@@ -156,30 +161,108 @@ internal sealed class ClipboardWatcher : NoticeWatcher
         Board.Flash(Key, SystemNotice.Make(notice.Title, notice.Glyph, now), Show, now);
     }
 
-    private (string Title, string Glyph)? Read(IntPtr hwnd, string? owner)
+    /// <summary>
+    /// What is on the clipboard when the watcher starts is not announced. If a password manager holds it, the report that comes
+    /// when that program exits must stay masked all the same: the bar may have restarted between the copy and that exit (a new
+    /// display scale, a new model list), and it remembers nothing from before (on-screen check 12-27: the number showed).
+    /// </summary>
+    private void RememberWhatIsThere(IntPtr hwnd)
     {
-        // If another program holds the clipboard, wait briefly and retry (this thread is ours, so waiting is fine)
-        var opened = false;
-        for (var i = 0; i < 5 && !opened; i++)
+        if (!IsClipboardFormatAvailable(CfUnicodeText) || !ClipboardRules.IsPasswordManager(OwnerProcessName(out _)))
         {
-            opened = OpenClipboard(hwnd);
-            if (!opened)
-            {
-                Thread.Sleep(30);
-            }
+            return;
         }
 
-        if (!opened)
+        if (!Open(hwnd))
         {
+            _masked.RememberUnread();
+            return;
+        }
+
+        try
+        {
+            if (IsFlaggedSecret())
+            {
+                return;   // its mark keeps it masked
+            }
+
+            if (ReadText() is { } text)
+            {
+                _masked.Remember(text);
+            }
+            else
+            {
+                _masked.RememberUnread();
+            }
+        }
+        finally
+        {
+            CloseClipboard();
+        }
+    }
+
+    /// <summary>If another program holds the clipboard, wait briefly and retry (this thread is ours, so waiting is fine).</summary>
+    private static bool Open(IntPtr hwnd)
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            if (OpenClipboard(hwnd))
+            {
+                return true;
+            }
+
+            Thread.Sleep(30);
+        }
+
+        return false;
+    }
+
+    private (string Title, string Glyph)? Read(IntPtr hwnd, string? owner, bool owned)
+    {
+        var hasText = IsClipboardFormatAvailable(CfUnicodeText);   // needs no open clipboard
+        if (!Open(hwnd))
+        {
+            if (hasText && ClipboardRules.IsPasswordManager(owner))
+            {
+                _masked.RememberUnread();   // not read and so not announced: the report at that program's exit must not show it either
+            }
+
             return null;
         }
 
         try
         {
             var s = Text;
-            if (IsFlaggedSecret() || ClipboardRules.IsPasswordManager(owner) || ScreenMayBeShared())
+            (string, string) masked = (NoticeText.Copied(s, NoticeText.Masked), NoticeGlyphs.Copy);
+            if (IsFlaggedSecret())
             {
-                return (NoticeText.Copied(s, NoticeText.Masked), NoticeGlyphs.Copy);
+                // Marked "don't record": not read, and the mark stays on it whoever holds it. Not remembered as an unread copy:
+                // the next copy that nobody owns would be masked for it, and that is what every copy looks like that a
+                // short-lived program made (clip.exe, Set-Clipboard) — on-screen check 12-27.
+                _masked.Forget();
+                return masked;
+            }
+
+            var text = hasText ? ReadText() : null;
+            if (ClipboardRules.IsPasswordManager(owner))
+            {
+                if (text is null && hasText)
+                {
+                    _masked.RememberUnread();   // there is text and it could not be read
+                }
+                else
+                {
+                    _masked.Remember(text);
+                }
+
+                return masked;
+            }
+
+            // What a password manager copied is reported once more when that program exits, and it is no longer the owner then:
+            // the same text stays masked (MaskedCopy).
+            if (_masked.StillMasked(text, owned) || ScreenMayBeShared())
+            {
+                return masked;
             }
 
             if (IsClipboardFormatAvailable(CfHdrop) && GetClipboardData(CfHdrop) is var drop && drop != IntPtr.Zero)
@@ -188,7 +271,7 @@ internal sealed class ClipboardWatcher : NoticeWatcher
                 return count > 0 ? (NoticeText.CopiedFiles(s, count), NoticeGlyphs.Files) : null;
             }
 
-            if (IsClipboardFormatAvailable(CfUnicodeText) && ReadText() is { } text)
+            if (text is not null)
             {
                 var preview = ClipboardRules.Preview(text);
                 return preview.Length == 0 ? null : (NoticeText.Copied(s, preview), NoticeGlyphs.Copy);
@@ -275,10 +358,14 @@ internal sealed class ClipboardWatcher : NoticeWatcher
         }
     }
 
-    /// <summary>Name of the program that last put data on the clipboard (for password-manager detection). Null if unknown.</summary>
-    private static string? OwnerProcessName()
+    /// <summary>
+    /// Name of the program that last put data on the clipboard (for password-manager detection). Null if unknown.
+    /// <paramref name="owned"/>: a window holds the clipboard, whether or not its program's name could be read.
+    /// </summary>
+    private static string? OwnerProcessName(out bool owned)
     {
         var owner = GetClipboardOwner();
+        owned = owner != IntPtr.Zero;
         if (owner == IntPtr.Zero || GetWindowThreadProcessId(owner, out var pid) == 0 || pid == 0)
         {
             return null;

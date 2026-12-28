@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace IsleBar.Core.SystemWatch;
@@ -42,27 +43,73 @@ public static class ToastBannerPlan
     public static string Serialize(IReadOnlyDictionary<string, int?> ledger)
         => JsonSerializer.Serialize(ledger.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(p => p.Key, p => p.Value));
 
-    /// <summary>Reads a ledger; an empty, missing or broken file gives an empty ledger.</summary>
-    public static Dictionary<string, int?> Parse(string? json)
+    /// <summary>
+    /// Reads a ledger (null = no file yet = empty). False when the file isn't a whole ledger — cut off by a full disk or a power cut,
+    /// or something else altogether; <paramref name="ledger"/> then holds the entries before the damage. Broken is not the same as
+    /// empty: read as empty, the banners it knew about stayed off for good (review 12-25). See <see cref="Recover"/>.
+    /// </summary>
+    public static bool TryParse(string? json, out Dictionary<string, int?> ledger)
     {
-        var ledger = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrWhiteSpace(json))
+        ledger = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+        if (json is null)
         {
-            return ledger;
+            return true;
         }
 
         try
         {
-            if (JsonSerializer.Deserialize<Dictionary<string, int?>>(json) is { } read)
+            var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(json));
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
             {
-                foreach (var (app, value) in read)
+                return false;
+            }
+
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                var app = reader.GetString()!;
+                if (!reader.Read())
+                {
+                    return false;
+                }
+
+                if (reader.TokenType == JsonTokenType.Null)
+                {
+                    ledger[app] = null;
+                }
+                else if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var value))
                 {
                     ledger[app] = value;
                 }
+                else
+                {
+                    return false;
+                }
             }
+
+            return reader.TokenType == JsonTokenType.EndObject && !reader.Read();
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)   // InvalidOperation: a name with half an emoji
         {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// A whole ledger again from a broken one: the entries that could still be read, and every other app that is silent now as "wasn't
+    /// set" (= shown, Windows' own default). Which of those the person silenced themselves is lost with the file; showing a banner
+    /// too many is seen and switched off at once, while a missed message is not seen at all.
+    /// </summary>
+    public static Dictionary<string, int?> Recover(IReadOnlyDictionary<string, int?> readable, IReadOnlyDictionary<string, int?> current)
+    {
+        ArgumentNullException.ThrowIfNull(readable);
+        ArgumentNullException.ThrowIfNull(current);
+        var ledger = new Dictionary<string, int?>(readable, StringComparer.OrdinalIgnoreCase);
+        foreach (var (app, value) in current)
+        {
+            if (value == 0)
+            {
+                ledger.TryAdd(app, null);
+            }
         }
 
         return ledger;

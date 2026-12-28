@@ -42,11 +42,16 @@ internal static class AgentModelLists
 
         if (CommandFor(settings, agent) is not { } command)
         {
+            lock (Gate)
+            {
+                Asked.Remove(agent);   // nothing was asked: once its program is there (installed, repaired), the next look asks
+            }
+
             return null;
         }
 
         var profile = AgentProfiles.Get(agent, settings);
-        var output = await Task.Run(() => Run(command));
+        var output = await Task.Run(() => Run(command, Limit, "models"));
         if (CommandFor(settings, agent) is not { } asked || !asked.SequenceEqual(command))
         {
             return null;   // the list command changed (or the agent went) while this one ran: its answer is old (review 12-02)
@@ -124,6 +129,12 @@ internal static class AgentModelLists
             return null;
         }
 
+        return Startable(argv);
+    }
+
+    /// <summary>The command as it has to be started, or null if its program isn't there.</summary>
+    internal static IReadOnlyList<string>? Startable(IReadOnlyList<string> argv)
+    {
         if (!File.Exists(argv[0]))
         {
             return null;
@@ -140,13 +151,27 @@ internal static class AgentModelLists
             argv = [.. direct, .. argv.Skip(1)];
         }
 
-        return argv;
+        // A text file in the place of the program (npm 12 without the package's install step): Windows would put up a message
+        // box for every hidden start.
+        return ProgramFile.CanStart(argv[0], ReadStart) ? argv : null;
+    }
+
+    /// <summary>The first bytes of a file, fewer if it is shorter.</summary>
+    internal static byte[] ReadStart(string path, int count)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var bytes = new byte[count];
+        var read = file.Read(bytes, 0, count);
+        return read == count ? bytes : bytes[..read];
     }
 
     private static TimeSpan Remaining(DateTime until) => until > DateTime.UtcNow ? until - DateTime.UtcNow : TimeSpan.Zero;
 
     /// <summary>Standard output of a hidden run, or null when it failed or took too long.</summary>
-    private static string? Run(IReadOnlyList<string> argv)
+    /// <param name="purpose">What it is for, as the log says it.</param>
+    /// <param name="endTree">Whether what it started ends with it when it took too long.</param>
+    /// <param name="outsideSession">Whether the variables of a Claude Code session the bar was launched from are kept from it.</param>
+    internal static string? Run(IReadOnlyList<string> argv, TimeSpan limit, string purpose, bool endTree = true, bool outsideSession = false)
     {
         try
         {
@@ -165,6 +190,11 @@ internal static class AgentModelLists
                 start.ArgumentList.Add(arg);
             }
 
+            if (outsideSession)
+            {
+                ClaudeSessionVariables.Remove(start.Environment);
+            }
+
             start.Environment["NO_COLOR"] = "1";
             using var process = System.Diagnostics.Process.Start(start);
             if (process is null)
@@ -173,21 +203,29 @@ internal static class AgentModelLists
             }
 
             process.StandardInput.Close();
-            var output = process.StandardOutput.ReadToEndAsync();
-            _ = process.StandardError.ReadToEndAsync();   // drained, or a chatty tool blocks on a full pipe
-            var until = DateTime.UtcNow + Limit;
-            if (!process.WaitForExit(Limit) || !output.Wait(Remaining(until)))
+            using var standardOutput = process.StandardOutput;   // once used, they are not closed with the process
+            using var standardError = process.StandardError;
+            var output = standardOutput.ReadToEndAsync();
+            var errors = standardError.ReadToEndAsync();   // drained, or a chatty tool blocks on a full pipe
+            foreach (var reading in new[] { output, errors })
+            {
+                // one that is still waiting when the pipe is closed below ends in an error nobody has to hear of
+                _ = reading.ContinueWith(static r => r.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            }
+
+            var until = DateTime.UtcNow + limit;
+            if (!process.WaitForExit(limit) || !output.Wait(Remaining(until)))
             {
                 try
                 {
-                    process.Kill(entireProcessTree: true);
+                    process.Kill(endTree);
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or AggregateException)
                 {
                     // ended just now, or a child could not be stopped
                 }
 
-                AppLog.Write($"models: {Path.GetFileName(argv[0])} took longer than {Limit.TotalSeconds:0} s");
+                AppLog.Write($"{purpose}: {Path.GetFileName(argv[0])} took longer than {limit.TotalSeconds:0} s");
                 return null;
             }
 
@@ -196,7 +234,7 @@ internal static class AgentModelLists
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
-            AppLog.Write($"models: could not run {Path.GetFileName(argv[0])} — {ex.Message}");
+            AppLog.Write($"{purpose}: could not run {Path.GetFileName(argv[0])} — {ex.Message}");
             return null;
         }
     }

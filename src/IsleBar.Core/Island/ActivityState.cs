@@ -76,9 +76,28 @@ public sealed class ActivityState
     [JsonPropertyName("asks")]
     public List<CodexAsk>? Asks { get; set; }
 
-    /// <summary>Codex: the main conversation's turn has ended, and only a subagent still waits for an answer.</summary>
+    /// <summary>The main conversation's turn has ended, and only a subagent still waits for an answer.</summary>
     [JsonPropertyName("ended")]
     public bool? Ended { get; set; }
+
+    /// <summary>
+    /// Claude: no turn of the main conversation is known to run, only its agents in the background. Not the same as <see cref="Ended"/>:
+    /// a Stop hook can make Claude go on after a normal end without any event saying so, so a question of its own still counts.
+    /// </summary>
+    [JsonPropertyName("idle")]
+    public bool? Idle { get; set; }
+
+    /// <summary>How that turn ended, if it failed: the notice the item turns into once the question is answered.</summary>
+    [JsonPropertyName("failed")]
+    public ActivityState? Failed { get; set; }
+
+    /// <summary>Claude: when the question went up (Unix seconds), if the file was written again while it stayed open.</summary>
+    [JsonPropertyName("asked")]
+    public double? Asked { get; set; }
+
+    /// <summary>Claude: the question is an MCP server's form or link, whose answer has a notification of its own.</summary>
+    [JsonPropertyName("mcp_form")]
+    public bool? McpForm { get; set; }
 
     /// <summary>When the item ends (Unix seconds): a timer's end, or until when an agent notice (usage limit, error) stays.</summary>
     [JsonPropertyName("due")]
@@ -110,6 +129,17 @@ public sealed class ActivityState
     /// <summary>When the file last changed. Used to filter out stale ones. Not serialized to JSON.</summary>
     [JsonIgnore]
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>
+    /// Agents: when the turn this state belongs to began (Unix seconds). It goes from "working" to a question and back, so that what the
+    /// session's record says about the turn still counts. Not known: when the state was written.
+    /// </summary>
+    [JsonIgnore]
+    public double TurnStart => T0 ?? UpdatedAt.ToUnixTimeMilliseconds() / 1000.0;
+
+    /// <summary>When the agent's question went up.</summary>
+    [JsonIgnore]
+    public DateTimeOffset AskedAt => Asked is { } at ? DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Round(at * 1000)) : UpdatedAt;
 
     /// <summary>A copy to change: the states the store hands out are its own cached ones.</summary>
     public ActivityState Copy() => (ActivityState)MemberwiseClone();

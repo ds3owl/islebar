@@ -37,18 +37,47 @@ public sealed class ToastBannerPlanTests
     public void Ledger_round_trips_including_unset_values()
     {
         var ledger = new Dictionary<string, int?> { ["Chrome"] = null, ["KakaoTalk"] = 1 };
-        var back = ToastBannerPlan.Parse(ToastBannerPlan.Serialize(ledger));
+        Assert.True(ToastBannerPlan.TryParse(ToastBannerPlan.Serialize(ledger), out var back));
         Assert.Equal(2, back.Count);
         Assert.Null(back["chrome"]);
         Assert.Equal(1, back["KakaoTalk"]);
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("{broken")]
-    public void Unreadable_ledger_is_empty(string? json)
-        => Assert.Empty(ToastBannerPlan.Parse(json));
+    [InlineData(null)]   // no file yet
+    [InlineData("{}")]
+    public void A_missing_or_empty_ledger_is_fine(string? json)
+    {
+        Assert.True(ToastBannerPlan.TryParse(json, out var ledger));
+        Assert.Empty(ledger);
+    }
+
+    [Theory]
+    [InlineData("", 0)]                                            // cut off at the very start
+    [InlineData("\0\0\0\0", 0)]                                    // a power cut leaves zeros
+    [InlineData("{broken", 0)]
+    [InlineData("[]", 0)]
+    [InlineData("{\"Chrome\":\"on\"}", 0)]
+    [InlineData("{\"Chrome\":null,\"KakaoTalk\":1,\"Sla", 2)]       // a full disk
+    [InlineData("{\"Chrome\":null,\"KakaoTalk\":1}\0\0", 2)]
+    public void A_broken_ledger_is_not_taken_for_an_empty_one(string json, int readable)
+    {
+        Assert.False(ToastBannerPlan.TryParse(json, out var ledger));
+        Assert.Equal(readable, ledger.Count);
+    }
+
+    [Fact]
+    public void After_a_broken_ledger_every_silenced_app_gets_its_banners_back()
+    {
+        ToastBannerPlan.TryParse("{\"Chrome\":null,\"KakaoTalk\":1,\"Sla", out var readable);
+        var current = new Dictionary<string, int?> { ["chrome"] = 0, ["KakaoTalk"] = 0, ["Slack"] = 0, ["Teams"] = 1, ["Mail"] = null };
+        var ledger = ToastBannerPlan.Recover(readable, current);
+        Assert.Equal(3, ledger.Count);
+        Assert.Null(ledger["Chrome"]);
+        Assert.Equal(1, ledger["KakaoTalk"]);   // what could be read keeps its value
+        Assert.Null(ledger["Slack"]);           // what was lost goes back to Windows' default: shown
+        Assert.Equal(["Mail", "Teams"], ToastBannerPlan.ToHide(current, ledger).Keys.Order());   // and hiding goes on as usual
+    }
 
     [Fact]
     public void Banners_are_hidden_only_when_toasts_are_pulled_onto_the_bar()

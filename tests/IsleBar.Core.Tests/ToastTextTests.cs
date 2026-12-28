@@ -28,6 +28,14 @@ public sealed class ToastTextTests
     public void Long_line_is_truncated()
         => Assert.EndsWith("…", ToastText.Line([new string('x', 200)]));
 
+    [Theory]
+    [InlineData(4, "abc…")]      // the cut falls inside the emoji: it goes as a whole
+    [InlineData(5, "abc😀…")]
+    [InlineData(6, "abc😀d…")]
+    [InlineData(7, "abc😀de")]
+    public void Long_line_is_not_cut_through_an_emoji(int max, string expected)
+        => Assert.Equal(expected, ToastText.Line(["abc😀de"], max));
+
     [Fact]
     public void Protocol_toast_gives_its_deep_link()
         => Assert.Equal(

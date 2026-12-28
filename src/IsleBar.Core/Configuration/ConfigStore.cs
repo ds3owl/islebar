@@ -8,9 +8,11 @@ namespace IsleBar.Core.Configuration;
 /// with cross-process locking added (the search bar, islebar push and the supervisor all use it).
 ///
 /// Rules
-///  - Broken JSON, or JSON that is not an object → all defaults. Before the first save over it, the broken file is kept as
-///    <c>islebar.json.broken-yyyyMMdd-HHmmss</c> — otherwise that save replaced every setting and the history with defaults for good
-///    (found in a corrupted-file test 10-01).
+///  - Broken JSON, text in it that can't be decoded, or JSON that is not an object → all defaults. Before the first save over it, the
+///    broken file is kept as <c>islebar.json.broken-yyyyMMdd-HHmmss</c> — otherwise that save replaced every setting and the history
+///    with defaults for good (found in a corrupted-file test 10-01).
+///  - Defaults handed out because the file couldn't be used never replace what is in it: <see cref="Save"/> then writes only what
+///    was changed on them (<see cref="IsleBarSettings.LastInFile"/>).
 ///  - If one key has the wrong type, only that key falls back to default; the rest are kept.
 ///  - Keys we do not know are preserved as-is.
 ///  - Saving is lock → temp file → atomic swap. No half-written file is ever left behind.
@@ -44,35 +46,31 @@ public sealed class ConfigStore
     /// <summary>How long to wait for the lock. We do not get stuck here even if another process dies.</summary>
     public TimeSpan LockTimeout { get; init; } = TimeSpan.FromSeconds(3);
 
-    /// <summary>Settings read from the file and shape-checked. Defaults on failure.</summary>
-    public IsleBarSettings Load() => SettingsCodec.FromJson(LoadRaw());
-
     /// <summary>
-    /// The last full read found the file but couldn't open it (locked by a backup or antivirus, no access). What was handed out are
-    /// defaults, so <see cref="Save"/> must not write them over the real settings — a start during such a lock wiped every setting
-    /// and the history without a trace (review 12-22). Only a <see cref="Load"/> that works clears it: <see cref="TryLoad"/> callers take
-    /// single values out of what they read and still hold the defaults for the rest.
+    /// Settings read from the file and shape-checked. Defaults on failure — which then know that they are only that. The mark is on
+    /// the settings and not on the store: the model list check reading through the same store lifted it from the bar's defaults, or
+    /// put it on the bar's real settings (review 12-25).
     /// </summary>
-    public bool HoldsDefaultsForUnreadableFile { get; private set; }
-
-    /// <summary>The settings, or null when the file exists but can't be read right now (locked, no access).</summary>
-    public IsleBarSettings? TryLoad()
+    public IsleBarSettings Load()
     {
         lock (_gate)
         {
-            var raw = ReadRawNoLock(out _, out var unreadable);
-            return unreadable ? null : SettingsCodec.FromJson(raw);
+            var settings = SettingsCodec.FromJson(ReadRawNoLock(out var broken, out var unreadable));
+            settings.HoldsDefaultsForUnreadableFile = unreadable;
+            settings.LastInFile = broken || unreadable ? settings.Clone() : null;
+            return settings;
         }
     }
+
+    /// <summary>The settings, or null when the file exists but can't be read right now (locked, no access).</summary>
+    public IsleBarSettings? TryLoad() => Load() is { HoldsDefaultsForUnreadableFile: false } settings ? settings : null;
 
     /// <summary>The file's raw JSON object. Empty object if missing or broken.</summary>
     public JsonObject LoadRaw()
     {
         lock (_gate)
         {
-            var raw = ReadRawNoLock(out _, out var unreadable);
-            HoldsDefaultsForUnreadableFile = unreadable;
-            return raw;
+            return ReadRawNoLock(out _, out _);
         }
     }
 
@@ -89,7 +87,7 @@ public sealed class ConfigStore
                 broken = node is not JsonObject;
                 if (node is JsonObject obj)
                 {
-                    Touch(obj);   // a repeated key only throws when the object is first used — find out here, nested ones too (review 10-03, 11-03)
+                    Touch(obj);   // a repeated key or undecodable text only throws when first used — find out here, nested ones too (review 10-03, 11-03, 12-25)
                     return obj;
                 }
 
@@ -99,6 +97,7 @@ public sealed class ConfigStore
             catch (DirectoryNotFoundException) { return []; }
             catch (JsonException) { broken = true; return []; }          // broken JSON → defaults
             catch (ArgumentException) { broken = true; return []; }      // a key written twice (hand edit) — crashed at start before
+            catch (InvalidOperationException) { broken = true; return []; }   // text in another code page, half of an emoji (review 12-25)
             catch (IOException) when (attempt < 10)        // collided with the swap at that instant, or briefly locked (up to ~0.5 s)
             {
                 Thread.Sleep(attempt < 4 ? 20 : 80);
@@ -112,9 +111,17 @@ public sealed class ConfigStore
     public bool Save(IsleBarSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (HoldsDefaultsForUnreadableFile)
+        if (settings.LastInFile is { } before)
         {
-            return false;   // these settings are only the defaults we fell back to — see above
+            // these are only the defaults we fell back to: what was changed on them goes into the file, the rest of it stays
+            if (!Update(current => SettingsCodec.ApplyChanges(settings, before, current)))
+            {
+                return false;   // still locked — the change goes with the next save
+            }
+
+            settings.LastInFile = null;
+            settings.LastInFile = settings.Clone();
+            return true;
         }
 
         return Update(current =>
@@ -145,9 +152,9 @@ public sealed class ConfigStore
                 return true;
             }
 
-            if (broken)
+            if (broken && !KeepBrokenCopy())
             {
-                KeepBrokenCopy();
+                return false;   // it would be gone for good (review 12-25)
             }
 
             return WriteAtomic(raw);
@@ -171,16 +178,21 @@ public sealed class ConfigStore
         });
     }
 
-    /// <summary>Copies an unreadable settings file aside before it's overwritten, so a hand edit gone wrong can be recovered.</summary>
-    private void KeepBrokenCopy()
+    /// <summary>Copies a broken settings file aside before it's overwritten, so a hand edit gone wrong can be recovered. False = no copy.</summary>
+    private bool KeepBrokenCopy()
     {
         try
         {
             File.Copy(Path, Path + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture), overwrite: true);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return true;   // removed just now: nothing left to keep
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // best effort — never block saving on it
+            return false;
         }
     }
 
@@ -222,8 +234,9 @@ public sealed class ConfigStore
         }
     }
 
-    /// <summary>Walks every nested object, so a key written twice anywhere throws now, inside Load's catch, instead of at first use
-    /// (a repeated key inside "values" crashed the bar at start, in a loop — review 11-03).</summary>
+    /// <summary>Walks every nested object and reads every text, so a key written twice or text that can't be decoded anywhere throws now,
+    /// inside Load's catch, instead of at first use (a repeated key inside "values" crashed the bar at start, in a loop — review 11-03;
+    /// so did a path written back in another code page — review 12-25).</summary>
     private static void Touch(JsonNode? node)
     {
         switch (node)
@@ -241,6 +254,9 @@ public sealed class ConfigStore
                     Touch(child);
                 }
 
+                break;
+            case JsonValue value:
+                value.TryGetValue<string>(out _);
                 break;
         }
     }

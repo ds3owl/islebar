@@ -99,14 +99,14 @@ While the agent works, the pill shows **Claude working** and your question — s
 still see, from the corner of your eye, where it is.
 
 - **Orange border — it needs you.** The agent is asking for permission or has a question. Answer it in the terminal and
-  the pill goes straight back to *working*.
+  the pill soon goes back to *working*.
 - **Green border — it is done**, with a soft chime. Click or type in the terminal to clear it. In the Codex desktop
   app, clicking or typing clears only the open conversation's completion. If IsleBar cannot tell which conversation
   is open, click the bar to dismiss the alert.
 - Running several sessions? The most urgent one is shown and a small dot tells you there is more.
 - **Usage limits and failures.** When Claude Code or Codex hits its plan's usage limit, the pill says so in red with the time it
-  resets ("Claude usage limit · resets at 18:59") and keeps it up until then. A turn stopped by another error (sign-in expired,
-  billing, busy servers) shows why. And the first time a 5-hour or weekly window passes 90%, a short heads-up appears.
+  resets ("Claude usage limit · resets at 18:59") and keeps it up until then; ✕ removes it earlier, and when the reset time is
+  not known it stays for an hour. A turn stopped by another error (sign-in expired, billing, busy servers) shows why. And the first time a 5-hour or weekly window passes 90%, a short heads-up appears.
 - The chime stays quiet during Do Not Disturb; Settings can also mute it while a game or video is full screen.
 - This comes from hooks the installer adds to Claude Code, Codex and Antigravity — see [Claude Code, Codex and Antigravity](#claude-code-codex-and-antigravity).
 
@@ -182,7 +182,7 @@ name when they finish — click it to see the file in File Explorer. Transfers s
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/music-dark.webp"><img src="docs/media/music-light.webp" width="720" alt="Now playing with album art and level bars tinted to the album"></picture></p>
 
-Whatever is playing through Windows' media controls — Spotify, YouTube in your browser and most music apps — shows
+Whatever a music app is playing — Spotify and most others, through Windows' media controls — shows
 with its album art, level bars and a progress line tinted to the album's colour. Hover for ⏮ ⏯ ⏭. When an agent
 finishes during a song, the green border lights up without hiding the music.
 
@@ -198,7 +198,7 @@ Short, quiet notices appear for a moment and then get out of the way — no pop-
 | **Low battery** (20% or less, not charging) | until you plug in — with a **red** border |
 | Bluetooth device connected / disconnected | 2–3 seconds (with its battery, if it reports one) |
 | Internet lost / back | 10 seconds / 2 seconds |
-| Something copied (passwords are masked) | 1.5 seconds |
+| Something copied (text that looks like a password or key is masked) | 1.5 seconds |
 | CPU or memory under heavy load for 30 seconds | 10 seconds, with the busiest app |
 | Focus session on | while it is on |
 | Calendar event (from your ICS link) | counting down before it starts, and for a minute after |
@@ -304,7 +304,7 @@ memory, language/region format) — never window titles, files, paths, prompts, 
 ## Building
 
 ```sh
-dotnet test tests/IsleBar.Core.Tests   # Core tests — any OS
+dotnet test tests/IsleBar.Core.Tests   # Core tests — Windows (some run the setup's PowerShell script)
 dotnet build src/IsleBar.App           # Windows 11 only
 ```
 

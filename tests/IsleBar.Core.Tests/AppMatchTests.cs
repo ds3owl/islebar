@@ -85,6 +85,35 @@ public class AppMatchTests
     }
 
     [Fact]
+    public void English_and_Turkish_names_are_both_found_on_a_Turkish_Windows()
+    {
+        // there "i" is the small letter of "\u0130", not of "I": "intellij" didn't find IntelliJ IDEA (review 12-25)
+        AppEntry[] apps =
+        [
+            new("IntelliJ IDEA", @"C:\x\idea64.exe"),
+            new("\u0130\u015F Bankas\u0131", "Isbank_abc!App"),
+            new("UNINSTALL Foo", @"C:\x\foo.exe"),
+            new("Foo", @"C:\x\UNINSTALL.EXE"),
+        ];
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+            Assert.Equal(0, AppMatch.NameScore("IntelliJ IDEA", "intellij idea"));
+            Assert.Equal(2, AppMatch.NameScore("IntelliJ IDEA", "intellij"));
+            Assert.Equal(3, AppMatch.NameScore("IntelliJ IDEA", "idea"));
+            Assert.Equal(5, AppMatch.NameScore("WINDIRSTAT", "dir"));
+            Assert.Equal("IntelliJ IDEA", Assert.Single(AppMatch.Find(apps, "intellij")).Name);
+            Assert.Equal("\u0130\u015F Bankas\u0131", Assert.Single(AppMatch.Find(apps, "i\u015F bank")).Name);   // Turkish's own pair still counts
+            Assert.Empty(AppMatch.Find(apps, "foo"));   // the uninstallers are still left out
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Fact]
     public void Setting_on_by_default_and_remembered()
     {
         Assert.True(new IsleBar.Core.Configuration.IsleBarSettings().SearchApps);
@@ -92,6 +121,17 @@ public class AppMatchTests
         var raw = new System.Text.Json.Nodes.JsonObject();
         IsleBar.Core.Configuration.SettingsCodec.Apply(new IsleBar.Core.Configuration.IsleBarSettings { SearchApps = false }, raw);
         Assert.False(IsleBar.Core.Configuration.SettingsCodec.FromJson(raw).Clone().SearchApps);
+    }
+
+    [Theory]
+    [InlineData(182, true, 120)]
+    [InlineData(1, true, 120)]
+    [InlineData(0, false, 30)]      // Windows always has some apps
+    [InlineData(null, false, 30)]   // the read ended with an error
+    public void An_app_list_without_apps_is_read_again_soon(int? apps, bool good, int nextInSeconds)
+    {
+        Assert.Equal(good, AppListRead.IsGood(apps));
+        Assert.Equal(TimeSpan.FromSeconds(nextInSeconds), AppListRead.NextIn(apps));
     }
 
     [Fact]

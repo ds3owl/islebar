@@ -135,6 +135,13 @@ public sealed class ModelLineupTests
     [InlineData("not json")]
     [InlineData("""{"catalog":{"config":{}}}""")]
     [InlineData("""{"catalog":{"config":{"models":[{"id":"claude-opus-5-5"},{"id":"claude-fable-5-2"}]}}}""")]
+    // another shape than the one we know threw instead, and the docs were never asked (review 12-25)
+    [InlineData("""{"catalog":"moved"}""")]
+    [InlineData("""{"catalog":["config"]}""")]
+    [InlineData("""{"catalog":{"config":{"models":["claude-opus-5-5","claude-fable-5-2","claude-sonnet-5-5"]}}}""")]
+    [InlineData("""{"catalog":{"config":{"models":[{"id":"claude-opus-5-5"},{"id":"claude-fable-5-2"},{"id":"claude-sonnet-5-5"}],"provider_alias_targets":{"opus":"claude-opus-5-5"}}}}""")]
+    [InlineData("""{"catalog":{"config":{"models":[{"id":"\ud83d"},{"id":"claude-fable-5-2"},{"id":"claude-sonnet-5-5"}]}}}""")]
+    [InlineData("""{"catalog":{},"catalog":{}}""")]
     public void Catalog_that_looks_wrong_gives_nothing(string? json) => Assert.Null(ClaudeModelCache.Parse(json));
 
     [Fact]

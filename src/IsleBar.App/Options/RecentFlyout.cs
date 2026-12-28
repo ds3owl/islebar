@@ -56,6 +56,10 @@ internal sealed class RecentFlyout : Window
             UseSystemFocusVisuals = false,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
+            // The window takes the width its content asks for when that is more than its own (PopupPlacement.ContentSize), and a
+            // row asks for its whole text on one line: one long notification made the list about 890 DIP wide (on-screen check
+            // 12-27). Held to its width, the rows cut the text off with "…", as they were written to.
+            MaxWidth = WidthDip,
         };
         _panel.Children.Add(new TextBlock { Text = text.RecentNotices, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         // Our own scroll bar: the system one was drawn over the times and shrank to a hairline when the mouse wasn't on it
@@ -136,6 +140,7 @@ internal sealed class RecentFlyout : Window
         _panel.Children.Add(_clear);
         Fill();
         Content = _root;
+        PopupPlacement.KeepKeyboardInside(_root, () => _closing);
 
         _root.KeyDown += (_, e) =>
         {

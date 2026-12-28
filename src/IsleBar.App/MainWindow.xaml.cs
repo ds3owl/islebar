@@ -38,8 +38,18 @@ public sealed partial class MainWindow : Window
     private static readonly TimeSpan IslandPollInterval = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan SearchDebounce = TimeSpan.FromMilliseconds(90);
 
-    private readonly int _width = DpiSetup.Px(BaseWidth);
-    private readonly int _height = DpiSetup.Px(BaseHeight);
+    private int _width = DpiSetup.Px(BaseWidth);
+    private int _height = DpiSetup.Px(BaseHeight);
+
+    // The pill's own size in pixels, at the scale it is laid out for. _width and _height are the size its window has: the same,
+    // or on a low taskbar (Settings: taskbar size "Small") the real search box's, with the content drawn that much smaller
+    private int _ownWidth = DpiSetup.Px(BaseWidth);
+    private int _ownHeight = DpiSetup.Px(BaseHeight);
+    private bool _fitted;        // whether the window has another size than the pill's own
+    private bool _placeAgain;    // typing, fitted to another scale: to its place once more, which may have been known before that
+    private double _drawn = 1;   // how much smaller the content is drawn then (1: as it is laid out)
+    private Microsoft.UI.Xaml.Controls.TextBlock? _hint;    // the input box's hint text, looked for when it is first written smaller
+    private const double LeastHint = 11;
 
     private readonly ConfigStore _store = new(AppPaths.SettingsFile);
     private readonly ActivityStore _activities = ActivityStore.CreateDefault();
@@ -74,11 +84,10 @@ public sealed partial class MainWindow : Window
     private string? _dropNames;   // names of the files being dragged over the pill, for the drop hint
     private GlobalHotkey? _hotkey;
     private IntPtr _previousForeground;
-    private string? _historyText;
     private Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase? _entryMenu;
     private Options.OptionsFlyout? _flyout;
     private ResultsWindow? _results;
-    private OpenRequest? _openWhenReady;
+    private (OpenRequest How, string Query)? _openWhenReady;   // Enter came before the results: what to do with the first one, and the text it was pressed on
 
     // the text of the latest file search sent, and of the one the results list shows — Enter right after editing (before the
     // 90 ms debounce and Everything's answer) opened the old query's first hit, an .exe or .lnk included (review 10-03)
@@ -134,6 +143,7 @@ public sealed partial class MainWindow : Window
         UpdateLeadIcon();
         SetMode(HomeMode());   // start in the default mode too (first in Tab order)
         WireEvents();
+        TakeUnsent();
 
         // remove the title bar and border — otherwise only a "WinUI Desktop" title bar shows inside the 64px (PC 09-29)
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter frame)
@@ -169,8 +179,10 @@ public sealed partial class MainWindow : Window
         }));
         _watchdog.Start();
         StartIslandPolling();
+        ReadAppsAhead();
         _ = UpdateModelAliasesAsync();
         _ = RefreshAgentModelsAsync();
+        _ = RestartWithRealSettingsAsync();
     }
 
     // ---------------- Event wiring (one place only) ----------------
@@ -205,6 +217,11 @@ public sealed partial class MainWindow : Window
                     return;   // the compose box is taking over the question (Shift+Enter, a pasted block) — it ends typing when it closes
                 }
 
+                if (_typing && _flyout is not null && Entry.Text.Length > 0)
+                {
+                    return;   // ⌄ pressed while writing: ending typing wiped the question just to pick its model (review 12-25) — AfterOptions goes on
+                }
+
                 if (_typing && (_results?.UnderCursor() == true || _preview?.UnderCursor() == true))
                 {
                     _ui.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ScheduleTypingRecheck);
@@ -226,7 +243,9 @@ public sealed partial class MainWindow : Window
         // pill corner = half the height (height can vary with DPI and taskbar size)
         Root.SizeChanged += (_, _) =>
         {
-            var r = Math.Max(1, Root.ActualHeight / 2);
+            FitContent();
+            // drawn smaller, the content is laid out at the pill's own height, whatever the window's
+            var r = Math.Max(1, (_drawn == 1 ? Root.ActualHeight : BaseHeight) / 2);
             PillSurface.CornerRadius = new CornerRadius(r);
             GlassBorder.CornerRadius = new CornerRadius(r);
             GlowRing.CornerRadius = new CornerRadius(Math.Max(0, r - 0.5));
@@ -237,11 +256,7 @@ public sealed partial class MainWindow : Window
             UpdateTabHint();
             // When a person types, forget the history position. If the text was inserted from history, keep it — WinUI sends this notification
             // later and separately, so an "inserting" flag can't tell them apart (measured on PC 09-29) → compare against the inserted text instead.
-            if (Entry.Text != _historyText)
-            {
-                _history.Reset();
-                _historyText = null;
-            }
+            _history.BoxChanged(Entry.Text);
 
             if (_mode == BarMode.Files)
             {
@@ -254,6 +269,7 @@ public sealed partial class MainWindow : Window
         // so GotFocus doesn't fire again; treat the click itself as the start of typing (measured on PC 09-29).
         Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
+            _caretToEnd = false;
             if (e.GetCurrentPoint(Root).Properties.IsRightButtonPressed)
             {
                 _rightPressAt = DateTimeOffset.UtcNow;
@@ -272,9 +288,29 @@ public sealed partial class MainWindow : Window
             }
 
             _keepTypingUntil = _compose is null ? DateTime.MinValue : DateTime.UtcNow.AddSeconds(1);   // the compose box closes as the bar takes focus — typing goes on in the bar
+            var begins = !_typing;
             _taskbar.TakeFocus();
             BeginTyping();
             Entry.Focus(FocusState.Programmatic);
+            _caretToEnd = begins && Entry.Text.Length > 0;   // text BeginTyping has put back
+            if (_caretToEnd)
+            {
+                _putBackAt = Environment.TickCount64;
+            }
+            else if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse && Environment.TickCount64 - _putBackAt < 500)
+            {
+                _caretToEnd = Entry.Text.Length > 0;   // a double click: its second press selects the word under the mouse
+            }
+        }), handledEventsToo: true);
+        // The text box gets the press that opened it as well, and selects as the mouse moves until the button is released. A slight
+        // move could leave part of the text just put back selected, and the next letter would replace it.
+        Root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) =>
+        {
+            if (_caretToEnd)
+            {
+                _caretToEnd = false;
+                Entry.Select(Entry.Text.Length, 0);
+            }
         }), handledEventsToo: true);
         // A click beside the text (the icon, the Tab hint, the rounded ends) took the keyboard away from the box: when the button is
         // released, XAML's outer scroller focuses itself unless someone handled it. Letters and Esc went nowhere until the text
@@ -319,12 +355,21 @@ public sealed partial class MainWindow : Window
         // Remove the WinUI input box clear (X) button. Visual state changes toggle its Visibility, so pin its width to 0 instead.
         Entry.Loaded += (_, _) =>
         {
+            Entry.XamlRoot.Changed += (_, _) =>
+            {
+                FitToContent();
+                FitContent();
+            };
             if (FindChild(Entry, "DeleteButton") is FrameworkElement delete)
             {
                 delete.MaxWidth = 0;
                 delete.Margin = new Thickness(0);
             }
+
+            FitHint();
         };
+        Entry.SizeChanged += (_, _) => FitHint();
+        Entry.RegisterPropertyChangedCallback(Microsoft.UI.Xaml.Controls.TextBox.PlaceholderTextProperty, (_, _) => FitHint());
     }
 
     private static bool IsInside(DependencyObject? element, DependencyObject container)
@@ -364,8 +409,15 @@ public sealed partial class MainWindow : Window
     /// <summary>Something is written in the input box (read by the watchdog's thread).</summary>
     private volatile bool _entryHasText;
 
+    /// <summary>The mouse press that put kept text back into the input box, or one right after it, has not been released yet.</summary>
+    private bool _caretToEnd;
+
+    /// <summary>When a press put kept text back into the input box, in milliseconds since the PC started: the clock can be set back.</summary>
+    private long _putBackAt = -1000;
+
     /// <summary>The main screen when typing started. The detached pill stays where it is unless this changes.</summary>
     private Windows.Graphics.RectInt32 _typingScreen;
+    private ulong _typingScreenId;   // two screens can have the same size
 
     /// <summary>The screen changed while typing: until then the pill follows the taskbar as it settles.</summary>
     private DateTimeOffset _followScreenUntil;
@@ -382,6 +434,7 @@ public sealed partial class MainWindow : Window
         }
 
         _typingScreen = Microsoft.UI.Windowing.DisplayArea.Primary.OuterBounds;
+        _typingScreenId = Microsoft.UI.Windowing.DisplayArea.Primary.DisplayId.Value;
         _followScreenUntil = DateTimeOffset.MinValue;
 
         var before = Interop.NativeMethods.GetForegroundWindow();
@@ -389,7 +442,23 @@ public sealed partial class MainWindow : Window
         _typing = true;
         _switching = true;
         Entry.ContextFlyout = _entryMenu;   // copy/paste menu while typing
-        _taskbar.Detach(Spot.X, Spot.Y, _width, _height);
+        var spot = SpotOnScreen;
+        if (_taskbar.Detached)
+        {
+            // Out of the taskbar already, from the right-click menu (a timer chosen there while one runs, or Ctrl+Alt+C with the menu
+            // open), and Detach leaves such a pill where it is: an auto-hide taskbar had taken it off the screen meanwhile, or it was
+            // hidden for lack of room, and the box was open where nobody could see it.
+            if (!_watchdog.Quitting)   // out for good then, and hidden on purpose
+            {
+                _taskbar.PlaceAt(spot.X, spot.Y, _width, _height);
+                ForegroundHelper.Bring(_taskbar.OuterWindow);   // as Detach does: shown again, it doesn't have the keyboard by itself
+            }
+        }
+        else
+        {
+            _taskbar.Detach(spot.X, spot.Y, _width, _height);
+        }
+
         // keep the pill shape after detaching — without it a square window covers the real search box and feels like "a separate window opened" (PC 09-29)
         ApplyRegion();
         IslandContent.Visibility = Visibility.Collapsed;
@@ -399,15 +468,234 @@ public sealed partial class MainWindow : Window
         PaintFill();      // slightly brighter while typing
 
         // match the IME composition text size to the input box
-        ImeFont.Apply(_hwnd, UiFonts.Entry(_language), DpiSetup.Px(14));
+        ImeFont.Apply(_hwnd, UiFonts.Entry(_language), DpiSetup.Px(14 * _drawn));
+
+        if (_kept.TakeBack(_mode, UsableModes(), Entry.Text, _pendingTimer is not null, DateTimeOffset.UtcNow) is { } kept)
+        {
+            SetMode(kept.Mode);   // drops a waiting "Replace the running timer?" — TakeBack gives nothing while there is one
+            Entry.Text = _history.PutBack(kept.Text);
+            Entry.Select(Entry.Text.Length, 0);   // to go on writing: with the text selected, the next letter would replace it
+        }
 
         // only re-enable "end of typing" detection after returning the focus shaken by detaching to the input box
         _ui.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
             Entry.Focus(FocusState.Programmatic);
             _switching = false;
+            FitToContent();
         });
         UpdateTabHint();
+        ReadAppsAhead();
+    }
+
+    /// <summary>
+    /// Typing that began just after the display scale changed: out of the taskbar WinUI draws the pill at the new scale, but its
+    /// window still had the old size until the restart, which now waits for the text. A larger scale cut the input box off at the
+    /// right (seen 12-25). What to change is worked out in <see cref="PillFit"/>; asked again whenever the content or the window
+    /// changed (XamlRoot.Changed) and at every tick, so the order Windows and WinUI do their steps in doesn't matter.
+    /// </summary>
+    private void FitToContent()
+    {
+        if (!_typing || !_taskbar.Detached || Entry.XamlRoot is not { } root || !NativeMethods.GetWindowRect(_taskbar.OuterWindow, out var at))
+        {
+            return;
+        }
+
+        var drawnAt = root.RasterizationScale;
+        var screen = DpiSetup.ScreenScaleOf(_taskbar.OuterWindow);
+        var window = new ScreenRect(at.Left, at.Top, at.Right, at.Bottom);
+        // fitted to a low taskbar's search box, the pill keeps that size at another scale too
+        double width = _fitted ? _width / DpiSetup.Scale : BaseWidth, height = _fitted ? _height / DpiSetup.Scale : BaseHeight;
+        if (PillFit.Find(drawnAt, DpiSetup.Scale, screen, width, height,
+                window, settling: DateTimeOffset.UtcNow < _followScreenUntil) is not { } fit)
+        {
+            var notFitted = Math.Abs(drawnAt - DpiSetup.Scale) >= 0.01 ? drawnAt : 0;
+            if (notFitted != 0 && notFitted != _scaleNotFitted)   // once, not at every tick
+            {
+                TaskbarHost.Log($"typing: drawn at {drawnAt:0.##}x on a {screen:0.##}x screen — kept at {DpiSetup.Scale:0.##}x");
+            }
+
+            _scaleNotFitted = notFitted;
+            return;
+        }
+
+        _scaleNotFitted = 0;
+        TaskbarHost.Log(fit.Rescaled
+            ? $"typing: fitted to {fit.Scale:0.##}x (was {DpiSetup.Scale:0.##}x)"
+            : $"typing: size put right ({at.Width}x{at.Height} → {fit.Width}x{fit.Height})");
+        if (fit.Rescaled)
+        {
+            DpiSetup.Use(fit.Scale);
+            (_width, _height) = (fit.Width, fit.Height);
+            (_ownWidth, _ownHeight) = (DpiSetup.Px(BaseWidth), DpiSetup.Px(BaseHeight));   // the same two, unless fitted
+            _tracker.Resize(_ownWidth, _ownHeight);
+            // The pill's own size moves its place, so the tracker reports a new one and the pill follows. A low taskbar's search
+            // box doesn't depend on it: reported before this, its place was never taken, and the box stayed beside it
+            _placeAgain = _fitted;
+            _followScreenUntil = DateTimeOffset.UtcNow.AddSeconds(5);   // to the search box's new place, when the tracker has it
+        }
+
+        // Resized by Windows after it had already followed the search box: around its middle it would stand beside that place.
+        var (x, y) = !fit.Rescaled && _placement.Mode != PlacementMode.Hide ? SpotOnScreen : (fit.X, fit.Y);
+        _taskbar.PlaceAt(x, y, _width, _height);
+        // the windows open at it as well — a beat later: their own windows get the size Windows suggests for the new scale first
+        _ui.TryEnqueue(DispatcherQueuePriority.Low, MoveOpenWindows);
+        ApplyRegion();
+        FitContent();
+        ImeFont.Apply(_hwnd, UiFonts.Entry(_language), DpiSetup.Px(14 * _drawn));
+    }
+
+    /// <summary>
+    /// Gives the pill the size its place asks for: its own, or on a low taskbar (Settings ▸ Taskbar: taskbar size "Small") the
+    /// real search box's — at its own size the pill reached over the Start button and the first app button there (seen 12-27).
+    /// True when the size changed: the window's shape has to follow (ApplyRegion) once it has been placed.
+    /// Not called while someone types: the box they type in keeps its size.
+    /// </summary>
+    private bool TakeSize(BarPlacement placement)
+    {
+        var (width, height) = (placement.Width ?? _ownWidth, placement.Height ?? _ownHeight);
+        if ((width, height) == (_width, _height))
+        {
+            return false;
+        }
+
+        (_width, _height) = (width, height);
+        _fitted = (width, height) != (_ownWidth, _ownHeight);
+        (_progressTrack, _lastSteadySig) = (null, null);   // the progress line was measured for the other width: drawn anew at the next tick
+        TaskbarHost.Log(_fitted
+            ? $"pill size: {width}x{height} for a low taskbar (its own is {_ownWidth}x{_ownHeight})"
+            : $"pill size: its own again, {width}x{height}");
+        FitContent();
+        return true;
+    }
+
+    /// <summary>
+    /// Draws the content smaller where the window is lower than the pill's own height: laid out at that height, and as wide as
+    /// then fills the window, so every part keeps its place, and scaled as a whole. On the usual taskbar nothing is set at all.
+    /// Asked again whenever the window or the scale it is drawn at changed.
+    /// </summary>
+    private void FitContent()
+    {
+        var scale = Root.XamlRoot is { RasterizationScale: > 0 } root ? root.RasterizationScale : DpiSetup.Scale;
+        double width = _width / scale, height = _height / scale;   // the window as the content sees it
+        var drawn = _fitted ? PillSize.Drawn(height, BaseHeight) : 1;
+        if (drawn == 1)
+        {
+            if (_drawn != 1)
+            {
+                _drawn = 1;
+                PillScale.ClearValue(FrameworkElement.WidthProperty);
+                PillScale.ClearValue(FrameworkElement.HeightProperty);
+                PillScale.ClearValue(FrameworkElement.MarginProperty);
+                PillScale.ClearValue(FrameworkElement.HorizontalAlignmentProperty);
+                PillScale.ClearValue(FrameworkElement.VerticalAlignmentProperty);
+                PillScale.ClearValue(UIElement.RenderTransformProperty);
+                FitHint();
+            }
+
+            return;
+        }
+
+        var laidOut = width / drawn;
+        if (drawn == _drawn && Math.Abs(PillScale.Width - laidOut) < 0.01)
+        {
+            return;
+        }
+
+        _drawn = drawn;
+        PillScale.Width = laidOut;
+        PillScale.Height = BaseHeight;
+        PillScale.HorizontalAlignment = HorizontalAlignment.Left;
+        PillScale.VerticalAlignment = VerticalAlignment.Top;
+        // Larger than the window before it is scaled. The margin makes room for it there — without that, the layout cuts it off
+        // at the window's size, and the right and bottom of the pill were missing. A little more than needed: rounding.
+        PillScale.Margin = new Thickness(0, 0, width - laidOut - 2, height - BaseHeight - 2);
+        PillScale.RenderTransform = new Microsoft.UI.Xaml.Media.ScaleTransform { ScaleX = drawn, ScaleY = drawn };
+        TaskbarHost.Log($"pill content drawn at {drawn:0.###} of its size, laid out {laidOut:0.#}x{BaseHeight}");
+        FitHint();
+    }
+
+    /// <summary>
+    /// The hint texts are written for the pill's own width. Where the content is laid out narrower (a low taskbar), one that no
+    /// longer fits is written smaller instead of losing its end ("Replace timer? ↵ / Es", seen 12-27). Asked again when the text,
+    /// the box's width or the way the content is drawn changed. On the usual taskbar nothing is looked for and nothing is set.
+    /// </summary>
+    private void FitHint()
+    {
+        if (_drawn == 1 && _hint is null)
+        {
+            return;
+        }
+
+        _hint ??= FindChild(Entry, "PlaceholderTextContentPresenter") as Microsoft.UI.Xaml.Controls.TextBlock;
+        if (_hint is null)
+        {
+            return;   // the box is not built yet: asked again when it is loaded
+        }
+
+        var size = Entry.FontSize;
+        if (_drawn != 1 && Entry.ActualWidth > 0 && !string.IsNullOrEmpty(Entry.PlaceholderText))
+        {
+            var probe = new Microsoft.UI.Xaml.Controls.TextBlock
+            {
+                Text = Entry.PlaceholderText,
+                FontSize = size,
+                FontFamily = _hint.FontFamily,
+                FontWeight = _hint.FontWeight,
+                CharacterSpacing = _hint.CharacterSpacing,
+            };
+            probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            var room = Entry.ActualWidth - Entry.Padding.Left - Entry.Padding.Right - 1;   // 1: the last letter's edge
+            var wide = probe.DesiredSize.Width;
+            size = PillSize.HintSize(wide, room, size, LeastHint);
+
+            // A text is not always as much narrower as its size says (Windows' text size setting enlarges small text more than
+            // large text), so the size found is measured, and taken down by half steps while the text is still too wide.
+            while (size > LeastHint && size < Entry.FontSize)
+            {
+                probe.FontSize = size;
+                probe.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+                if (probe.DesiredSize.Width <= room)
+                {
+                    break;
+                }
+
+                size = Math.Max(LeastHint, size - 0.5);
+            }
+
+            if (Math.Abs(_hint.FontSize - size) > 0.01)
+            {
+                TaskbarHost.Log($"hint text: {wide:0.#} wide in {room:0.#}, written at {size:0.#}");
+            }
+        }
+
+        if (Math.Abs(_hint.FontSize - size) > 0.01)
+        {
+            _hint.FontSize = size;
+        }
+    }
+
+    /// <summary>The scale the pill is drawn at but was not fitted to (one left over from another screen), 0 if none.</summary>
+    private double _scaleNotFitted;
+
+    /// <summary>
+    /// The input box moved, or has another size: the compose box, the arrow menu, the long-question preview and the results list open at
+    /// it go along. The last two used to stay at the old place until the next letter, where a larger scale could put them over the box.
+    /// </summary>
+    private void MoveOpenWindows()
+    {
+        if (_watchdog.Quitting)
+        {
+            return;
+        }
+
+        _compose?.MoveAbove(PopupAnchorX, TaskbarTop());
+        _flyout?.MoveAbove(PopupAnchorX, TaskbarTop());
+        OpenComposeIfOverflowing();
+        if (_typing && _mode == BarMode.Files && _results is not null)
+        {
+            ScheduleSearch();
+        }
     }
 
     /// <summary>When typing ends, go back into the taskbar.</summary>
@@ -432,9 +720,45 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (_typing && _compose is null && !_menuOpen && NativeMethods.GetForegroundWindow() != _taskbar.OuterWindow)
+        if (_typing && _compose is null && _flyout is null && !_menuOpen && NativeMethods.GetForegroundWindow() != _taskbar.OuterWindow)
         {
             EndTyping();
+        }
+    }
+
+    /// <summary>Text the arrow menu took the box from (<see cref="AfterOptions"/>): back in the box if typing starts again soon.</summary>
+    private TextKeeper _kept = new();
+
+    private void HoldText() => _kept.Keep(_history.Question(Entry.Text), _mode, DateTimeOffset.UtcNow);
+
+    /// <summary>
+    /// The arrow menu closed over a question being written: typing goes on where it was. When another window was clicked it ends, as
+    /// it does for any click away from the bar, but the question is kept — that click may only have been meant to close the menu.
+    /// </summary>
+    private void AfterOptions(bool clickedAway)
+    {
+        if (!_typing || _flyout is not null || _compose is not null || _watchdog.Quitting)
+        {
+            return;
+        }
+
+        if (!clickedAway)
+        {
+            ForegroundHelper.Bring(_taskbar.OuterWindow);
+        }
+
+        if (NativeMethods.GetForegroundWindow() != _taskbar.OuterWindow)
+        {
+            HoldText();
+            EndTyping();
+            return;
+        }
+
+        Entry.Focus(FocusState.Programmatic);
+        OpenComposeIfOverflowing();   // the long-question preview and the file results made room for the menu
+        if (_mode == BarMode.Files)
+        {
+            ScheduleSearch();
         }
     }
 
@@ -472,6 +796,15 @@ public sealed partial class MainWindow : Window
 
     private void OnEntryKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (_compose is not null)
+        {
+            // The long-question box is opening and takes over what is written here in a moment. A key that does something else
+            // than write would act on the input box it is emptying: Enter sent what stood there without the new line.
+            e.Handled = e.Key is Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Escape or Windows.System.VirtualKey.Tab
+                or Windows.System.VirtualKey.Up or Windows.System.VirtualKey.Down or Windows.System.VirtualKey.Application;
+            return;
+        }
+
         switch (e.Key)
         {
             // Issue #5, keyboard: the menu key or Shift+F10 in the empty box opens the bar's own menu (it has "Recent notices"),
@@ -488,12 +821,18 @@ public sealed partial class MainWindow : Window
                 break;
 
             case Windows.System.VirtualKey.Enter when IsShiftDown() && _mode == BarMode.Claude:
-                OpenCompose(Entry.Text + "\n");   // newline = go to the long-question compose window (09-30)
+                OpenCompose(_history.Question(Entry.Text) + "\n");   // newline = go to the long-question compose window (09-30)
                 e.Handled = true;
                 break;
 
             case Windows.System.VirtualKey.Enter:
                 OnEnter(reveal: IsControlDown());
+                e.Handled = true;
+                break;
+
+            case Windows.System.VirtualKey.Escape when e.KeyStatus.WasKeyDown:
+                // Still held from the press that closed the ⌄ menu, which gave the keyboard back to this box: that press was
+                // the menu's. Held a little long, it wiped the question as well (review 12-27).
                 e.Handled = true;
                 break;
 
@@ -524,6 +863,15 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Text from a compose window closed with Esc — continued the next time it opens.</summary>
     private string? _composeDraft;
+
+    /// <summary>The questions kept over a restart the bar makes by itself.</summary>
+    private static string UnsentFile => Path.Combine(AppPaths.DataDirectory, "unsent.json");
+
+    private void TakeUnsent()
+    {
+        var unsent = UnsentText.Take(UnsentFile, DateTimeOffset.UtcNow);
+        (_kept, _composeDraft) = (new TextKeeper(unsent.Box), unsent.Compose);
+    }
 
     /// <summary>IME composition in progress, e.g. Korean (moving the window now breaks the composed character).</summary>
     private bool _imeComposing;
@@ -567,8 +915,9 @@ public sealed partial class MainWindow : Window
 
                 clip = await content.GetTextAsync();
             }
-            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is not OutOfMemoryException)   // async void: anything escaping ends the app (review 12-25)
             {
+                TaskbarHost.Log("paste failed: " + ex.Message);
                 return;
             }
 
@@ -577,7 +926,16 @@ public sealed partial class MainWindow : Window
                 return;   // typing ended (or Tab changed mode) while a slow source handed over the text — don't drop it into the idle box
             }
 
+            clip = HistoryNavigator.PlainBreaks(clip);   // Word's manual line break: the box cut the text there
             clip = clip.TrimEnd('\r', '\n') is var trimmed && !trimmed.Contains('\n') && !trimmed.Contains('\r') ? trimmed : clip;   // one line copied with its newline
+            if (_compose is { } opened)
+            {
+                // Pasted right after Shift+Enter, or handed over by a slow source after the long-question box took the text: it
+                // went nowhere, or into the input box behind that box, which is emptied when typing ends.
+                opened.Add(clip);
+                return;
+            }
+
             var start = Entry.SelectionStart;
             var merged = Entry.Text[..start] + clip + Entry.Text[(start + Entry.SelectionLength)..];
             if (clip.Contains('\n') || clip.Contains('\r'))
@@ -601,7 +959,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void OpenComposeIfOverflowing()
     {
-        var show = _mode == BarMode.Claude && _typing && _compose is null && Entry.Text.Length >= 10 && Overflows();
+        var show = _mode == BarMode.Claude && _typing && _compose is null && _flyout is null && Entry.Text.Length >= 10 && Overflows();
         if (!show)
         {
             if (!_composeOpening)
@@ -623,12 +981,11 @@ public sealed partial class MainWindow : Window
             _preview.ApplyFonts(_language);
             _preview.Clicked += () =>
             {
-                // Clicking the preview used to end typing and lose the question (10-03). End typing first, then open the compose box:
-                // ending it afterwards (the bar's own deactivation) put the bar back in the taskbar, which took focus from the new
-                // compose box and closed it at once (log 10-03).
-                var text = Entry.Text;
+                // Clicking the preview used to end typing and lose the question (10-03). Typing now goes on until the compose box
+                // closes, as with Shift+Enter: put back in the taskbar meanwhile, the bar could not follow a new display scale, and
+                // the compose box was sized for the old one (review 12-25).
+                var text = _history.Question(Entry.Text);
                 TaskbarHost.Log($"preview clicked: typing={_typing} len={text.Length}");
-                EndTyping();
                 OpenCompose(text);
             };
         }
@@ -656,21 +1013,21 @@ public sealed partial class MainWindow : Window
         }
 
         var opening = text;
+        var shown = Entry.Text;   // what the input box has of it now (a question brought back with ↑ is on one line there)
         // The long-question preview stays until the compose box is in place: hidden first, nothing was on screen for ~6 frames
         // while the box was made and drawn (60 fps capture, 11-03). It goes under the picture that covers the box being drawn.
 
         _compose = new ComposeWindow(
             () =>
             {
-                // the user kept typing in the input box while the window was opening — append whatever was typed after the handed-over text
-                // (with a newline in between for Shift+Enter). If it differs from the input box (paste, continued draft), keep the handed-over text as-is.
+                // the user kept typing in the input box while the window was opening — append whatever was typed after what it held then
+                // (after the newline for Shift+Enter). If that was changed instead (typed in the middle), keep the handed-over text as-is.
                 var typed = Entry.Text;
                 Entry.Text = string.Empty;   // the text moved to the compose window
-                var newline = opening.EndsWith('\n');
-                var basis = newline ? opening[..^1] : opening;
-                return basis.Length > 0 && typed.StartsWith(basis, StringComparison.Ordinal)
-                    ? basis + (newline ? "\n" : string.Empty) + typed[basis.Length..]
-                    : opening;
+                // a click on the pill before this box had the keyboard closed nothing: its second of "keep typing" must not
+                // outlive the box, or a click on another program left the bar typing with nobody there
+                _keepTypingUntil = DateTime.MinValue;
+                return ComposeHandover.TextFor(opening, shown, typed);
             },
             Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings)),
             submit: question =>
@@ -702,6 +1059,10 @@ public sealed partial class MainWindow : Window
         };
         AppFonts.Apply(_compose, _language);
         _composeOpening = true;
+        // What is typed until the box is ready goes behind the text, where the box puts it (ComposeHandover): with the caret
+        // further left, or text selected, those letters were dropped. After _composeOpening: the caret's move must not hide
+        // the preview early.
+        Entry.Select(Entry.Text.Length, 0);
         _compose.ShowAbove(PopupAnchorX, TaskbarTop(), () =>
         {
             _composeOpening = false;
@@ -730,7 +1091,7 @@ public sealed partial class MainWindow : Window
         }
 
         // inserting history is not "typing" — if Reset ran here, ↑ would never move past the most recent entry (measured on PC 09-29)
-        _historyText = text;
+        // (HistoryNavigator.BoxChanged). One with line breaks is shown on one line; Enter sends it as it was (HistoryNavigator.Question).
         Entry.Text = text;
         Entry.SelectionStart = text.Length;
         return true;
@@ -752,7 +1113,7 @@ public sealed partial class MainWindow : Window
             Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
         }
 
-        var question = Entry.Text.Trim();
+        var question = _history.Question(Entry.Text).Trim();
 
         // typing e.g. "25min" starts a timer — only when there's a unit and the whole text is a duration (so questions aren't hijacked).
         // In every mode, not only the AI one (issue #2: with no AI, the box is file or web search); "25m" in quotes is searched instead.
@@ -862,8 +1223,7 @@ public sealed partial class MainWindow : Window
         {
             if (_settings.Agent == AgentKind.Codex)
             {
-                var codexHome = Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } custom ? custom : Path.Combine(home, ".codex");
-                FolderTrust.EnsureCodex(Path.Combine(codexHome, "config.toml"), workDir);
+                FolderTrust.EnsureCodex(Path.Combine(AppPaths.CodexHome, "config.toml"), workDir);
             }
             else if (_settings.Agent == AgentKind.Antigravity)
             {
@@ -877,6 +1237,13 @@ public sealed partial class MainWindow : Window
             }
         }
 
+        if (!IsleBar.Core.Launch.ProgramFile.CanStart(args[0], Options.AgentModelLists.ReadStart))
+        {
+            // Windows answers the start of such a file with a message box of its own ("Unsupported 16-bit application")
+            ShowLaunchFailure($"{Path.GetFileName(args[0])} is not a program file: install it again", question);
+            return false;
+        }
+
         try
         {
             var startInfo = new System.Diagnostics.ProcessStartInfo(args[0])
@@ -884,20 +1251,8 @@ public sealed partial class MainWindow : Window
                 WorkingDirectory = workDir,
                 UseShellExecute = false,
             };
-            // if the bar was launched from inside another Claude session, that session marker is inherited and the new session's history saving is disabled
-            // ("inherited CLAUDE_CODE_CHILD_SESSION marker", measured on PC 09-29) → don't pass session variables through.
-            // A variable the person set themselves (user or system environment — CLAUDE_CODE_GIT_BASH_PATH, Bedrock / Vertex
-            // switches, …) is theirs and stays; the bar used to drop those too, and claude failed only when started from it (review 10-03).
-            foreach (var key in startInfo.Environment.Keys
-                         .Where(k => (k.StartsWith("CLAUDECODE", StringComparison.OrdinalIgnoreCase)
-                                      || k.StartsWith("CLAUDE_CODE_", StringComparison.OrdinalIgnoreCase)
-                                      || k is "CLAUDE_PID" or "CLAUDE_EFFORT")
-                                     && Environment.GetEnvironmentVariable(k, EnvironmentVariableTarget.User) is null
-                                     && Environment.GetEnvironmentVariable(k, EnvironmentVariableTarget.Machine) is null)
-                         .ToList())
-            {
-                startInfo.Environment.Remove(key);
-            }
+            // if the bar was launched from inside another Claude session, the new one must not take itself for a part of it
+            ClaudeSessionVariables.Remove(startInfo.Environment);
 
             // Launching into a fresh console (a GUI app has no TERM/COLORTERM to inherit) made the agent decide there was no colour
             // support and print monochrome — ugly (user 10-01). Force colour on; the CLI turns on the console's VT processing itself,
@@ -993,6 +1348,7 @@ public sealed partial class MainWindow : Window
         }
 
         _mode = mode;
+        _pendingTimer = null;   // "Replace the running timer?" is written over below — Enter must not answer it any more (review 12-25)
         _history.Reset();
         Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
         UpdateLeadIcon();
@@ -1178,15 +1534,28 @@ public sealed partial class MainWindow : Window
 
     private void FollowRealSearchBox()
     {
+        if (_typing)
+        {
+            FitToContent();
+        }
+
         var placement = _tracker.Current;
         if (placement == _placement)
         {
+            if (_typing && (placement.Mode == PlacementMode.Hide || _placeAgain
+                || Microsoft.UI.Windowing.DisplayArea.Primary.DisplayId.Value != _typingScreenId))
+            {
+                // the screen can change without the place doing so: there is none on either, or both screens are alike
+                _placeAgain = false;
+                FollowMainScreen();
+            }
+
             return;
         }
 
         var wasOver = _placement.Mode == PlacementMode.OverRealSearchBox;
         _placement = placement;
-        Interop.TaskbarHost.Log($"follow: {placement.Mode} {placement.X},{placement.Y} size {_width}x{_height} typing={_typing}");
+        Interop.TaskbarHost.Log($"follow: {placement.Mode} {placement.X},{placement.Y} size {placement.Width ?? _ownWidth}x{placement.Height ?? _ownHeight} typing={_typing}");
         if (wasOver != (placement.Mode == PlacementMode.OverRealSearchBox) && _taskbar.IsAttached)
         {
             ApplyNativeSearchBox();   // the pill moved onto / away from the real box
@@ -1197,6 +1566,14 @@ public sealed partial class MainWindow : Window
             {
                 // don't use AppWindow.Show/Hide on a taskbar child window (PC 09-29: Show hung and the position was never set)
                 Interop.NativeMethods.ShowWindow(_taskbar.OuterWindow, Interop.NativeMethods.SW_HIDE);
+                if (TakeSize(placement))   // no place, no low search box to fit: the box that opens above the taskbar has its own size
+                {
+                    ApplyRegion();
+                }
+            }
+            else
+            {
+                FollowMainScreen();
             }
 
             return;
@@ -1204,33 +1581,57 @@ public sealed partial class MainWindow : Window
 
         if (!_typing)
         {
+            var resized = TakeSize(placement);
             _taskbar.PlaceAt(placement.X, placement.Y, _width, _height, placement.TrayLeft, placement.TrayTop);   // shows it too (SWP_SHOWWINDOW), at the new place in one step
+            if (resized)
+            {
+                ApplyRegion();
+            }
         }
         else
         {
             // Typing: the detached pill stays where it is. Shown first and moved after, a hidden pill flashed for a frame at its old
-            // spot when it came back (review 11-03), so it is only shown here, where it doesn't move.
-            Interop.NativeMethods.ShowWindow(_taskbar.OuterWindow, Interop.NativeMethods.SW_SHOWNOACTIVATE);
-
-            // Except when the main screen itself changed (docked, another resolution): its old spot is then somewhere in the
-            // middle of the screen, or on none.
-            var screen = Microsoft.UI.Windowing.DisplayArea.Primary.OuterBounds;
-            if (screen != _typingScreen)
-            {
-                _typingScreen = screen;
-                _followScreenUntil = DateTimeOffset.UtcNow.AddSeconds(5);
-            }
-
-            if (DateTimeOffset.UtcNow < _followScreenUntil && !_taskbar.IsAttached)
-            {
-                _taskbar.PlaceAt(placement.X, placement.Y, _width, _height);
-            }
+            // spot when it came back (review 11-03), so it is only shown here, where it doesn't move. And raised: an auto-hide taskbar
+            // that slides out has the same place on the screen, is topmost as well, and would lie over the text.
+            Interop.NativeMethods.SetWindowPos(_taskbar.OuterWindow,
+                _taskbar.Detached ? Interop.NativeMethods.HWND_TOPMOST : Interop.NativeMethods.HWND_TOP, 0, 0, 0, 0,
+                Interop.NativeMethods.SWP_NOMOVE | Interop.NativeMethods.SWP_NOSIZE | Interop.NativeMethods.SWP_NOACTIVATE | Interop.NativeMethods.SWP_SHOWWINDOW);
+            ScreenGhost.Pill.Raise();   // while typing starts, a picture covers the box until it is drawn: that stays on top
+            FollowMainScreen();
         }
 
         // when the position changes, re-read the adjacent taskbar color too — after the move: the read waits for the screen's next
         // frame (16 ms), and it came first, at every step of a sliding taskbar (review 12-23)
         _besideMoved = true;
         ReadBesideColor();
+    }
+
+    /// <summary>
+    /// Typing: moves the detached pill when the main screen itself changed (docked, another resolution): its old spot is then
+    /// somewhere in the middle of the screen, or on none. Also with no place on the taskbar, where the pill used to stay behind on
+    /// the old screen (review 12-25).
+    /// </summary>
+    private void FollowMainScreen()
+    {
+        var primary = Microsoft.UI.Windowing.DisplayArea.Primary;
+        var screen = primary.OuterBounds;
+        // also the screen's own id: a laptop screen and a monitor of the same resolution have the same bounds as the main
+        // screen, and the box stayed on the one that no longer was it (review 12-26)
+        if (screen != _typingScreen || primary.DisplayId.Value != _typingScreenId)
+        {
+            _typingScreen = screen;
+            _typingScreenId = primary.DisplayId.Value;
+            _followScreenUntil = DateTimeOffset.UtcNow.AddSeconds(5);
+        }
+
+        if (!_taskbar.IsAttached && NativeMethods.GetWindowRect(_taskbar.OuterWindow, out var pill)
+            && BarSpot.MovesWhileTyping(_placement.Mode != PlacementMode.Hide, DateTimeOffset.UtcNow < _followScreenUntil,
+                new ScreenRect(pill.Left, pill.Top, pill.Right, pill.Bottom), MainScreen()))
+        {
+            var spot = SpotOnScreen;
+            _taskbar.PlaceAt(spot.X, spot.Y, _width, _height);
+            MoveOpenWindows();
+        }
     }
 
     private DateTimeOffset _lastAttachTry = DateTimeOffset.MinValue;
@@ -1255,7 +1656,7 @@ public sealed partial class MainWindow : Window
             _nativeShown = false;
             NativeSearchBox.RequestHide();
         }
-        else if (!_nativeShown)
+        else if (!_nativeShown && !(_typing && _settings.NativeSearchBox))   // typing takes the pill out only for a while (an option chosen in the arrow menu then)
         {
             _nativeShown = true;
             NativeSearchBox.Show();
@@ -1645,7 +2046,8 @@ public sealed partial class MainWindow : Window
             "|", _backgroundDoneKey, "|", _snapshot.ExtraCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             // the album colour arrives after the track (read from the art), and the bars setting can change: without these, a paused
             // or timeline-less track kept the previous track's colour, and toggling "bars follow the sound" did nothing (review 11-03)
-            "|", _albumTint?.ToString(), "|", _settings.AudioBars ? "1" : "0");
+            // and the cover itself can come after the title (the key says which one is there)
+            "|", _albumTint?.ToString(), "|", _settings.AudioBars ? "1" : "0", "|", _media.CurrentArtWithKey?.Item2);
 
     /// <summary>
     /// Taskbar color just left of the pill. The band outside the alert border is painted this color so the pill clip edge (can't be anti-aliased)
@@ -1890,6 +2292,11 @@ public sealed partial class MainWindow : Window
         if (art is null)
         {
             AlbumArt.Visibility = Visibility.Collapsed;
+            if (on)
+            {
+                ForgetAlbum();
+            }
+
             return;
         }
 
@@ -1897,11 +2304,19 @@ public sealed partial class MainWindow : Window
         if (key == _albumArtFailed && DateTimeOffset.UtcNow < _albumArtRetryAt)
         {
             AlbumArt.Visibility = Visibility.Collapsed;   // the note icon stays
+            ForgetAlbum();
             return;
         }
 
-        LeadIcon.Visibility = Visibility.Collapsed;
-        AlbumArt.Visibility = Visibility.Visible;
+        // The slot opens only with a picture in it, until then the note icon stays: opened before, it was empty for a moment each time the
+        // player told of a cover that can't be read.
+        var loaded = AlbumArtBrush.ImageSource is not null;
+        AlbumArt.Visibility = loaded ? Visibility.Visible : Visibility.Collapsed;
+        if (loaded)
+        {
+            LeadIcon.Visibility = Visibility.Collapsed;
+        }
+
         if (key == _albumArtKey)
         {
             return;
@@ -1929,6 +2344,7 @@ public sealed partial class MainWindow : Window
                 AlbumArtBrush.ImageSource = image;
                 _albumArtStream = owned;   // the previous one is left to the GC: an image still on its way out may be reading it
                 _albumTint = tint;
+                _lastSteadySig = null;   // the next tick draws the pill, and the slot opens — not here: something else may be on the pill by now
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)   // async void: anything escaping here ends the app (a player's cover file gone — review 10-03)
@@ -1937,15 +2353,28 @@ public sealed partial class MainWindow : Window
             _albumArtRetryAt = DateTimeOffset.UtcNow.AddSeconds(30);
             if (_albumArtKey == key)   // the next track may be on screen by now, with its own art
             {
-                _albumArtKey = null;
-                AlbumArt.Visibility = Visibility.Collapsed;
-                LeadIcon.Visibility = Visibility.Visible;
+                ForgetAlbum();
+
+                // With the slot closed the note icon is there already, or something else is on the pill by now, with a mark of its own.
+                if (AlbumArt.Visibility == Visibility.Visible)
+                {
+                    AlbumArt.Visibility = Visibility.Collapsed;
+                    LeadIcon.Visibility = Visibility.Visible;
+                }
             }
         }
     }
 
     /// <summary>Dominant color of the current album (null if none or grayscale → normal color).</summary>
     private Windows.UI.Color? _albumTint;
+
+    /// <summary>The song has no cover to show: no colour either. It wore the album before's (review 12-25). The picture goes too: the
+    /// slot opens with the one that is there, and an older one showed in it until the next cover was loaded.</summary>
+    private void ForgetAlbum()
+    {
+        (_albumArtKey, _albumTint) = (null, null);
+        AlbumArtBrush.ImageSource = null;
+    }
 
     /// <summary>Our own copy of the current album art, which the album image decodes from (see <see cref="ShowAlbumArt"/>).</summary>
     private Windows.Storage.Streams.IRandomAccessStream? _albumArtStream;
@@ -2148,10 +2577,13 @@ public sealed partial class MainWindow : Window
                 _nativeShown = true;
                 NativeSearchBox.Show();
             }
-            else if (_attachFailures >= AttachFailuresBeforeRestart && _compose is null && !_menuOpen && RestartForAttachAllowed())
+            else if (_attachFailures >= AttachFailuresBeforeRestart && _compose is null && !_menuOpen && _flyout is null && _recentFlyout is null
+                && RestartForAttachAllowed())
             {
                 // Sometimes the taskbar keeps refusing this window (error 87) while it takes any other — a fresh start of the bar
                 // attached every time (seen twice on 10-03). Once per 5 minutes at most, so a Windows-wide refusal can't loop.
+                // It waits for an open menu, which closes on the next click anyway, but not for the settings window (InUse): that
+                // one can stay open unseen behind others, and the pill would be missing all that time.
                 TaskbarHost.Log("attach keeps failing — restarting the bar");
                 RequestExit(ExitCodes.RestartRequested);
             }
@@ -3141,14 +3573,39 @@ public sealed partial class MainWindow : Window
         }
 
         _ = RefreshAgentModelsAsync();   // at most every six hours; a new list shows the next time the menu opens
-        _flyout = new Options.OptionsFlyout(_settings, _text, OnSettingsChanged, ShowSettings, ArrowShowsAi, ArrowTimerItems());
-        _flyout.Closed += (_, _) =>
+        var flyout = new Options.OptionsFlyout(_settings, _text, OnSettingsChanged, OpenSettings, ArrowShowsAi, ArrowTimerItems());
+        _flyout = flyout;
+        flyout.Closed += (_, _) =>
         {
             _flyout = null;
             _flyoutClosedAt = DateTimeOffset.UtcNow;
+            if (_typing)
+            {
+                var clickedAway = flyout.ClickedAway;
+                _ui.TryEnqueue(DispatcherQueuePriority.Low, () => AfterOptions(clickedAway));   // a beat later: the clicked window is in front by then
+            }
         };
-        AppFonts.Apply(_flyout, _language);   // before measuring size
-        _flyout.ShowAbove(PopupAnchorX, TaskbarTop());
+        AppFonts.Apply(flyout, _language);   // before measuring size
+        if (_typing)
+        {
+            OpenComposeIfOverflowing();   // hides the long-question preview: the menu opens at the same place
+            _searchTimer?.Stop();
+            _openWhenReady = null;   // an Enter still waiting for its results: they come after the menu now, and nothing opens by itself then
+            CloseResults();
+        }
+
+        flyout.ShowAbove(PopupAnchorX, TaskbarTop());
+
+        void OpenSettings()
+        {
+            if (_typing)
+            {
+                HoldText();
+                EndTyping();   // before the settings open: going back into the taskbar takes the focus
+            }
+
+            ShowSettings();
+        }
     }
 
     private DateTimeOffset _flyoutClosedAt = DateTimeOffset.MinValue;
@@ -3192,9 +3649,9 @@ public sealed partial class MainWindow : Window
         var onPill = NativeMethods.GetCursorPos(out var cursor) && Inside(_taskbar.OuterWindow, cursor) && PillShowsAt(cursor);
         if (_recentFlyout is { HoverMode: true } open)
         {
-            if (_typing || _menuOpen)
+            if (_typing || _menuOpen || _flyout is not null)
             {
-                open.CloseQuietly();   // clicked to type or opened the menu: the list would cover the box and its results
+                open.CloseQuietly();   // clicked to type or opened a menu: the list would cover the box and its results, or lie under the arrow menu
                 return;
             }
 
@@ -3297,11 +3754,14 @@ public sealed partial class MainWindow : Window
     /// Horizontal centre of the pill: windows that open above it (options, settings, compose, preview, file results) are centred
     /// on it — they used to start at its left edge and hang off to the right (user 10-01).
     /// </summary>
-    private int PopupAnchorX => Spot.X + (_width / 2);
+    private int PopupAnchorX => _taskbar.Detached && NativeMethods.GetWindowRect(_taskbar.OuterWindow, out var pill)
+        ? (pill.Left + pill.Right) / 2   // out of the taskbar it stays where it is, wherever its place on the taskbar goes meanwhile
+        : Spot.X + (_width / 2);
 
     /// <summary>
     /// Where the pill is — or, while it's hidden for lack of room (search box off, icons left-aligned), the middle of the screen just
     /// above the taskbar: typing with the hotkey and message cards used (0,0) then, the top-left corner or off screen (review 10-03).
+    /// With the taskbar at the top or a side, the middle of what it leaves free, at the bottom.
     /// </summary>
     private (int X, int Y) Spot
     {
@@ -3309,12 +3769,37 @@ public sealed partial class MainWindow : Window
         {
             if (_placement.Mode != PlacementMode.Hide)
             {
-                return (_placement.X, _placement.Y);
+                // the place is for the size it names; a pill that still has another (it changes only between typing) stands
+                // around the same middle
+                return (BarSpot.Around(_placement.X, _placement.Width ?? _ownWidth, _width),
+                    BarSpot.Around(_placement.Y, _placement.Height ?? _ownHeight, _height));
             }
 
-            var screen = Microsoft.UI.Windowing.DisplayArea.Primary.OuterBounds;
-            return (screen.X + ((screen.Width - _width) / 2), TaskbarTop() - _height - DpiSetup.Px(12));
+            var main = Microsoft.UI.Windowing.DisplayArea.Primary;
+            var screen = TaskbarHost.Edge == TaskbarEdge.Bottom ? main.OuterBounds : main.WorkArea;
+            return (screen.X + ((screen.Width - _width) / 2), ShownTaskbarTop() - _height - DpiSetup.Px(12));
         }
+    }
+
+    /// <summary>
+    /// Where the pill goes when it is taken out of the taskbar: <see cref="Spot"/>, but on the screen also while an auto-hide
+    /// taskbar has slid off it (Ctrl+Alt+C opened the box below the edge then — review 12-25).
+    /// </summary>
+    private (int X, int Y) SpotOnScreen
+    {
+        get
+        {
+            var (x, y) = Spot;
+            var height = NativeMethods.GetWindowRect(TaskbarHost.FindTaskbar(), out var tray) ? tray.Height : 0;
+            var top = _placement.TrayTop ?? tray.Top;   // read together with the pill's place
+            return BarSpot.OnScreen(x, y, _width, _height, top, top + height, MainScreen(), TaskbarHost.Edge);
+        }
+    }
+
+    private static ScreenRect MainScreen()
+    {
+        var screen = Microsoft.UI.Windowing.DisplayArea.Primary.OuterBounds;
+        return new ScreenRect(screen.X, screen.Y, screen.X + screen.Width, screen.Y + screen.Height);
     }
 
     /// <summary>Puts the attached pill at its spot on the taskbar, or keeps it hidden when there is none.</summary>
@@ -3323,10 +3808,20 @@ public sealed partial class MainWindow : Window
         if (_placement.Mode == PlacementMode.Hide)
         {
             Interop.NativeMethods.ShowWindow(_taskbar.OuterWindow, Interop.NativeMethods.SW_HIDE);
+            if (TakeSize(_placement))
+            {
+                ApplyRegion();
+            }
+
             return;
         }
 
+        var resized = TakeSize(_placement);   // the place may have got another size while someone typed
         _taskbar.PlaceAt(_placement.X, _placement.Y, _width, _height, _placement.TrayLeft, _placement.TrayTop);
+        if (resized)
+        {
+            ApplyRegion();
+        }
     }
 
     /// <summary>Settings window. Brings it to the front if already open.</summary>
@@ -3364,20 +3859,52 @@ public sealed partial class MainWindow : Window
     /// <summary>
     /// The settings at start. A backup, sync client or antivirus can hold the file for a few seconds right after sign-in; starting on
     /// the defaults then showed a bar that had forgotten everything (review 12-22). If it stays locked, the bar starts on the defaults
-    /// but never saves them (<see cref="ConfigStore.HoldsDefaultsForUnreadableFile"/>).
+    /// but saves only what is changed on them (<see cref="IsleBarSettings.HoldsDefaultsForUnreadableFile"/>).
     /// </summary>
     private IsleBarSettings LoadSettingsPatiently()
     {
         for (var attempt = 0; attempt < 12; attempt++)   // each try waits up to ~0.6 s itself
         {
-            if (_store.TryLoad() is not null)
+            if (_store.TryLoad() is { } settings)
             {
-                return _store.Load();
+                return settings;   // this one: a second read could meet the lock again (review 12-25)
             }
         }
 
-        TaskbarHost.Log("settings: the file stayed locked — starting on the defaults, nothing will be saved over it");
+        TaskbarHost.Log("settings: the file stayed locked — starting on the defaults, only changes to them will be saved");
         return _store.Load();
+    }
+
+    /// <summary>
+    /// The person has something open that a restart would close. Restarts that can wait (new model buttons, the real settings) wait
+    /// for all of it.
+    /// </summary>
+    private bool InUse => _typing || _compose is not null || _menuOpen || _flyout is not null || _recentFlyout is not null || _settingsWindow is not null;
+
+    /// <summary>
+    /// After a start on the defaults because the file stayed locked: relaunch with the real settings once it can be read and nobody
+    /// is using the bar — it kept running on the defaults until the next sign-in (review 12-25).
+    /// </summary>
+    private async Task RestartWithRealSettingsAsync()
+    {
+        if (!_settings.HoldsDefaultsForUnreadableFile)
+        {
+            return;
+        }
+
+        do
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5));
+        }
+        while (await Task.Run(() => _store.TryLoad() is null)   // off the UI thread: a try on a locked file takes ~0.6 s
+            || !_store.Save(_settings)                          // a change made during the lock goes along
+            || InUse);
+
+        if (!_watchdog.Quitting)
+        {
+            TaskbarHost.Log("settings: the file can be read again — restarting with it");
+            RequestExit(ExitCodes.RestartRequested);
+        }
     }
 
     /// <summary>
@@ -3416,7 +3943,10 @@ public sealed partial class MainWindow : Window
         }
 
         UpdateLeadIcon();
-        Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
+        if (_pendingTimer is null)   // "Replace the running timer?" stays in the box until it is answered
+        {
+            Entry.PlaceholderText = Placeholders.For(_mode, _settings.Agent, AgentProfiles.LabelOf(_settings.Agent, _settings));
+        }
     }
 
     private void OnLanguageChanged()
@@ -3427,12 +3957,34 @@ public sealed partial class MainWindow : Window
         _settingsWindow?.Reload(_text);
     }
 
-    /// <summary>Top edge of the taskbar (screen coordinates). The options window opens above it.</summary>
-    private static int TaskbarTop()
+    /// <summary>
+    /// The edge that windows above the pill open from: the taskbar's top — or the pill's own while it is out of the taskbar and
+    /// above it, so they never cover the input box. With the pill in a taskbar at the top of the screen it is the bottom edge of the
+    /// two, and they open below it (<see cref="Options.PopupPlacement.Below"/>).
+    /// </summary>
+    private int TaskbarTop()
     {
-        if (Interop.NativeMethods.GetWindowRect(Interop.TaskbarHost.FindTaskbar(), out var rect))
+        NativeMethods.RECT? pillOut = _taskbar.Detached && NativeMethods.GetWindowRect(_taskbar.OuterWindow, out var pill) ? pill : null;
+        if (TaskbarHost.Edge == TaskbarEdge.Top
+            && (pillOut is { } up ? PopupSpot.OpensBelow(TaskbarEdge.Top, up.Bottom, MainScreen()) : _placement.Mode != PlacementMode.Hide))
         {
-            return rect.Top;
+            var screen = MainScreen();
+            var taskbar = NativeMethods.GetWindowRect(TaskbarHost.FindTaskbar(), out var tray)
+                ? BarSpot.TaskbarBottom(tray.Top, tray.Bottom, screen)
+                : screen.Top;
+            return BarSpot.PopupEdgeBelow(taskbar, pillOut?.Bottom ?? taskbar);
+        }
+
+        return pillOut is { } o ? BarSpot.PopupEdge(ShownTaskbarTop(), o.Top) : ShownTaskbarTop();
+    }
+
+    /// <summary>Top edge of the taskbar (screen coordinates) — for an auto-hide one that has slid down, its place while it is out.
+    /// With the taskbar at another edge, the bottom of the work area: what opens above the taskbar opens at the bottom there too.</summary>
+    private static int ShownTaskbarTop()
+    {
+        if (TaskbarHost.Edge == TaskbarEdge.Bottom && Interop.NativeMethods.GetWindowRect(Interop.TaskbarHost.FindTaskbar(), out var rect))
+        {
+            return BarSpot.TaskbarTop(rect.Top, rect.Bottom, MainScreen());
         }
 
         var area = Microsoft.UI.Windowing.DisplayArea.Primary.WorkArea;
@@ -4017,7 +4569,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void ExpandIfMessage(IReadOnlyList<ActivityState> items)
     {
-        if (_typing)
+        if (_typing || _compose is not null)
         {
             return;
         }
@@ -4056,10 +4608,11 @@ public sealed partial class MainWindow : Window
             AppFonts.Apply(_expanded, _language);
         }
 
+        var spot = SpotOnScreen;   // an auto-hide taskbar that comes out while the card shows would lie under it otherwise
         foreach (var state in fresh)
         {
             _expanded.Show(
-                new Windows.Graphics.RectInt32(Spot.X, Spot.Y, _width, _height),
+                new Windows.Graphics.RectInt32(spot.X, spot.Y, _width, _height),
                 state.Glyph ?? "",
                 state.Title ?? string.Empty,
                 state.Msg,
@@ -4123,15 +4676,23 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private bool MoveResultSelection(int delta) => _results?.Move(delta) ?? true;
+    private bool MoveResultSelection(int delta)
+    {
+        if (_results is { HasHits: true } && ResultChoice.Answers(_shownQuery, Entry.Text.Trim()))
+        {
+            _openWhenReady = null;   // choosing from the list for this text: an Enter that still waits for the apps is taken back
+        }
+
+        return _results?.Move(delta) ?? true;
+    }
 
     /// <summary>Opens the selected result. Ctrl+Enter selects the file in Explorer instead.</summary>
     private void OpenSelectedFile(bool revealInFolder)
     {
-        if (_results?.SelectedHit is not { } hit || _shownQuery != Entry.Text.Trim())
+        if (_results?.SelectedHit is not { } hit || !ResultChoice.Answers(_shownQuery, Entry.Text.Trim()))
         {
             // if the list hasn't caught up with the current input, search with the current input now and open the first item (same as the Python version)
-            _openWhenReady = revealInFolder ? OpenRequest.Reveal : OpenRequest.Open;
+            _openWhenReady = (revealInFolder ? OpenRequest.Reveal : OpenRequest.Open, Entry.Text.Trim());
             RequestSearch(Entry.Text.Trim());
             return;
         }
@@ -4141,6 +4702,7 @@ public sealed partial class MainWindow : Window
 
     private void OpenHit(FileHit hit, bool revealInFolder)
     {
+        _openWhenReady = null;   // this one; if it can't be opened, nothing else opens by itself later
         TaskbarHost.Log(hit.App is not null ? "file search: open an app"
             : $"file search: open {(revealInFolder ? "(reveal) " : string.Empty)}{System.IO.Path.GetExtension(hit.FullPath)}");
         try
@@ -4185,6 +4747,11 @@ public sealed partial class MainWindow : Window
 
     private void ScheduleSearch()
     {
+        if (_openWhenReady is { } waiting && !ResultChoice.StillWanted(waiting.Query, Entry.Text.Trim()))
+        {
+            _openWhenReady = null;   // typed on after Enter: it opened the first result of the longer text by itself (review 12-25)
+        }
+
         if (_searchTimer is null)
         {
             // attach the handler only once (attaching on every call fires multiple searches)
@@ -4202,6 +4769,12 @@ public sealed partial class MainWindow : Window
     {
         _requestedQuery = query;
         _fileSearch.Request(query);
+        RefreshApps();
+    }
+
+    /// <summary>Has the app list read again if it is old; results on screen are then filled again.</summary>
+    private void RefreshApps()
+    {
         if (_settings.SearchApps)
         {
             AppCatalog.Refresh(() => _ui.TryEnqueue(() =>
@@ -4211,6 +4784,19 @@ public sealed partial class MainWindow : Window
                     RequestSearch(now);
                 }
             }));
+        }
+    }
+
+    /// <summary>
+    /// Reads the app list before the first file search needs it. Read only then, the files came first and the app a moment later:
+    /// Enter opened a file although an app matched. At the start, and when typing starts for as long as there is no list (file search
+    /// switched on since, or a read that failed); later reads are up to the search itself.
+    /// </summary>
+    private void ReadAppsAhead()
+    {
+        if (AppCatalog.Apps.Count == 0 && UsableModes().Contains(BarMode.Files))
+        {
+            RefreshApps();
         }
     }
 
@@ -4225,12 +4811,13 @@ public sealed partial class MainWindow : Window
     private void OnSearchResult(long seq, IReadOnlyList<FileHit> hits, SearchProblem problem)
         => _ui.TryEnqueue(() =>
         {
-            if (seq != _fileSearch.LatestSeq || _mode != BarMode.Files)
+            if (seq != _fileSearch.LatestSeq || _mode != BarMode.Files || _flyout is not null)   // not over the open arrow menu: AfterOptions searches again
             {
                 return;
             }
 
             // matching apps first, then the files, in the same short list
+            var appsComing = _settings.SearchApps && AppCatalog.FirstReadRunning;   // asked before the list is used: it can come in between
             var apps = AppHits(_requestedQuery);
             if (apps.Count > 0)
             {
@@ -4239,11 +4826,15 @@ public sealed partial class MainWindow : Window
 
             if (_openWhenReady is { } open)
             {
-                _openWhenReady = null;
-                if (hits.Count > 0)
+                var answered = ResultChoice.OpensFirst(open.Query, _requestedQuery, Entry.Text.Trim());
+                if (!answered || !appsComing)   // else it waits on: the first result may yet be an app, and the search runs again when the list is there
                 {
-                    OpenHit(hits[0], open == OpenRequest.Reveal);
-                    return;
+                    _openWhenReady = null;
+                    if (answered && hits.Count > 0)
+                    {
+                        OpenHit(hits[0], open.How == OpenRequest.Reveal);
+                        return;
+                    }
                 }
             }
 
@@ -4273,9 +4864,19 @@ public sealed partial class MainWindow : Window
                         OpenHit(hit, IsControlDown());
                     }
                 };
+                _results.OtherPress += () =>
+                {
+                    // It opens nothing, but the list took the keyboard with it: typing ended a moment later, and list and text
+                    // were gone (on-screen check 12-26).
+                    if (_typing)
+                    {
+                        _taskbar.TakeFocus();
+                        Entry.Focus(FocusState.Programmatic);
+                    }
+                };
             }
 
-            _results.Show(hits, note, PopupAnchorX, TaskbarTop());
+            _results.Show(hits, note, PopupAnchorX, TaskbarTop(), sameText: _shownQuery == _requestedQuery);
             _shownQuery = _requestedQuery;   // the latest request's results (older ones were dropped above)
         });
 
@@ -4309,13 +4910,17 @@ public sealed partial class MainWindow : Window
         if (update.Changed)
         {
             // Relaunch with the new buttons — but not under someone typing: the question in the box (or the compose box) was lost
-            // when this landed within the first seconds after a start (review 11-03). Wait until the bar is idle.
-            while (_typing || _compose is not null || _menuOpen)
+            // when this landed within the first seconds after a start (review 11-03), and an open arrow menu or settings window
+            // vanished under the mouse. Wait until the bar is idle.
+            while (InUse)
             {
                 await Task.Delay(TimeSpan.FromSeconds(2));
             }
 
-            RequestExit(ExitCodes.RestartRequested);
+            if (!_watchdog.Quitting)   // turned off meanwhile: this exit code would bring the bar back
+            {
+                RequestExit(ExitCodes.RestartRequested);
+            }
         }
     }
 
@@ -4359,6 +4964,11 @@ public sealed partial class MainWindow : Window
         {
             _taskbar.TakeFocus();
             BeginTyping();
+        }
+
+        if (!TimerParser.TryParse(Entry.Text, out _))
+        {
+            HoldText();   // a question being written when the timer was chosen in the arrow menu, not the timer typed in the box
         }
 
         Entry.Text = string.Empty;
@@ -4549,7 +5159,8 @@ public sealed partial class MainWindow : Window
         var detached = false;
         if (!_typing && _taskbar.IsAttached)
         {
-            _taskbar.Detach(Spot.X, Spot.Y, _width, _height);
+            var spot = SpotOnScreen;
+            _taskbar.Detach(spot.X, spot.Y, _width, _height);
             ApplyRegion();
             detached = true;
         }
@@ -4559,7 +5170,7 @@ public sealed partial class MainWindow : Window
         try
         {
             (int, int)? at = fromKeyboard && NativeMethods.GetWindowRect(_taskbar.OuterWindow, out var pill)
-                ? ((pill.Left + pill.Right) / 2, pill.Top)
+                ? ((pill.Left + pill.Right) / 2, PopupSpot.OpensBelow(TaskbarHost.Edge, pill.Bottom, MainScreen()) ? pill.Bottom : pill.Top)
                 : null;
             chosen = ContextMenu.Show(_taskbar.OuterWindow, items, at);
         }
@@ -4644,6 +5255,12 @@ public sealed partial class MainWindow : Window
             await Task.Delay(TimeSpan.FromSeconds(4)).ConfigureAwait(false);
             Environment.Exit(code);
         });
+        var now = DateTimeOffset.UtcNow;
+        if (ExitCodes.ShouldRelaunch(code) && !new UnsentText(_kept.Current(now), _composeDraft).Save(UnsentFile, now))   // before the window closes: the process ends with it
+        {
+            TaskbarHost.Log("the unsent question could not be kept over the restart");
+        }
+
         _ui.TryEnqueue(() =>
         {
             _watchdog.Quitting = true;

@@ -373,4 +373,228 @@ public sealed class ConfigStoreTests
         Assert.True(store.Save(store.Load()));
         Assert.True(File.Exists(path));
     }
+
+    // ---------------- A file that can't be used (review 12-25: S-3, C-1, C-2) ----------------
+
+    /// <summary>The settings a start gets while another program holds the file (a backup, an antivirus).</summary>
+    private static IsleBarSettings LoadWhileLocked(ConfigStore store)
+    {
+        using (new FileStream(store.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            return store.Load();
+        }
+    }
+
+    private static string[] BrokenCopies(TempDir dir) => Directory.GetFiles(dir.Path, "islebar.json.broken-*");
+
+    /// <summary>Text saved in another code page, or half of an emoji: the JSON parses, and only reading the text throws.</summary>
+    [Theory]
+    [InlineData("{ \"lang\": \"ko\", \"folder\": \"C:/\u00C7\u00D1\u00B1\u00DB\" }")]              // Korean in CP949, as Set-Content writes it
+    [InlineData("{ \"lang\": \"ko\", \"history\": [\"a\", \"\\ud83d\"] }")]
+    [InlineData("{ \"lang\": \"ko\", \"values\": { \"model\": \"\\ud83d\" } }")]
+    [InlineData("{ \"lang\": \"ko\", \"added_later\": { \"x\": \"\u00C7\u00D1\" } }")]             // a key we don't know
+    [InlineData("{ \"lang\": \"ko\", \"\u00C7\u00D1\": 1 }")]                                   // in a key's name
+    public void Wrongly_encoded_text_is_a_broken_file_and_not_a_crash(string latin1)
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        var bytes = System.Text.Encoding.Latin1.GetBytes(latin1);
+        File.WriteAllBytes(path, bytes);
+        var store = new ConfigStore(path);
+
+        var settings = store.Load();
+        Assert.Equal("auto", settings.Lang);
+        Assert.Equal("", settings.Folder);
+        Assert.NotNull(store.TryLoad());
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+
+        settings.Lang = "ja";
+        Assert.True(store.Save(settings));
+        Assert.Equal("ja", store.Load().Lang);
+        Assert.Equal(bytes, File.ReadAllBytes(Assert.Single(BrokenCopies(dir))));
+    }
+
+    [Fact]
+    public void A_broken_file_that_cannot_be_copied_aside_is_not_overwritten()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        const string broken = "{ \"history\": [\"hello";
+        File.WriteAllText(path, broken);
+        for (var i = 0; i < 60; i++)   // a folder in the place of every copy of the next minute
+        {
+            Directory.CreateDirectory(path + ".broken-" + DateTime.Now.AddSeconds(i).ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        Assert.False(new ConfigStore(path).Update((IsleBarSettings s) => { s.Lang = "ko"; return true; }));
+        Assert.Equal(broken, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void A_number_too_big_to_write_back_gives_the_default()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        File.WriteAllText(path, """{ "lang": "ko", "models_checked": 1e999 }""");
+        var store = new ConfigStore(path);
+
+        var settings = store.Load();
+        Assert.Equal(0, settings.ModelsChecked);
+        Assert.True(store.Save(settings));
+        Assert.Equal("ko", store.Load().Lang);
+    }
+
+    [Fact]
+    public void A_change_made_on_stand_in_defaults_is_saved_and_nothing_else()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        File.WriteAllText(path, """
+        { "lang": "ko", "agent": "codex", "history": ["a", "b"], "modes_off": ["web"], "added_later": { "x": 1 },
+          "values": { "session": "resume", "model": "opus", "effort": "high", "perm": "bypass", "rc": false } }
+        """);
+        var store = new ConfigStore(path);
+        var settings = LoadWhileLocked(store);
+        Assert.Equal("auto", settings.Lang);
+
+        settings.Values.Rc = true;
+        settings.Files = false;
+        Assert.True(store.Save(settings));
+
+        var read = store.Load();
+        Assert.False(read.Files);
+        Assert.True(read.Values.Rc);
+        Assert.Equal("ko", read.Lang);
+        Assert.Equal("codex", read.Agent);
+        Assert.Equal(["a", "b"], read.History);
+        Assert.Equal(["web"], read.ModesOff);
+        Assert.Equal(("resume", "opus", "high", "bypass"), (read.Values.Session, read.Values.Model, read.Values.Effort, read.Values.Perm));
+        Assert.Equal(1, (int?)store.LoadRaw()["added_later"]!["x"]);
+
+        settings.Files = true;   // back to the default: that is a change too
+        Assert.True(store.Save(settings));
+        Assert.True(store.Load().Files);
+        Assert.True(store.Load().Values.Rc);
+        Assert.Equal("ko", store.Load().Lang);
+    }
+
+    [Fact]
+    public void A_change_made_during_the_lock_is_saved_by_the_next_save_that_works()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        const string json = """{ "lang": "ko", "history": ["a"] }""";
+        File.WriteAllText(path, json);
+        var store = new ConfigStore(path) { LockTimeout = TimeSpan.FromMilliseconds(100) };
+        IsleBarSettings settings;
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            settings = store.Load();
+            settings.StyleGlass = true;
+            Assert.False(store.Save(settings));
+        }
+
+        Assert.Equal(json, File.ReadAllText(path));
+        settings.AudioBars = true;
+        Assert.True(store.Save(settings));
+
+        var read = store.Load();
+        Assert.True(read.StyleGlass);
+        Assert.True(read.AudioBars);
+        Assert.Equal("ko", read.Lang);
+        Assert.Equal(["a"], read.History);
+    }
+
+    [Fact]
+    public void Someone_elses_read_neither_lifts_nor_sets_the_protection()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        File.WriteAllText(path, """{ "lang": "ko", "history": ["a"] }""");
+        var store = new ConfigStore(path);
+
+        var standIn = LoadWhileLocked(store);
+        Assert.Equal("ko", store.Load().Lang);    // another part of the app reads through the same store once it can
+        standIn.Files = false;
+        store.Save(standIn);
+        Assert.Equal("ko", store.Load().Lang);
+        Assert.Equal(["a"], store.Load().History);
+
+        var real = store.Load();
+        LoadWhileLocked(store);                   // …or while it can't: the settings read before are still the real ones
+        real.Lang = "ja";
+        Assert.True(store.Save(real));
+        Assert.Equal("ja", store.Load().Lang);
+    }
+
+    [Fact]
+    public void Lists_in_the_file_keep_what_stand_in_defaults_never_saw()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        File.WriteAllText(path, """
+        { "history": ["a", "b"], "recent_folders": ["C:/one", "C:/two"],
+          "custom_agents": [{ "id": "custom-1", "name": "OpenCode", "command": "opencode {prompt}" }],
+          "agent_values": { "antigravity": { "perm": "bypass", "model": "default", "session": "continue", "effort": "default", "rc": false } } }
+        """);
+        var store = new ConfigStore(path);
+        var settings = LoadWhileLocked(store);
+
+        settings.History = ["c"];
+        settings.RecentFolders = ["C:/new"];
+        settings.CustomAgents.Add(new CustomAgent { Id = "custom-1", Name = "Aider", Command = "aider" });
+        settings.Agent = Launch.AgentKind.Antigravity;
+        settings.ValuesFor(settings.Agent).Rc = true;   // created on this first look, with the defaults for the rest
+        Assert.True(store.Save(settings));
+        settings.CustomAgents[0].Name = "Aider 2";
+        Assert.True(store.Save(settings));
+
+        var read = store.Load();
+        Assert.Equal(["a", "b", "c"], read.History);
+        Assert.Equal(["C:/new", "C:/one", "C:/two"], read.RecentFolders);
+        Assert.Equal("OpenCode", Assert.Single(read.CustomAgents).Name);
+        Assert.Equal(Launch.AgentKind.Antigravity, read.Agent);
+        var values = read.ValuesFor(read.Agent);
+        Assert.Equal(("bypass", "continue", true), (values.Perm, values.Session, values.Rc));
+    }
+
+    [Fact]
+    public void An_agent_added_on_stand_in_defaults_is_saved_when_the_file_has_none()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        File.WriteAllText(path, """{ "lang": "ko" }""");
+        var store = new ConfigStore(path);
+        var settings = LoadWhileLocked(store);
+
+        settings.CustomAgents.Add(new CustomAgent { Id = "custom-1" });
+        settings.Agent = "custom-1";
+        Assert.True(store.Save(settings));
+        settings.CustomAgents[0].Name = "Aider";
+        Assert.True(store.Save(settings));
+
+        var read = store.Load();
+        Assert.Equal("Aider", Assert.Single(read.CustomAgents).Name);
+        Assert.Equal("custom-1", read.Agent);
+        Assert.Equal("ko", read.Lang);
+    }
+
+    [Fact]
+    public void A_file_repaired_while_the_bar_runs_is_not_replaced_by_the_defaults()
+    {
+        using var dir = new TempDir();
+        var path = dir.File("islebar.json");
+        File.WriteAllText(path, "{ \"lang\": \"ko\", \"history\": [\"a\"");   // half written by a sync client, or a hand edit
+        var store = new ConfigStore(path);
+        var settings = store.Load();
+        File.WriteAllText(path, """{ "lang": "ko", "history": ["a"] }""");
+
+        settings.Files = false;
+        Assert.True(store.Save(settings.Clone()));
+
+        var read = store.Load();
+        Assert.False(read.Files);
+        Assert.Equal("ko", read.Lang);
+        Assert.Equal(["a"], read.History);
+    }
 }

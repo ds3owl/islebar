@@ -14,6 +14,12 @@ public static class MediaSources
         "chrome", "msedge", "edge", "firefox", "opera", "brave", "whale", "vivaldi", "iexplore", "arc", "chromium", "waterfox",
     ];
 
+    /// <summary>Browsers from a package (Store): the app ID ends in "!App" for most, so only the package name tells which one it is.</summary>
+    private static readonly string[] BrowserPackages = ["Mozilla.", "Microsoft.MicrosoftEdge", "DuckDuckGo."];
+
+    /// <summary>What Firefox adds to its app ID while the taskbar shows private windows apart.</summary>
+    private const string FirefoxPrivate = ";PrivateBrowsingAUMID";
+
     /// <summary>
     /// Which session to show: a music app that is playing, else the one Windows calls current (if it is a music app), else the first
     /// music app. Browsers never count: even while one is the current session, music playing in the background is what shows.
@@ -52,7 +58,19 @@ public static class MediaSources
         }
 
         // accepts all of "C:\...\chrome.exe" · "chrome.exe" · "Chrome" · "Microsoft.MicrosoftEdge_8wekyb3d8bbwe!MicrosoftEdge"
+        // · "Mozilla.Firefox_n80bbvh6b1yt2!App" · "308046B0AF4A39CB" (Firefox from its installer)
         var name = appId.Trim();
+        if (name.EndsWith(FirefoxPrivate, StringComparison.OrdinalIgnoreCase))
+        {
+            name = name[..^FirefoxPrivate.Length];
+        }
+
+        if (IsFirefoxInstall(name)
+            || (name.Contains('!', StringComparison.Ordinal) && BrowserPackages.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase))))
+        {
+            return true;
+        }
+
         var cut = name.LastIndexOfAny(['\\', '/', '!']);
         if (cut >= 0)
         {
@@ -69,4 +87,12 @@ public static class MediaSources
         return name.Contains("microsoftedge", StringComparison.Ordinal)
                || BrowserNames.Any(b => name == b || (b.Length >= 5 && name.StartsWith(b, StringComparison.Ordinal)));
     }
+
+    /// <summary>
+    /// Firefox (and what is built from it: LibreWolf, Zen, Waterfox) uses a hash of its install folder as its app ID — a 64-bit number in
+    /// capital hex without leading zeros, e.g. 308046B0AF4A39CB for C:\Program Files\Mozilla Firefox (WinTaskbar.cpp, commonupdatedir.cpp).
+    /// Its videos were taken for music (review 12-25).
+    /// </summary>
+    private static bool IsFirefoxInstall(string appId)
+        => appId.Length is >= 12 and <= 16 && appId.All(char.IsAsciiHexDigitUpper);
 }

@@ -217,7 +217,17 @@ public static class AgentUsage
         }
     }
 
-    private static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue(out string? s) ? s : null;
+    private static string? Text(JsonNode? node)
+    {
+        try
+        {
+            return node is JsonValue v && v.TryGetValue(out string? s) ? s : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;   // half an emoji: not a text .NET can hold (review 12-25)
+        }
+    }
 
     private static double? Number(JsonNode? node) => node is JsonValue v && v.TryGetValue(out double d) ? d : null;
 

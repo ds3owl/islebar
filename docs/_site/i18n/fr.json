@@ -66,7 +66,7 @@
       "media": "music",
       "alt": "Lecture en cours avec pochette et commandes",
       "title": "La musique, aux couleurs de l'album.",
-      "body": "<p>Spotify, YouTube dans votre navigateur et la plupart des lecteurs s'affichent avec la pochette, des barres de niveau et une ligne de progression aux couleurs de l'album. Survolez pour ⏮ ⏯ ⏭.</p><p>Si un agent termine en plein morceau, le bord vert s'allume sans masquer la musique.</p>"
+      "body": "<p>Spotify et la plupart des autres applications de musique s'affichent avec la pochette, des barres de niveau et une ligne de progression aux couleurs de l'album. Survolez pour ⏮ ⏯ ⏭.</p><p>Si un agent termine en plein morceau, le bord vert s'allume sans masquer la musique.</p>"
     },
     {
       "media": "notices",

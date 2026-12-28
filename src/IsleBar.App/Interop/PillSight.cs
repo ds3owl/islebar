@@ -16,7 +16,7 @@ internal sealed partial class PillSight : IDisposable
         try
         {
             var subscribe = new Subscription { Callback = Marshal.GetFunctionPointerForDelegate(_callback) };
-            var display = ConsoleDisplayState;
+            var display = SessionDisplayStatus;
             if (PowerSettingRegisterNotification(ref display, DeviceNotifyCallback, ref subscribe, out _registration) != 0)
             {
                 _registration = IntPtr.Zero;   // never told: the display counts as on
@@ -88,7 +88,9 @@ internal sealed partial class PillSight : IDisposable
     private const uint PowerSettingChange = 0x8013;
     private const uint ClickThrough = 0x20;   // WS_EX_TRANSPARENT
 
-    private static readonly Guid ConsoleDisplayState = new("6fe69556-704a-47a0-8f24-c28d936fda47");
+    // The display of this session. The console's display state is the PC's own monitor: with that off, the pill seen over Remote
+    // Desktop stood still (review 12-25).
+    private static readonly Guid SessionDisplayStatus = new("2b84c20e-ad23-4ddf-93db-05ffbd7efca5");
 
     private delegate uint PowerCallback(IntPtr context, uint type, IntPtr setting);
 

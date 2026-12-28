@@ -82,5 +82,10 @@ public partial class App : Application
             }
         };
         _window.Activate();
+        _ = System.Threading.Tasks.Task.Run(() =>
+        {
+            SystemWatch.Updater.TellIfSetupFailed();
+            HookConnector.RefreshAfterUpdate();
+        });
     }
 }

@@ -105,6 +105,22 @@ public sealed class CodexAsksTests
         Assert.Equal(CodexAnswer.Answered, Answer([.. asked, (4, Call("c2", "wait", Wait)), (30, Result("c2", "Script running with cell ID 1"))]));
         Assert.Equal(CodexAnswer.Answered, Answer([.. asked, (4, Call("c2", "wait", Wait)), (6, Result("c2", "Script completed"))]));
 
+        // Allowed, a command that keeps running: the next script's result shows it, whatever that script did — but not in the first ten
+        // seconds, when it may have been on its way. Answered that quickly, the question ends with the agent's next step after them, or
+        // with the turn.
+        (int, string)[] quick = [.. asked, (5, Call("c2", "exec")), (6, Result("c2", "Script completed"))];
+        Assert.Equal(CodexAnswer.InScript, Answer(quick));
+        Assert.Equal(CodexAnswer.Answered, Answer([.. quick, (12, Call("c3", "exec")), (13, Result("c3", "Script failed"))]));
+        Assert.Equal(CodexAnswer.Answered, Answer([.. quick, (8, """{"type":"task_complete"}""")]));
+        Assert.Equal(CodexAnswer.InScript, Answer([.. asked, (12, Call("c2", "exec"))]));
+
+        // Codex turns a call with a mistake in it away at once, also while the question is on the screen (review 12-25)
+        (int, string)[] refused = [.. asked, (12, Call("c2", "exec")), (13, Result("c2", "exec pragma must be valid JSON with supported fields")),
+            (14, Call("c3", "wait", Wait)), (15, Result("c3", "failed to parse function arguments: invalid type"))];
+        Assert.Equal(CodexAnswer.InScript, Answer(refused));
+        Assert.Equal(CodexAnswer.InScript, Answer([.. asked, (12, Call("c2", "exec")), (13, """{"type":"custom_tool_call_output","call_id":"c2","output":"exec expects raw JavaScript source text"}""")]));
+        Assert.Equal(CodexAnswer.Answered, Answer([.. refused, (16, Call("c4", "wait", Wait)), (30, Result("c4", "Script terminated"))]));
+
         // refusing one of two questions asked side by side
         Assert.Equal(CodexAnswer.InScript, Answer([.. asked, (4, Refused("b"))]));
         Assert.Equal(CodexAnswer.Answered, Answer([.. asked, (4, Refused("a"))]));

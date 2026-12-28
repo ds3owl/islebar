@@ -1,9 +1,12 @@
 using IsleBar.App.Interop;
 using IsleBar.App.Options;
+using IsleBar.Core.Search;
+using IsleBar.Core.Ui;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
 namespace IsleBar.App.Search;
@@ -23,6 +26,8 @@ internal sealed class ResultsWindow : Window
     private IReadOnlyList<FileHit> _hits = [];
     private int _anchorX;
     private int _bandTop;
+    private NativeMethods.POINT _mouseAtFill;   // where the mouse was when the list was filled
+    private int _restingOn = -1;                // the row that appeared under it, until the mouse moves
 
     public ResultsWindow()
     {
@@ -44,6 +49,9 @@ internal sealed class ResultsWindow : Window
     /// <summary>Called when a row is clicked (mouse). Argument = row index.</summary>
     public event Action<int>? RowClicked;
 
+    /// <summary>Called when a row is pressed with another button than the left one: nothing opens.</summary>
+    public event Action? OtherPress;
+
     public int Selected { get; private set; }
 
     public FileHit? SelectedHit => Selected >= 0 && Selected < _hits.Count ? _hits[Selected] : null;
@@ -51,11 +59,14 @@ internal sealed class ResultsWindow : Window
     public bool HasHits => _hits.Count > 0;
 
     /// <summary>Shows results (or a single hint message). Starts with the first row selected.</summary>
-    public void Show(IReadOnlyList<FileHit> hits, string? note, int anchorX, int bandTop)
+    /// <param name="sameText">The list on screen is for the same text: the highlighted item stays selected (see <see cref="ResultChoice"/>).</param>
+    public void Show(IReadOnlyList<FileHit> hits, string? note, int anchorX, int bandTop, bool sameText)
     {
-        (_hits, _anchorX, _bandTop, Selected) = (hits, anchorX, bandTop, 0);
+        (_anchorX, _bandTop) = (anchorX, bandTop);
         _list.Children.Clear();
         _rows.Clear();
+        _restingOn = -1;
+        NativeMethods.GetCursorPos(out _mouseAtFill);
 
         for (var i = 0; i < hits.Count; i++)
         {
@@ -72,12 +83,33 @@ internal sealed class ResultsWindow : Window
             });
         }
 
+        _list.MaxHeight = PopupPlacement.MaxHeightAbove(_anchorX, _bandTop);   // on a low screen it would reach down over the input box
+        var shown = hits.Take(DropCutOffRows()).ToList();
+        var selected = ResultChoice.Selected([.. _hits.Select(IdOf)], Selected, [.. shown.Select(IdOf)], sameText);
+        (_hits, Selected) = (shown, selected);
         Paint();
         _list.UpdateLayout();
         PopupPlacement.ShowDrawnAbove(this, _list, WidthDip, _anchorX, _bandTop);
     }
 
     public void Hide() => AppWindow.Hide();
+
+    /// <summary>Takes the rows out of the list that would be cut off at its bottom on a low screen: ↓ must not reach what can't be seen.</summary>
+    /// <returns>How many are left.</returns>
+    private int DropCutOffRows()
+    {
+        _list.Measure(new Windows.Foundation.Size(WidthDip, double.PositiveInfinity));
+        var others = _list.Children.Where(c => c is not Border).Sum(c => c.DesiredSize.Height);   // the hint under the rows
+        var room = _list.MaxHeight - _list.Padding.Top - _list.Padding.Bottom - others;
+        var whole = PopupSpot.WholeRows([.. _rows.Select(r => r.DesiredSize.Height)], room);
+        while (_rows.Count > whole)
+        {
+            _list.Children.Remove(_rows[^1]);
+            _rows.RemoveAt(_rows.Count - 1);
+        }
+
+        return whole;
+    }
 
     /// <summary>Moves the selected row. False if the list is empty.</summary>
     public bool Move(int delta)
@@ -87,10 +119,13 @@ internal sealed class ResultsWindow : Window
             return false;
         }
 
-        Selected = Math.Clamp(Selected + delta, 0, _hits.Count - 1);
+        Selected = Math.Clamp(Selected + delta, 0, _hits.Count - 1);   // a row under the resting mouse goes on waiting for it to move
         Paint();
         return true;
     }
+
+    /// <summary>What tells this result from the others: the app's id, or the file's path.</summary>
+    private static string IdOf(FileHit hit) => hit.App is { } app ? "app|" + app.Id : hit.FullPath;
 
     private Border Row(FileHit hit, int index)
     {
@@ -136,14 +171,52 @@ internal sealed class ResultsWindow : Window
             CornerRadius = new CornerRadius(4),
             MaxWidth = WidthDip - 12,
         };
-        row.PointerEntered += (_, _) =>
+        // The mouse selects a row it moves onto. A list that opens or is filled again under a resting mouse puts a row there too: that
+        // took the highlight from the best match, or from the row chosen with the arrow keys. Such a row waits for the mouse to move.
+        row.PointerEntered += (_, e) =>
         {
-            Selected = index;
-            Paint();
+            if (MouseRests(e))
+            {
+                _restingOn = index;
+            }
+            else
+            {
+                PointAt(index);
+            }
         };
-        row.PointerPressed += (_, _) => RowClicked?.Invoke(index);
+        row.PointerMoved += (_, e) =>
+        {
+            if (_restingOn == index && !MouseRests(e))
+            {
+                PointAt(index);
+            }
+        };
+        row.PointerPressed += (_, e) =>
+        {
+            // The left button, a finger or a pen's tip. Any press used to open it: a right click for a menu ran the program (review 12-25).
+            if (e.GetCurrentPoint(row).Properties.IsLeftButtonPressed)
+            {
+                RowClicked?.Invoke(index);
+            }
+            else
+            {
+                OtherPress?.Invoke();
+            }
+        };
         _rows.Add(row);
         return row;
+    }
+
+    /// <summary>Whether this comes from a mouse that hasn't moved since the list was filled.</summary>
+    private bool MouseRests(PointerRoutedEventArgs e)
+        => e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse
+           && NativeMethods.GetCursorPos(out var now) && now.X == _mouseAtFill.X && now.Y == _mouseAtFill.Y;
+
+    private void PointAt(int index)
+    {
+        _restingOn = -1;
+        Selected = index;
+        Paint();
     }
 
     /// <summary>Only the selected row gets a light background + left accent bar (like Windows 11 lists).</summary>

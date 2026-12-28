@@ -66,7 +66,7 @@
       "media": "music",
       "alt": "Música tocando com capa do álbum e controles",
       "title": "Música nas cores do álbum.",
-      "body": "<p>Spotify, YouTube no navegador e a maioria dos players aparecem com capa do álbum, barras de nível e uma linha de progresso na cor do álbum. Passe o mouse para ⏮ ⏯ ⏭.</p><p>Se um agente terminar no meio da música, a borda verde acende sem esconder a música.</p>"
+      "body": "<p>Spotify e a maioria dos outros apps de música aparecem com capa do álbum, barras de nível e uma linha de progresso na cor do álbum. Passe o mouse para ⏮ ⏯ ⏭.</p><p>Se um agente terminar no meio da música, a borda verde acende sem esconder a música.</p>"
     },
     {
       "media": "notices",

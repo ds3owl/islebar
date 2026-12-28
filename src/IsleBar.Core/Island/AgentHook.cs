@@ -11,8 +11,9 @@ namespace IsleBar.Core.Island;
 /// over a permission state, apply only if <see cref="AgentQuestion.StillOpen"/> says no.</param>
 /// <param name="Finished">The tool call that finished, when that is the event.</param>
 /// <param name="Codex">Which of a Codex session's agents the event is about; <see cref="CodexAsks.After"/> then decides what is written.</param>
+/// <param name="FormAnswered">An MCP server got its answer: apply only if that is what the session's state asks for.</param>
 public sealed record HookAction(string Id, ActivityState? Write, ActivityKind? OnlyOver = null, string? FallbackName = null,
-    ActivityKind? OrOver = null, bool MayNotAnswer = false, HookCall? Finished = null, CodexEvent? Codex = null);
+    bool MayNotAnswer = false, HookCall? Finished = null, CodexEvent? Codex = null, bool FormAnswered = false);
 
 /// <summary>
 /// Turns notifications sent by agents into island items. Used by <c>islebar hook</c>.
@@ -52,6 +53,15 @@ public static class AgentHook
         var title = eventName is "PostToolUse" or "PostToolUseFailure" ? null : titleOf?.Invoke(Text(root, "transcript_path"));
         return eventName switch
         {
+            // An MCP server's question was answered. The tool that asked it goes on, and the orange used to stay until it was through
+            // (review 12-25).
+            "Notification" when Text(root, "notification_type") is "elicitation_response" or "elicitation_complete" => new HookAction(id, new ActivityState
+            {
+                RawKind = ActivityState.KindAgentWorking,
+                Agent = AgentKind.Claude,
+                State = "run",
+                Transcript = Text(root, "transcript_path"),
+            }, OnlyOver: ActivityKind.AgentPermission, FormAnswered: true),
             // ignore "waiting for input" (after a period without input) — the done mark (✓) is already up, and the long English sentence
             // was truncated like "Claude Claude is waitin…" (user feedback 09-29). Only permission prompts are raised.
             "Notification" when IsIdle(root) || !NeedsAnswer(root) => null,
@@ -62,6 +72,7 @@ public static class AgentHook
                 Name = title ?? folder,   // the window needing an answer must be identifiable, so fall back to the folder if there is no name
                 State = "run",
                 Transcript = Text(root, "transcript_path"),   // the bar watches it for an Esc (no hook fires then — review 10-03)
+                McpForm = Text(root, "notification_type") is "elicitation_dialog" or "elicitation_url_dialog" ? true : null,
             }),
             "UserPromptSubmit" => new HookAction(id, new ActivityState
             {
@@ -72,13 +83,12 @@ public static class AgentHook
                 T0 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0,
                 Transcript = Text(root, "transcript_path"),
             }, MayNotAnswer: IsAgentReport(Text(root, "prompt"))),
-            // Esc while a tool ran: Claude Code reports the tool as failed with is_interrupt — the whole turn has stopped, so the
-            // pill clears. Turning it into "working" instead left it spinning until the session ended (review 10-03).
-            "PostToolUseFailure" when IsInterrupt(root) => new HookAction(id, null, OnlyOver: ActivityKind.AgentWorking, OrOver: ActivityKind.AgentPermission),
             // A permission prompt / question was answered: the tool then runs and PostToolUse (or PostToolUseFailure) arrives —
             // turn the orange "needs an answer" back into "working" so the border doesn't linger until the whole turn ends
             // (user 10-01). Only over a permission state, so the many ordinary tool calls change nothing — and only if the question
             // was the one answered: subagents' tool calls come here too, while another agent still waits (12-23).
+            // A failure with is_interrupt is no different: it says that one call was aborted, not that the turn was stopped, and it
+            // cleared the pill while Claude worked on. Esc is read from the record (review 12-25).
             "PostToolUse" or "PostToolUseFailure" => new HookAction(id, new ActivityState
             {
                 RawKind = ActivityState.KindAgentWorking,
@@ -92,10 +102,10 @@ public static class AgentHook
             "Stop" => new HookAction(id, Done(AgentKind.Claude, title), MayNotAnswer: true),
             // the turn failed: the usage limit (red until it resets) or another error (login, billing, busy servers…) — user 10-03
             // Claude Code calls the field "error" (hooks reference); reading "error_type" showed every failure as "stopped by an
-            // error", the usage limit too (review 12-22)
+            // error", the usage limit too (review 12-22). A subagent in the background may still wait for an answer then.
             "StopFailure" => new HookAction(id, AgentNotices.ClaudeReason(Text(root, "error") ?? Text(root, "error_type")) is { } reason
                 ? AgentNotices.Stopped(AgentKind.Claude, reason, text, DateTimeOffset.UtcNow)
-                : AgentNotices.UsageLimit(AgentKind.Claude, ResetTime(root) ?? limitReset?.Invoke(), text, DateTimeOffset.UtcNow)),
+                : AgentNotices.UsageLimit(AgentKind.Claude, ResetTime(root) ?? limitReset?.Invoke(), text, DateTimeOffset.UtcNow), MayNotAnswer: true),
             "SessionEnd" => new HookAction(id, null),
             _ => null,
         };
@@ -274,9 +284,6 @@ public static class AgentHook
     private static bool NeedsAnswer(JsonObject root)
         => Text(root, "notification_type") is not { } type || type is "permission_prompt" or "elicitation_dialog" or "elicitation_url_dialog";
 
-    private static bool IsInterrupt(JsonObject root)
-        => root["is_interrupt"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
-
     /// <summary>Whether this is a waiting-for-input notice. Newer versions use notification_type, older ones the message text.</summary>
     private static bool IsIdle(JsonObject root)
         => Text(root, "notification_type") is { } type
@@ -336,5 +343,14 @@ public static class AgentHook
     }
 
     private static string? Text(JsonObject root, string key)
-        => root[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+    {
+        try
+        {
+            return root[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;   // half an emoji: not a text .NET can hold, and no reason to drop the whole event (review 12-25)
+        }
+    }
 }

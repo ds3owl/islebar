@@ -30,7 +30,7 @@ public static class AgentRecord
                 ? at
                 : null;
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)   // the latter: half an emoji
         {
             return null;
         }
@@ -84,7 +84,7 @@ public static class AgentRecord
 
             return false;
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)   // the latter: half an emoji
         {
             return false;
         }
@@ -117,10 +117,35 @@ public static class AgentRecord
                    && message.TryGetProperty("content", out var content)
                    && content.ValueKind is JsonValueKind.String or JsonValueKind.Array;
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)   // the latter: half an emoji
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// When the person stopped this turn of Claude Code, after these new lines of its record: the last interrupt with no prompt after
+    /// it. Null = the turn wasn't stopped, or another one has begun.
+    /// </summary>
+    /// <param name="since">When the turn began.</param>
+    /// <param name="before">What the lines before these said.</param>
+    public static DateTimeOffset? ClaudeStop(IEnumerable<string> lines, DateTimeOffset since, DateTimeOffset? before)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        var stopped = before;
+        foreach (var line in lines)
+        {
+            if (IsClaudeInterrupt(line))
+            {
+                stopped = LineTime(line) is { } at && at > since ? at : null;
+            }
+            else if (stopped is not null && IsClaudePrompt(line))
+            {
+                stopped = null;   // a new prompt right after — the interrupt belonged to the turn before
+            }
+        }
+
+        return stopped;
     }
 
     private static bool IsMarker(string? text)

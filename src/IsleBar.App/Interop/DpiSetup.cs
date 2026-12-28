@@ -31,6 +31,18 @@ internal static class DpiSetup
         IsCorrect = CurrentAwareness() == AwarenessPerMonitorAwareV2;
     }
 
+    /// <summary>Lays out for another scale from now on: what the content is drawn at (see MainWindow.FitToContent).</summary>
+    public static void Use(double scale) => Scale = scale;
+
+    /// <summary>The scale everything is laid out with, as a DPI value.</summary>
+    public static uint LaidOutDpi => (uint)Math.Round(Scale * 96);
+
+    /// <summary>The scale of the screen <paramref name="window"/> is on (0 if it can't be read).</summary>
+    public static double ScreenScaleOf(IntPtr window)
+        => GetDpiForMonitor(MonitorFromWindow(window, 2 /* MONITOR_DEFAULTTONEAREST */), 0 /* MDT_EFFECTIVE_DPI */, out var dpi, out _) == 0
+            ? dpi / 96.0
+            : 0;
+
     /// <summary>Whether the DPI mode matches Explorer. If false, we cannot attach to the taskbar.</summary>
     public static bool IsCorrect { get; private set; }
 
@@ -38,4 +50,10 @@ internal static class DpiSetup
 
     /// <summary>Pixels multiplied by the scale. Same as the Python version's <c>px()</c>.</summary>
     public static int Px(double value) => (int)(value * Scale);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+
+    [System.Runtime.InteropServices.DllImport("shcore.dll")]
+    private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint dpiX, out uint dpiY);
 }

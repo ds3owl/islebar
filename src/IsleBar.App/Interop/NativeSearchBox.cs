@@ -254,9 +254,13 @@ internal static class NativeSearchBox
             : Path.Combine(AppPaths.DataDirectory, "tap");
         Directory.CreateDirectory(folder);
         var target = Path.Combine(folder, $"IsleBarTap-{hash}.dll");
-        if (!File.Exists(target))
+        if (!IsWhole(target, bytes))
         {
-            File.WriteAllBytes(target, bytes);
+            // Written aside and moved in: a copy cut off by a full disk or a power cut kept its good name and was used for good
+            // (review 12-25). Named so that the clean-up below takes one left behind.
+            var part = Path.Combine(folder, $"IsleBarTap-{hash}.part.dll");
+            File.WriteAllBytes(part, bytes);
+            File.Move(part, target, overwrite: true);
         }
 
         // Copies of earlier builds pile up here. One still loaded in an Explorer can't be deleted (Windows locks a loaded module's
@@ -279,6 +283,20 @@ internal static class NativeSearchBox
         }
 
         return (target, hash);
+    }
+
+    /// <summary>Whether the staged copy is there and complete. One that can't be read just now counts as complete, as before.</summary>
+    private static bool IsWhole(string target, byte[] bytes)
+    {
+        try
+        {
+            var staged = new FileInfo(target);
+            return staged.Exists && staged.Length == bytes.Length && File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
     }
 
     [DllImport("user32.dll")]

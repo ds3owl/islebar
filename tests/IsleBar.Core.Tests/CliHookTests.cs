@@ -115,18 +115,18 @@ public class CliHookTests
     }
 
     [Fact]
-    public void An_interrupted_tool_clears_a_running_turn_but_not_a_done_one()
+    public void An_aborted_tool_call_is_an_ordinary_failure()
     {
+        // is_interrupt: "the failure reached Claude Code as an abort" (hooks reference) — the turn goes on. Stopping it with Esc fires
+        // no hook and is read from the record (review 12-25).
         using var dir = new TempDir();
         Hook("""{"hook_event_name":"Notification","session_id":"s1","cwd":"C:/p/isle","message":"need permission"}""", "--dir", dir.Path);
         Hook("""{"hook_event_name":"PostToolUseFailure","session_id":"s1","tool_name":"Bash","is_interrupt":true}""", "--dir", dir.Path);
-        Assert.Empty(new ActivityStore(dir.Path).Read(DateTimeOffset.UtcNow));
+        Assert.Equal(ActivityKind.AgentWorking, Assert.Single(new ActivityStore(dir.Path).Read(DateTimeOffset.UtcNow)).Kind);
 
         Hook("""{"hook_event_name":"UserPromptSubmit","session_id":"s1","cwd":"C:/p/isle"}""", "--dir", dir.Path);
-        Hook("""{"hook_event_name":"PostToolUseFailure","session_id":"s1","tool_name":"Bash","is_interrupt":false}""", "--dir", dir.Path);
-        Assert.Equal(ActivityKind.AgentWorking, Assert.Single(new ActivityStore(dir.Path).Read(DateTimeOffset.UtcNow)).Kind);
         Hook("""{"hook_event_name":"PostToolUseFailure","session_id":"s1","tool_name":"Bash","is_interrupt":true}""", "--dir", dir.Path);
-        Assert.Empty(new ActivityStore(dir.Path).Read(DateTimeOffset.UtcNow));
+        Assert.Equal(ActivityKind.AgentWorking, Assert.Single(new ActivityStore(dir.Path).Read(DateTimeOffset.UtcNow)).Kind);
 
         Hook("""{"hook_event_name":"Stop","session_id":"s1"}""", "--dir", dir.Path);
         Hook("""{"hook_event_name":"PostToolUseFailure","session_id":"s1","tool_name":"Bash","is_interrupt":true}""", "--dir", dir.Path);

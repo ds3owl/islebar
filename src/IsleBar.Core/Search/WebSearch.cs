@@ -58,7 +58,8 @@ public static class WebSearch
     public static WebEngine Resolve(string? setting, string? language)
         => Engines.FirstOrDefault(e => e.Id == setting) ?? EnginesFor(language)[0];
 
-    /// <summary>Search URL. The query is URL-encoded (so Hangul, spaces, &amp;, # etc. do not break). Null for an empty query.</summary>
+    /// <summary>Search URL. The query is URL-encoded (so Hangul, spaces, &amp;, # etc. do not break). Null for an empty query, or one too long for an address
+    /// (.NET takes less than 65,520 characters once encoded, about 7,000 Korean letters — more crashed the bar, review 12-25).</summary>
     public static Uri? UrlFor(WebEngine engine, string? query)
     {
         ArgumentNullException.ThrowIfNull(engine);
@@ -68,9 +69,9 @@ public static class WebSearch
             return null;
         }
 
-        return new Uri(string.Format(
+        return Uri.TryCreate(string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
             engine.UrlTemplate,
-            Uri.EscapeDataString(trimmed)));
+            Uri.EscapeDataString(trimmed)), UriKind.Absolute, out var url) ? url : null;
     }
 }

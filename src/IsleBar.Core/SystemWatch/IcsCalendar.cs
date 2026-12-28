@@ -49,6 +49,27 @@ public sealed class IcsEvent
 /// <summary>One expanded occurrence.</summary>
 public readonly record struct IcsOccurrence(string Summary, DateTimeOffset Start, bool AllDay);
 
+/// <summary>The calendar address as the person pastes it.</summary>
+public static class IcsAddress
+{
+    /// <summary>What calendar programs call an address to subscribe to. Both are fetched over https.</summary>
+    private static readonly string[] Subscribe = ["webcal://", "webcals://"];
+
+    /// <summary>The address to fetch: <c>webcal://</c> and <c>webcals://</c> become https. Trims whitespace. Empty string (= off) if not http(s).</summary>
+    public static string Normalize(string? url)
+    {
+        var value = (url ?? string.Empty).Trim();
+        if (Subscribe.FirstOrDefault(s => value.StartsWith(s, StringComparison.OrdinalIgnoreCase)) is { } scheme)
+        {
+            value = "https://" + value[scheme.Length..];
+        }
+
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? value
+            : string.Empty;
+    }
+}
+
 /// <summary>
 /// ICS (iCalendar) reading — just enough to read Google/Outlook calendars' "secret iCal address".
 /// <list type="bullet">
@@ -79,11 +100,20 @@ public static class IcsParser
                 continue;
             }
 
+            // An event never holds another one: its BEGIN or END also ends whatever was left open. An event without its END, or an
+            // alarm without its own, used to swallow every event after it (review 12-25).
+            var isEvent = value.Trim().Equals("VEVENT", StringComparison.OrdinalIgnoreCase);
             if (name == "BEGIN")
             {
-                if (value.Equals("VEVENT", StringComparison.OrdinalIgnoreCase) && current is null)
+                if (isEvent)
                 {
+                    if (current?.Build() is { } unended)
+                    {
+                        events.Add(unended);
+                    }
+
                     current = new Builder();
+                    depth = 0;
                 }
                 else if (current is not null)
                 {
@@ -95,11 +125,7 @@ public static class IcsParser
 
             if (name == "END")
             {
-                if (current is not null && depth > 0)
-                {
-                    depth--;
-                }
-                else if (current is not null && value.Equals("VEVENT", StringComparison.OrdinalIgnoreCase))
+                if (current is not null && isEvent)
                 {
                     if (current.Build() is { } built)
                     {
@@ -107,6 +133,11 @@ public static class IcsParser
                     }
 
                     current = null;
+                    depth = 0;
+                }
+                else if (current is not null && depth > 0)
+                {
+                    depth--;
                 }
 
                 continue;

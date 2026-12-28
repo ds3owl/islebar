@@ -19,7 +19,7 @@ hr { border:0; border-top:1px solid var(--line); margin:48px 0; }
 </head>
 <body><main>
 <h1>Privacy</h1>
-<p class="muted">IsleBar · last updated 3 December 2026</p>
+<p class="muted">IsleBar · last updated 28 December 2026</p>
 
 <div class="card"><b>In short:</b> IsleBar runs on your PC and keeps what it knows there. The one thing it can send is a
 crash report — and only if you turn that on.</div>
@@ -27,7 +27,9 @@ crash report — and only if you turn that on.</div>
 <h2>What stays on your PC</h2>
 <p>Settings, prompt history, logs and the bar's state live in <code>%LOCALAPPDATA%\IsleBar</code> and never leave your PC.
 The state files hold what the bar is showing — for an agent, the start of your question and the session's name; they are
-deleted once they are no longer shown (within a day at most). The logs note what happened, such as which app turned the
+deleted once they are no longer shown (about a day at most; a usage-limit notice stays until the limit resets). When the bar
+restarts itself, for example after a display scale change, a question you have typed but not sent yet is kept in that folder
+too and removed as soon as the bar is back. The logs note what happened, such as which app turned the
 microphone on and the text of errors. Uninstalling keeps your settings in case you reinstall; delete that folder to remove them.</p>
 
 <h2>What IsleBar reads on your PC (and never sends)</h2>
@@ -36,8 +38,10 @@ by one in settings.</p>
 <ul>
 <li><b>Claude Code and Codex</b> — the status their hooks report (working, needs an answer, done, stopped), your plan's
 usage percentage and reset time (Claude's status line, Codex's own session record file), and the name of the session.
-While a task runs, IsleBar also reads the new lines of that session's record file, only to notice that you stopped it
-(Esc) or that it failed.</li>
+While a task runs, IsleBar also reads that session's record files, including those of its subagents, only to notice that
+you stopped it (Esc), that it failed, or that a question it asked you was answered. While Claude Code waits for your answer,
+IsleBar also runs Claude Code's own command <code>claude agents --json</code>, which lists your running sessions, only to see
+whether you have answered (every few seconds at first, less often after two minutes). It uses each session's id and status and keeps nothing of the list.</li>
 <li><b>Antigravity</b> — the status its hooks report (working, done). An AI tool you add yourself shows only what its own hook
 sends with <code>islebar push</code>.</li>
 <li><b>Model lists</b> — IsleBar runs the agent's own list command (<code>codex debug models</code>, <code>agy models</code>, or the
@@ -65,6 +69,7 @@ read messages or change Codex settings.</li>
 <tr><td>Only when you choose to install an update</td><td><code>github.com</code></td><td>A download of the new setup file from IsleBar's releases page.</td></tr>
 <tr><td>Only if you set a calendar link — every 10 minutes</td><td>The link you entered</td><td>A request for your calendar file.</td></tr>
 <tr><td>Only if you turn on crash reports</td><td>Sentry (EU region, Frankfurt)</td><td>See below.</td></tr>
+<tr><td>While Claude Code waits for your answer</td><td>Anthropic, by Claude Code itself</td><td>IsleBar sends nothing. The <code>claude agents --json</code> command it runs is Claude Code's own program, which contacts Anthropic when it starts, as it does whenever you run it.</td></tr>
 </table>
 <p>Web searches open in your browser; IsleBar does not see the results.</p>
 
@@ -88,14 +93,15 @@ and fix bugs. They are kept only as long as the Sentry plan keeps them (at most 
 <hr>
 
 <h1>개인정보 처리방침</h1>
-<p class="muted">IsleBar · 2026년 12월 3일 최종 수정</p>
+<p class="muted">IsleBar · 2026년 12월 28일 최종 수정</p>
 <div class="card"><b>요약:</b> IsleBar는 사용자의 PC에서만 동작하고, 알게 된 정보도 PC 안에만 둡니다. 밖으로 보낼 수 있는 것은
 오류 보고 하나뿐이며, 그것도 사용자가 켰을 때만 보냅니다.</div>
 
 <h2>PC에만 남는 것</h2>
 <p>설정, 질문 기록, 로그, 바의 상태는 <code>%LOCALAPPDATA%\IsleBar</code>에 저장되며 PC 밖으로 나가지 않습니다.
-상태 파일에는 바가 보여 주는 내용(에이전트라면 질문 앞부분과 세션 이름)이 담기며, 더 이상 보여 주지 않으면(늦어도 하루 안에)
-지웁니다. 로그에는 어떤 앱이 마이크를 켰는지, 오류 내용 같은 동작 기록이 남습니다. 삭제해도 다시 설치할 때를 위해 설정은
+상태 파일에는 바가 보여 주는 내용(에이전트라면 질문 앞부분과 세션 이름)이 담기며, 더 이상 보여 주지 않으면 지웁니다(길어도
+하루쯤이며, 사용량 한도 알림은 한도가 초기화될 때까지 남습니다). 화면 배율이 바뀔 때처럼 바가 스스로 다시 시작할 때는 입력해 두고
+아직 보내지 않은 질문도 이 폴더에 잠시 저장하고, 바가 다시 뜨면 바로 지웁니다. 로그에는 어떤 앱이 마이크를 켰는지, 오류 내용 같은 동작 기록이 남습니다. 삭제해도 다시 설치할 때를 위해 설정은
 남겨 두며, 이 폴더를 지우면 완전히 지워집니다.</p>
 
 <h2>IsleBar가 PC에서 읽는 것 (보내지 않음)</h2>
@@ -103,8 +109,10 @@ and fix bugs. They are kept only as long as the Sentry plan keeps them (at most 
 끌 수 있습니다.</p>
 <ul>
 <li><b>Claude Code·Codex</b> — 훅이 알려 주는 상태(작업 중, 답변 필요, 완료, 멈춤), 요금제 사용량과 초기화 시각(Claude의 상태
-표시줄, Codex의 세션 기록 파일), 세션 이름. 작업 중에는 그 세션 기록 파일에 새로 추가되는 줄도 읽는데, 사용자가 작업을
-멈췄는지(Esc) 또는 작업이 실패했는지 알기 위해서만 씁니다.</li>
+표시줄, Codex의 세션 기록 파일), 세션 이름. 작업 중에는 그 세션의 기록 파일(하위 에이전트의 기록 포함)도 읽는데, 사용자가
+작업을 멈췄는지(Esc), 작업이 실패했는지, 에이전트가 물은 질문에 답했는지 알기 위해서만 씁니다. Claude Code가 답을 기다리는
+동안에는 Claude Code의 명령 <code>claude agents --json</code>(실행 중인 세션 목록)도 실행하는데(처음에는 몇 초마다, 2분 뒤부터는 더 드물게), 답했는지 알기 위해서만 씁니다.
+세션의 ID와 상태만 쓰고 목록은 저장하지 않습니다.</li>
 <li><b>Antigravity</b> — 훅이 알려 주는 상태(작업 중, 완료). 직접 추가한 AI 도구는 그 도구의 훅이 <code>islebar push</code>로
 보내는 것만 표시합니다.</li>
 <li><b>모델 목록</b> — 에이전트의 목록 명령(<code>codex debug models</code>, <code>agy models</code>, 직접 추가한 도구는 입력한
@@ -131,6 +139,7 @@ and fix bugs. They are kept only as long as the Sentry plan keeps them (at most 
 <tr><td>업데이트 설치를 선택했을 때만</td><td><code>github.com</code></td><td>IsleBar 릴리스 페이지에서 새 설치 파일 다운로드.</td></tr>
 <tr><td>캘린더 주소를 넣었을 때만, 10분마다</td><td>입력한 주소</td><td>캘린더 파일 요청.</td></tr>
 <tr><td>오류 보고를 켰을 때만</td><td>Sentry (EU, 프랑크푸르트)</td><td>아래 참고.</td></tr>
+<tr><td>Claude Code가 답을 기다리는 동안</td><td>Anthropic (Claude Code가 직접)</td><td>IsleBar가 보내는 것은 없습니다. IsleBar가 실행하는 <code>claude agents --json</code>은 Claude Code의 프로그램이며, 사용자가 직접 실행할 때와 마찬가지로 시작하면서 Anthropic에 접속합니다.</td></tr>
 </table>
 <p>웹 검색은 브라우저에서 열리며, IsleBar는 검색 결과를 보지 않습니다.</p>
 

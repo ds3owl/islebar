@@ -9,7 +9,7 @@ public interface IModelAliasSource
 }
 
 /// <summary>Result of an alias update.</summary>
-/// <param name="Checked">Whether a check actually happened (false if 6 hours have not passed yet).</param>
+/// <param name="Checked">Whether a check actually happened (false if 6 hours have not passed yet, or the settings file is locked).</param>
 /// <param name="Changed">Whether the list changed — if true, the buttons must be redrawn.</param>
 /// <param name="Models">The list after the update.</param>
 /// <param name="Saved">Whether it was saved to the settings file.</param>
@@ -44,11 +44,12 @@ public sealed class ModelAliasUpdater(ConfigStore store, IModelAliasSource sourc
     public async Task<ModelAliasUpdate> RunOnceAsync(
         DateTimeOffset now, bool force = false, CancellationToken cancellationToken = default)
     {
-        var settings = _store.Load();
+        var settings = _store.TryLoad();   // null = locked: not known when the docs were last checked, so not now (review 12-25)
+        IReadOnlyList<string> resulting = settings?.Models ?? LaunchOptionDefs.DefaultModels;
         var found = account?.Invoke();
-        if (found is null && !force && !IsDue(settings.ModelsChecked, now))
+        if (found is null && !force && (settings is null || !IsDue(settings.ModelsChecked, now)))
         {
-            return new ModelAliasUpdate(Checked: false, Changed: false, settings.Models, Saved: false);
+            return new ModelAliasUpdate(Checked: false, Changed: false, resulting, Saved: false);
         }
 
         if (found is null)
@@ -58,7 +59,6 @@ public sealed class ModelAliasUpdater(ConfigStore store, IModelAliasSource sourc
         }
 
         var changed = false;
-        IReadOnlyList<string> resulting = settings.Models;
         var saved = _store.Update(current =>
         {
             current.ModelsChecked = now.ToUnixTimeSeconds();

@@ -226,6 +226,57 @@ public sealed class AgentProfileTests
     }
 
     [Fact]
+    public void The_Claude_desktop_app_is_not_taken_for_Claude_Code()
+    {
+        if (!OperatingSystem.IsWindows()) return;   // Windows path rules
+        const string aliases = @"C:\Users\me\AppData\Local\Microsoft\WindowsApps";
+        const string winget = @"C:\Users\me\AppData\Local\Microsoft\WinGet\Links";
+        var home = Path.Combine(@"C:\Users\me", ".local", "bin", "claude.exe");
+        string Found(string path, params string[] files)
+            => ClaudeExecutable.Resolve(ClaudeProfile.Instance, path, @"C:\Users\me", p => files.Contains(p, StringComparer.OrdinalIgnoreCase));
+
+        Assert.Equal(winget + @"\claude.exe", Found($"{aliases};{winget}", aliases + @"\Claude.exe", winget + @"\claude.exe"));   // further on in PATH
+        Assert.Equal(winget + @"\claude.exe", Found($"\"{aliases}\\\";{winget}", aliases + @"\claude.exe", winget + @"\claude.exe"));
+        var slashes = aliases.Replace('\\', '/');
+        Assert.Equal(winget + @"\claude.exe", Found($"{slashes};{winget}", slashes + @"\claude.exe", winget + @"\claude.exe"));
+        Assert.Equal(winget + @"\claude.exe", Found($"{slashes}/;{winget}", slashes + "/claude.exe", winget + @"\claude.exe"));
+        Assert.Equal(home, Found(aliases, aliases + @"\claude.exe", home));                                                        // not in PATH
+        Assert.Equal(home, Found(aliases, aliases + @"\claude.exe"));                                                              // only the app: "not found"
+    }
+
+    [Fact]
+    public void Another_agent_may_be_an_app_alias()
+    {
+        if (!OperatingSystem.IsWindows()) return;   // Windows path rules
+        const string aliases = @"C:\Users\me\AppData\Local\Microsoft\WindowsApps";
+        Assert.Equal(aliases + @"\codex.exe", ClaudeExecutable.Resolve(CodexProfile.Instance, aliases, @"C:\Users\me", p => p == aliases + @"\codex.exe"));
+        var added = new CustomAgentProfile(new CustomAgent { Id = "mine", Command = "claude" });
+        Assert.Equal(aliases + @"\claude.exe", ClaudeExecutable.Resolve(added, aliases, @"C:\Users\me", p => p == aliases + @"\claude.exe"));
+    }
+
+    [Fact]
+    public void The_variables_of_a_surrounding_Claude_session_are_not_handed_on()
+    {
+        var environment = new Dictionary<string, string?>
+        {
+            ["PATH"] = @"C:\Windows",
+            ["CLAUDECODE"] = "1",
+            ["CLAUDE_CODE_CHILD_SESSION"] = "1",
+            ["claude_code_entrypoint"] = "cli",
+            ["CLAUDE_CODE_GIT_BASH_PATH"] = @"C:\Git\bin\bash.exe",
+            ["CLAUDE_PID"] = "1234",
+            ["CLAUDE_EFFORT"] = "high",
+            ["CLAUDE_CONFIG_DIR"] = @"C:\claude",
+            ["MY_CLAUDE_CODE_X"] = "1",
+        };
+        ClaudeSessionVariables.Remove(environment, name => name == "CLAUDE_CODE_GIT_BASH_PATH");   // the person set this one themselves
+        Assert.Equal(["CLAUDE_CODE_GIT_BASH_PATH", "CLAUDE_CONFIG_DIR", "MY_CLAUDE_CODE_X", "PATH"], environment.Keys.Order(StringComparer.Ordinal));
+
+        ClaudeSessionVariables.Remove(environment, _ => false);
+        Assert.DoesNotContain("CLAUDE_CODE_GIT_BASH_PATH", environment.Keys);
+    }
+
+    [Fact]
     public void Returns_first_fallback_location_when_found_nowhere()
     {
         var expected = Path.Combine(@"C:\Users\me", "AppData", "Roaming", "npm", CodexProfile.WindowsExecutable);

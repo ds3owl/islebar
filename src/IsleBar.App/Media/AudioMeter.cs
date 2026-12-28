@@ -67,26 +67,59 @@ internal sealed class AudioMeter : IDisposable
                 // escaping it ends the whole bar (E_ACCESSDENIED / E_NOTIMPL come back as other types — review 11-03)
             }
 
+            // Also after a start that failed (no speakers, or another program has them to itself): the check in the capture loop is
+            // never reached then, and it went on trying three times a second long after the music stopped (review 12-25).
+            if (!_stop.IsCancellationRequested)
+            {
+                ParkIfUnread();
+            }
+
             _stop.Token.WaitHandle.WaitOne(300);
         }
+    }
+
+    /// <summary>Nothing has read the bars for a while (music stopped): the next round waits until something does. False = still in use.</summary>
+    private bool ParkIfUnread()
+    {
+        if (DateTime.UtcNow - LastUse() <= ParkAfter)
+        {
+            return false;
+        }
+
+        _needed.Reset();
+        if (DateTime.UtcNow - LastUse() > ParkAfter)
+        {
+            lock (_gate)
+            {
+                _meter = null;   // don't hand back stale levels after resuming
+            }
+
+            return true;
+        }
+
+        _needed.Set();   // a read slipped in while we were resetting — keep capturing
+        return false;
     }
 
     private void CaptureOnce()
     {
         var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-        if (enumerator.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out var device) != 0 || device is null)
-        {
-            return;
-        }
-
-        var deviceId = device.GetId(out var id) == 0 ? id : null;
-        var nextDeviceCheck = DateTime.UtcNow.AddSeconds(1);
-        var iid = typeof(IAudioClient).GUID;
-        Marshal.ThrowExceptionForHR(device.Activate(ref iid, 1, IntPtr.Zero, out var clientObject));
-        var client = (IAudioClient)clientObject;
-        Marshal.ThrowExceptionForHR(client.GetMixFormat(out var formatPointer));
+        IMMDevice? device = null;
+        object? clientObject = null;
+        var formatPointer = IntPtr.Zero;
         try
         {
+            if (enumerator.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out device) != 0 || device is null)
+            {
+                return;
+            }
+
+            var deviceId = device.GetId(out var id) == 0 ? id : null;
+            var nextDeviceCheck = DateTime.UtcNow.AddSeconds(1);
+            var iid = typeof(IAudioClient).GUID;
+            Marshal.ThrowExceptionForHR(device.Activate(ref iid, 1, IntPtr.Zero, out clientObject));
+            var client = (IAudioClient)clientObject;
+            Marshal.ThrowExceptionForHR(client.GetMixFormat(out formatPointer));
             var channels = Marshal.ReadInt16(formatPointer, 2);
             var sampleRate = Marshal.ReadInt32(formatPointer, 4);
             var bits = Marshal.ReadInt16(formatPointer, 14);
@@ -105,9 +138,9 @@ internal sealed class AudioMeter : IDisposable
                 _meter = new BandMeter(sampleRate);
             }
 
-            Marshal.ThrowExceptionForHR(client.Start());
             try
             {
+                Marshal.ThrowExceptionForHR(client.Start());
                 var buffer = new float[4096];
                 while (!_stop.IsCancellationRequested)
                 {
@@ -151,20 +184,9 @@ internal sealed class AudioMeter : IDisposable
                     }
 
                     // Nothing has read the bars for a while (music stopped) → release the loopback and park.
-                    if (DateTime.UtcNow - LastUse() > ParkAfter)
+                    if (ParkIfUnread())
                     {
-                        _needed.Reset();
-                        if (DateTime.UtcNow - LastUse() > ParkAfter)
-                        {
-                            lock (_gate)
-                            {
-                                _meter = null;   // don't hand back stale levels after resuming
-                            }
-
-                            return;   // falls through to Stop()/release; the next Levels() sets _needed and we re-activate
-                        }
-
-                        _needed.Set();   // a read slipped in while we were resetting — keep capturing
+                        return;   // falls through to Stop()/release; the next Levels() sets _needed and we re-activate
                     }
 
                     // Headphones connected while the speakers stay: nothing fails, the capture just goes on hearing the old device and
@@ -189,9 +211,17 @@ internal sealed class AudioMeter : IDisposable
         }
         finally
         {
-            Marshal.FreeCoTaskMem(formatPointer);
-            Marshal.ReleaseComObject(client);
-            Marshal.ReleaseComObject(device);
+            Marshal.FreeCoTaskMem(formatPointer);   // null is fine
+            if (clientObject is not null)
+            {
+                Marshal.ReleaseComObject(clientObject);
+            }
+
+            if (device is not null)
+            {
+                Marshal.ReleaseComObject(device);
+            }
+
             Marshal.ReleaseComObject(enumerator);
         }
     }

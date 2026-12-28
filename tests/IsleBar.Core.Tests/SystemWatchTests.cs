@@ -324,6 +324,9 @@ public sealed class SystemWatchTests
     [InlineData("KeePassXC", true)]
     [InlineData("1Password.exe", true)]
     [InlineData("Bitwarden.exe", true)]
+    [InlineData("Authy Desktop.exe", true)]      // authenticators: the code they copy is digits only, which its shape doesn't give away
+    [InlineData("WinAuth.exe", true)]
+    [InlineData("winlogon.exe", false)]
     [InlineData("chrome.exe", false)]
     [InlineData("keyboard.exe", false)]
     [InlineData(null, false)]
@@ -393,6 +396,26 @@ public sealed class SystemWatchTests
     // ---------------- ICS ----------------
 
     private static readonly TimeZoneInfo Seoul = IcsParser.ResolveZone("Asia/Seoul")!;
+
+    [Theory]
+    [InlineData("https://calendar.example.com/private-1/basic.ics", "https://calendar.example.com/private-1/basic.ics")]
+    [InlineData("http://example.com/c.ics?key=a%20b", "http://example.com/c.ics?key=a%20b")]
+    [InlineData("webcal://example.com/c.ics", "https://example.com/c.ics")]
+    [InlineData("WebCal://example.com/c.ics", "https://example.com/c.ics")]
+    [InlineData("webcals://example.com/c.ics", "https://example.com/c.ics")]
+    [InlineData("WEBCALS://Example.com/C.ics", "https://Example.com/C.ics")]
+    [InlineData("  webcals://example.com/c.ics \t", "https://example.com/c.ics")]
+    [InlineData("webcals://", "")]
+    [InlineData("webcalendar://example.com/c.ics", "")]
+    [InlineData("example.com/c.ics", "")]                    // no scheme
+    [InlineData("\"https://example.com/c.ics\"", "")]
+    [InlineData("<https://example.com/c.ics>", "")]
+    [InlineData(@"C:\Users\me\c.ics", "")]
+    [InlineData("file:///C:/Users/me/c.ics", "")]
+    [InlineData("   ", "")]
+    [InlineData(null, "")]
+    public void Only_a_web_address_is_a_calendar_address(string? typed, string expected)
+        => Assert.Equal(expected, IcsAddress.Normalize(typed));
 
     private static string Calendar(params string[] events)
         => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + string.Join("\r\n", events) + "\r\nEND:VCALENDAR\r\n";
@@ -557,6 +580,25 @@ public sealed class SystemWatchTests
         Assert.Empty(IcsParser.Parse(null));
         Assert.Empty(IcsParser.Parse("<html>Sign-in required</html>"));
         Assert.Empty(IcsParser.Parse("BEGIN:VEVENT\nDTSTART:yesterday\nEND:VEVENT"));
+    }
+
+    [Fact]
+    public void An_event_without_its_end_does_not_hide_the_ones_after_it()
+    {
+        var ics = Calendar(
+            "BEGIN:VEVENT", "UID:1", "SUMMARY:Not closed", "DTSTART:20260930T050000Z",
+            "BEGIN:VEVENT", "UID:2", "SUMMARY:Second", "DTSTART:20260930T060000Z", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:3", "SUMMARY:Third", "DTSTART:20260930T070000Z", "END:VEVENT");
+        Assert.Equal(["Not closed", "Second", "Third"], IcsParser.Parse(ics, Seoul).Select(e => e.Summary));
+    }
+
+    [Fact]
+    public void An_alarm_without_its_end_does_not_hide_the_events_after_it()
+    {
+        var ics = Calendar(
+            "BEGIN:VEVENT", "UID:1", "SUMMARY:First", "DTSTART:20260930T050000Z", "BEGIN:VALARM", "SUMMARY:Alarm", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:2", "SUMMARY:Second", "DTSTART:20260930T060000Z", "BEGIN:VALARM", "SUMMARY:Alarm", "END:VALARM", "END:VEVENT");
+        Assert.Equal(["First", "Second"], IcsParser.Parse(ics, Seoul).Select(e => e.Summary));
     }
 
     [Fact]

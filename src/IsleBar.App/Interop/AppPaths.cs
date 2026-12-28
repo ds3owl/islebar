@@ -19,6 +19,11 @@ internal static class AppPaths
 
     public static string SettingsFile => Path.Combine(DataDirectory, "islebar.json");
 
+    /// <summary>The folder Codex keeps its own files in: <c>CODEX_HOME</c> if set, else <c>~/.codex</c>.</summary>
+    public static string CodexHome => Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } custom
+        ? custom
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
+
     /// <summary>Everything SDK DLL. Kept inside the app folder.</summary>
     public static string EverythingDll => Path.Combine(AppContext.BaseDirectory, "everything_sdk", "Everything64.dll");
 
@@ -56,9 +61,10 @@ internal static class AppPaths
         {
             Directory.CreateDirectory(path);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // If it can't be created, the consumer fails at that point
+            // If it can't be created, the consumer fails at that point. No access used to escape from here, inside this class's own
+            // start-up, and ended the supervisor before it could log anything (review 12-25).
         }
 
         return path;

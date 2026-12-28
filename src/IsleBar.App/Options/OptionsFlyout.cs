@@ -1,6 +1,7 @@
 using IsleBar.App.Interop;
 using IsleBar.Core.Configuration;
 using IsleBar.Core.Localization;
+using IsleBar.Core.Ui;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -21,6 +22,8 @@ internal sealed class OptionsFlyout : Window
     private readonly IsleBarSettings _settings;
     private readonly Action _changed;
     private readonly Action _openSettings;
+    private readonly ContentControl _root;   // takes the keyboard when the menu opens (TakeKeyboard)
+    private (ComboBox Box, bool List)? _escapeLeftTo;   // what the last Esc was left to (EscapeOwner)
     private bool _closing;
 
     public OptionsFlyout(IsleBarSettings settings, LanguageStrings text, Action changed, Action openSettings,
@@ -56,6 +59,7 @@ internal sealed class OptionsFlyout : Window
             HorizontalAlignment = HorizontalAlignment.Right,
         };
         ToolTipService.SetToolTip(gear, text.Settings);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(gear, text.Settings);   // only the icon's code was read out
         gear.Click += (_, _) =>
         {
             CloseQuietly();
@@ -78,27 +82,78 @@ internal sealed class OptionsFlyout : Window
             panel.Children.Add(TimerRow(text, timers, labelled: showAi));
         }
 
-        Content = panel;
-        panel.KeyDown += (_, e) =>
+        // An element of the menu's own for the keyboard, as in RecentFlyout. Without one nothing in the menu had the keyboard
+        // when it opened while a question was being written: no key reached the menu, and Esc did nothing — it stayed open over
+        // the question until something was clicked (on-screen check 12-27, with a Korean syllable still open and through UI
+        // Automation). AppFonts wrapped the panel in a control that could not take the keyboard; now this one is the content.
+        _root = new ContentControl
         {
-            if (e.Key == Windows.System.VirtualKey.Escape)
+            Content = panel,
+            IsTabStop = false,   // only while it holds the keyboard (TakeKeyboard): Tab does not stop on something that shows no focus
+            UseSystemFocusVisuals = false,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+        };
+        Content = _root;
+        _root.LostFocus += (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, _root))
             {
-                CloseQuietly();
+                _root.IsTabStop = false;
             }
         };
+        PopupPlacement.KeepKeyboardInside(_root, () => _closing);
+        // Esc before the controls see it: the model box, where a name can be typed, keeps every Esc for itself once it has the
+        // keyboard, so after a model was picked Esc no longer closed the menu and the next letter went into the model box
+        // (on-screen check 12-26).
+        _root.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Escape)
+            {
+                _escapeLeftTo = null;
+                return;
+            }
+
+            if (e.KeyStatus.WasKeyDown)
+            {
+                e.Handled = true;   // still held from the press before, which took a typed name back or closed a list: once per press
+                return;
+            }
+
+            // An open list closes first, and a name being typed into the model box is taken back first: that Esc is the box's.
+            // Once only: if the box did nothing with it, the next one closes the menu.
+            var owner = EscapeOwner(panel);
+            if (owner is not null && owner != _escapeLeftTo)
+            {
+                _escapeLeftTo = owner;
+                return;
+            }
+
+            e.Handled = true;
+            CloseQuietly();
+        };
+        _root.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => _escapeLeftTo = null), handledEventsToo: true);
 
         // Closes when clicking elsewhere
         Activated += (_, e) =>
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated)
             {
+                ClickedAway |= !_closing;   // closing it by Esc or one of its buttons deactivates it too
                 CloseQuietly();
+            }
+            else if (_root.IsLoaded && Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(_root.XamlRoot) is null)
+            {
+                TakeKeyboard();   // came to the front after it was placed
             }
         };
         Closed += (_, _) => _closing = true;
 
         PopupPlacement.MakeToolPopup(this);
     }
+
+    /// <summary>It closed because another window was clicked: the keyboard belongs there now (see MainWindow.AfterOptions).</summary>
+    public bool ClickedAway { get; private set; }
 
     /// <summary>
     /// Timer buttons, styled like the option buttons (compact). Beside a "Timer" label when the AI options are above it, like an
@@ -149,7 +204,65 @@ internal sealed class OptionsFlyout : Window
 
     /// <summary>Opens above the search box, centred on <paramref name="anchorX"/>, 12 above the taskbar's top edge (<paramref name="bandTop"/>).</summary>
     public void ShowAbove(int anchorX, int bandTop)
-        => PopupPlacement.ShowSized(this, (FrameworkElement)Content, WidthDip, anchorX, bandTop);
+        => PopupPlacement.ShowSized(this, _root, WidthDip, anchorX, bandTop, TakeKeyboard);
+
+    /// <summary>The keyboard goes to the menu itself, to none of its controls: Esc closes it, Tab goes to the first control.</summary>
+    private void TakeKeyboard()
+    {
+        if (!_closing)
+        {
+            _root.IsTabStop = true;
+            _root.Focus(FocusState.Programmatic);
+        }
+    }
+
+    /// <summary>
+    /// The box an Esc belongs to before the menu: one whose list is open (Esc closes the list), or the model box while a name
+    /// that is not the chosen one stands typed in it (Esc takes it back). Null when Esc is the menu's.
+    /// </summary>
+    private (ComboBox Box, bool List)? EscapeOwner(DependencyObject under)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
+        {
+            var child = VisualTreeHelper.GetChild(under, i);
+            if (child is ComboBox { IsDropDownOpen: true } open)
+            {
+                return (open, true);
+            }
+
+            if (EscapeOwner(child) is { } found)
+            {
+                return found;
+            }
+        }
+
+        if (!ReferenceEquals(under, _root.Content) || Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(_root.XamlRoot) is not TextBox typed)
+        {
+            return null;
+        }
+
+        for (DependencyObject? at = typed; at is not null; at = VisualTreeHelper.GetParent(at))
+        {
+            if (at is ComboBox { IsEditable: true } box)
+            {
+                return string.Equals(typed.Text, box.SelectedItem as string ?? string.Empty, StringComparison.Ordinal) ? null : (box, false);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The input box moved, or the display scale changed, under the open menu: it goes along. Not with <see cref="ShowAbove"/>, which
+    /// puts the window off the screen until its content is loaded: that happens only once.
+    /// </summary>
+    public void MoveAbove(int anchorX, int bandTop)
+    {
+        if (!_closing && _root.IsLoaded)
+        {
+            PopupPlacement.SizeAndPlaceAbove(this, _root, WidthDip, anchorX, bandTop);
+        }
+    }
 
     private void CloseQuietly()
     {
@@ -163,9 +276,32 @@ internal sealed class OptionsFlyout : Window
     }
 }
 
-/// <summary>Common handling for small windows popped up above the search box.</summary>
+/// <summary>
+/// Common handling for small windows popped up above the search box — or below it when the taskbar is at the top of the screen. Every
+/// window hands in the edge it stays clear of (<c>bandTop</c>); which way it opens from there is worked out here (<see cref="Below"/>),
+/// each time, so also when an open window is fitted again.
+/// </summary>
 internal static class PopupPlacement
 {
+    /// <summary>
+    /// The main screen and its work area if windows open below the edge <paramref name="bandTop"/>: the taskbar is at the top, and this
+    /// is its bottom edge. Null: they open above it, as with any other taskbar.
+    /// </summary>
+    public static (ScreenRect Screen, ScreenRect Work)? Below(int anchorX, int bandTop)
+    {
+        var taskbar = TaskbarHost.Edge;
+        if (taskbar != TaskbarEdge.Top)
+        {
+            return null;
+        }
+
+        var area = DisplayArea.GetFromPoint(new Windows.Graphics.PointInt32(anchorX, bandTop), DisplayAreaFallback.Primary);
+        var screen = RectOf(area.OuterBounds);
+        return PopupSpot.OpensBelow(taskbar, bandTop, screen) ? (screen, RectOf(area.WorkArea)) : null;
+
+        static ScreenRect RectOf(Windows.Graphics.RectInt32 r) => new(r.X, r.Y, r.X + r.Width, r.Y + r.Height);
+    }
+
     /// <summary>
     /// The fill of the long-question cards (preview and compose box), over their acrylic. A text box draws its caret by inverting
     /// what XAML has drawn under it, and over a bare acrylic backdrop that is nothing — the caret came out white and vanished on a
@@ -209,6 +345,31 @@ internal static class PopupPlacement
         return p.X >= r.Left && p.X < r.Right && p.Y >= r.Top && p.Y < r.Bottom;
     }
 
+    /// <summary>
+    /// The keyboard stays inside a popup's content. When a mouse button is released over a label or over empty space, XAML's
+    /// outer scroller — above the content — takes the keyboard for itself (as it did on the pill, 12-23), and the content's
+    /// key handlers are then not on the way of a key: Esc did nothing until a control was clicked.
+    /// </summary>
+    public static void KeepKeyboardInside(UIElement content, Func<bool> closing)
+    {
+        content.LosingFocus += (_, e) =>
+        {
+            if (closing() || e.NewFocusedElement is not { } to)
+            {
+                return;
+            }
+
+            for (var above = VisualTreeHelper.GetParent(content); above is not null; above = VisualTreeHelper.GetParent(above))
+            {
+                if (ReferenceEquals(above, to))
+                {
+                    e.TryCancel();
+                    return;
+                }
+            }
+        };
+    }
+
     /// <summary>No title bar, fixed size, topmost, hidden from taskbar buttons/Alt+Tab. Rounded corners and shadow are the system's.</summary>
     public static void MakeToolPopup(Window window)
     {
@@ -229,7 +390,8 @@ internal static class PopupPlacement
     /// (Measuring before showing gives a small width because button templates don't exist yet, and buttons overlap — measured on PC 09-29)
     /// </summary>
     /// <param name="placed">Runs once the window has been put in place (under a picture of the screen until it is drawn).</param>
-    public static void ShowSized(Window window, FrameworkElement content, int widthDip, int anchorX, int bandTop, Action? placed = null)
+    /// <param name="activate">False for a window that takes the keyboard itself once it is ready for it.</param>
+    public static void ShowSized(Window window, FrameworkElement content, int widthDip, int anchorX, int bandTop, Action? placed = null, bool activate = true)
     {
         window.AppWindow.Move(new Windows.Graphics.PointInt32(-32000, -32000));
         void OnLoaded(object sender, RoutedEventArgs e)
@@ -240,7 +402,14 @@ internal static class PopupPlacement
         }
 
         content.Loaded += OnLoaded;
-        window.Activate();
+        if (activate)
+        {
+            window.Activate();
+        }
+        else
+        {
+            window.AppWindow.Show(activateWindow: false);
+        }
     }
 
     /// <summary>
@@ -256,7 +425,7 @@ internal static class PopupPlacement
     private static bool SizeAndPlace(Window window, FrameworkElement content, int widthDip, int anchorX, int bandTop)
     {
         var app = window.AppWindow;
-        var size = ContentSize(window, content, widthDip);
+        var size = ContentSize(window, content, widthDip, anchorX, bandTop);
         var at = AbovePosition(size, anchorX, bandTop);
         if (app.Size.Width == size.Width && app.Size.Height == size.Height && app.Position.X == at.X && app.Position.Y == at.Y)
         {
@@ -278,21 +447,49 @@ internal static class PopupPlacement
             }
 
             var shadow = DpiSetup.Px(16);   // the system shadow around the window moves with it; the bottom edge stays put above the bar
-            ScreenGhost.Popup.Cover(left - shadow, top - shadow, right + shadow, bottom);
+            if (Below(anchorX, bandTop) is null)
+            {
+                ScreenGhost.Popup.Cover(left - shadow, top - shadow, right + shadow, bottom);
+            }
+            else
+            {
+                ScreenGhost.Popup.Cover(left - shadow, top, right + shadow, bottom + shadow);   // here the top edge stays put, below the bar
+            }
         }
 
-        app.MoveAndResize(new Windows.Graphics.RectInt32(at.X, at.Y, size.Width, size.Height));
-        if (app.Size.Width != size.Width || app.Size.Height != size.Height)
-        {
-            // It came from a screen with another scale (Settings, dragged to a second monitor): Windows then sizes the window once
-            // more for the new scale, and it came out twice as large, past the edge of the screen (12-25). Its borders have the
-            // new scale now, so the size is worked out again too.
-            size = ContentSize(window, content, widthDip);
-            at = AbovePosition(size, anchorX, bandTop);
-            app.MoveAndResize(new Windows.Graphics.RectInt32(at.X, at.Y, size.Width, size.Height));
-        }
-
+        // its borders have the new scale by then, so the size is worked out again too
+        Place(app, new Windows.Graphics.RectInt32(at.X, at.Y, size.Width, size.Height), () => FitAbove(window, content, widthDip, anchorX, bandTop));
         return true;
+    }
+
+    /// <summary>
+    /// Moves and resizes a window in one operation, and once more if it came from a screen with another scale (Settings, dragged to
+    /// a second monitor; a window waiting off screen, which Windows counts to the nearest one): Windows then sizes it again for the
+    /// new scale, and it came out twice as large, past the edge of the screen (12-25).
+    /// </summary>
+    /// <param name="again">The place for the second time, when it depends on the scale. The same one if not given.</param>
+    public static void Place(AppWindow app, Windows.Graphics.RectInt32 at, Func<Windows.Graphics.RectInt32>? again = null)
+    {
+        app.MoveAndResize(at);
+        if (app.Size.Width != at.Width || app.Size.Height != at.Height)
+        {
+            app.MoveAndResize(again?.Invoke() ?? at);
+        }
+    }
+
+    /// <summary>
+    /// Shows a window that has been put in place, without activating it. If Windows takes in the other screen's scale only now that it
+    /// is shown, and sizes it for that, it is placed once more; <see cref="Place"/> had compared the sizes while it was hidden.
+    /// </summary>
+    /// <param name="at">The place, worked out again then.</param>
+    public static void ShowInPlace(AppWindow app, Func<Windows.Graphics.RectInt32> at)
+    {
+        var placed = app.Size;
+        app.Show(activateWindow: false);
+        if (app.Size.Width != placed.Width || app.Size.Height != placed.Height)
+        {
+            Place(app, at(), at);
+        }
     }
 
     /// <summary>A popup shown cloaked, waiting for its first drawn frame: its handle and how many frames have gone by.</summary>
@@ -353,10 +550,9 @@ internal static class PopupPlacement
         var entry = new Waiting(hwnd);
         s_waitingForFrame[window] = entry;
         Cloak(hwnd, true);
-        var size = ContentSize(window, content, widthDip);   // hidden, so the tall temporary layout isn't seen
-        var at = AbovePosition(size, anchorX, bandTop);
-        app.MoveAndResize(new Windows.Graphics.RectInt32(at.X, at.Y, size.Width, size.Height));
-        app.Show(activateWindow: false);
+        // hidden, so the tall temporary layout isn't seen
+        Place(app, FitAbove(window, content, widthDip, anchorX, bandTop), () => FitAbove(window, content, widthDip, anchorX, bandTop));
+        ShowInPlace(app, () => FitAbove(window, content, widthDip, anchorX, bandTop));
 
         void Done()
         {
@@ -408,13 +604,13 @@ internal static class PopupPlacement
     /// (except a hidden window's temporary layout size).</summary>
     public static Windows.Graphics.RectInt32 FitAbove(Window window, FrameworkElement content, int widthDip, int anchorX, int bandTop)
     {
-        var size = ContentSize(window, content, widthDip);
+        var size = ContentSize(window, content, widthDip, anchorX, bandTop);
         var at = AbovePosition(size, anchorX, bandTop);
         return new Windows.Graphics.RectInt32(at.X, at.Y, size.Width, size.Height);
     }
 
     /// <summary>The outer window size that fits the content (width is the larger of <paramref name="widthDip"/> and the content).</summary>
-    private static Windows.Graphics.SizeInt32 ContentSize(Window window, FrameworkElement content, int widthDip)
+    private static Windows.Graphics.SizeInt32 ContentSize(Window window, FrameworkElement content, int widthDip, int anchorX, int bandTop)
     {
         var app = window.AppWindow;
         // Width: the larger of the unconstrained content width (the minimum where buttons don't overlap) and the default width
@@ -451,23 +647,41 @@ internal static class PopupPlacement
         var height = DpiSetup.Px((int)Math.Ceiling(Math.Max(arranged, wanted))) + chromeH;
         var work = DisplayArea.GetFromWindowId(app.Id, DisplayAreaFallback.Primary).WorkArea;
         height = Math.Min(height, work.Height - DpiSetup.Px(24));   // keep within the work area (above the taskbar) — if it overflows, scroll inside the window
+        if (Below(anchorX, bandTop) is { } main)
+        {
+            height = Math.Min(height, PopupSpot.RoomBelow(bandTop, main.Work, DpiSetup.Px(24)));   // an auto-hide taskbar isn't taken off the work area
+        }
+
         return new Windows.Graphics.SizeInt32(DpiSetup.Px((int)width) + chromeW, height);
     }
 
     /// <summary>
     /// Tallest a popup above the search box may be, in DIP: from the top of the screen down to the taskbar, less a margin — long
-    /// prompts grow up to this instead of stopping at a fixed number of lines (user 10-01: a long prompt was cut off).
+    /// prompts grow up to this instead of stopping at a fixed number of lines (user 10-01: a long prompt was cut off). One that opens
+    /// below the box may reach down to the bottom of the work area.
     /// </summary>
     public static double MaxHeightAbove(int anchorX, int bandTop)
     {
+        if (Below(anchorX, bandTop) is { } main)
+        {
+            return Math.Max(120, PopupSpot.RoomBelow(bandTop, main.Work, DpiSetup.Px(12) + DpiSetup.Px(24)) / DpiSetup.Scale);
+        }
+
         var area = DisplayArea.GetFromPoint(new Windows.Graphics.PointInt32(anchorX, bandTop - 1), DisplayAreaFallback.Primary);
         var px = bandTop - area.OuterBounds.Y - DpiSetup.Px(12) - DpiSetup.Px(24);
         return Math.Max(120, px / DpiSetup.Scale);
     }
 
-    /// <summary>Where a window of <paramref name="size"/> goes above the search box: centred on <paramref name="anchorX"/> (the pill's centre), without going off-screen.</summary>
+    /// <summary>Where a window of <paramref name="size"/> goes above the search box (below it at a taskbar at the top): centred on
+    /// <paramref name="anchorX"/> (the pill's centre), without going off-screen.</summary>
     private static Windows.Graphics.PointInt32 AbovePosition(Windows.Graphics.SizeInt32 size, int anchorX, int bandTop)
     {
+        if (Below(anchorX, bandTop) is { } main)
+        {
+            var at = PopupSpot.Below(size.Width, size.Height, anchorX, bandTop, main.Screen, main.Work, gap: DpiSetup.Px(12), side: DpiSetup.Px(8));
+            return new Windows.Graphics.PointInt32(at.X, at.Y);
+        }
+
         var area = DisplayArea.GetFromPoint(new Windows.Graphics.PointInt32(anchorX, bandTop - 1), DisplayAreaFallback.Primary);
         var right = area.OuterBounds.X + area.OuterBounds.Width;
         var x = Math.Max(area.OuterBounds.X + DpiSetup.Px(8), Math.Min(anchorX - (size.Width / 2), right - size.Width - DpiSetup.Px(8)));

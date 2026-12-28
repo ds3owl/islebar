@@ -67,4 +67,41 @@ public class ActivityLifetimeTests
 
         Assert.Single(store.Read(DateTimeOffset.UtcNow));
     }
+
+    [Fact]
+    public void A_weekly_usage_limit_stays_until_it_resets()
+    {
+        // written once, three days ago; the week's window resets in two more (it was gone, and its file deleted, after a day)
+        using var dir = new TempDir();
+        var store = new ActivityStore(dir.Path);
+        var now = DateTimeOffset.UtcNow;
+        var path = store.Write("claude_limit", AgentNotices.UsageLimit("claude", now.AddDays(2), null, now.AddDays(-3)));
+        File.SetLastWriteTimeUtc(path, now.AddDays(-3).UtcDateTime);
+
+        Assert.Equal(0, store.PruneDead(now));
+        Assert.Single(store.Read(now));
+        Assert.Single(store.Read(now.AddDays(2).AddMinutes(-1)));   // from the cache as well
+
+        Assert.Empty(store.Read(now.AddDays(2).AddMinutes(1)));
+        Assert.Equal(1, store.PruneDead(now.AddDays(2).AddMinutes(1)));
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public void Only_a_notice_with_time_left_outlives_a_day()
+    {
+        using var dir = new TempDir();
+        var store = new ActivityStore(dir.Path);
+        var now = DateTimeOffset.UtcNow;
+        store.Write("paused", TimerParser.Pause(TimerParser.ToActivity(TimeSpan.FromMinutes(5), now.AddDays(-2)), now.AddDays(-2)));
+        store.Write("limit", AgentNotices.UsageLimit("codex", null, null, now.AddDays(-2)));   // reset time unknown: an hour
+        store.Write("done", new ActivityState { RawKind = ActivityState.KindAgentDone, State = "done" });
+        foreach (var file in Directory.GetFiles(dir.Path))
+        {
+            File.SetLastWriteTimeUtc(file, now.AddDays(-2).UtcDateTime);
+        }
+
+        Assert.Empty(store.Read(now));
+        Assert.Equal(3, store.PruneDead(now));
+    }
 }

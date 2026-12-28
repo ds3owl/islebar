@@ -60,6 +60,15 @@ public class WebSearchTests
     public void Empty_query_gives_null(string? query) => Assert.Null(WebSearch.UrlFor(WebSearch.Engines[0], query));
 
     [Fact]
+    public void Query_too_long_for_an_address_gives_null()
+    {
+        // .NET refuses an address of 65,520 characters or more; a Korean one is nine per letter once encoded — the bar crashed (review 12-25)
+        Assert.NotNull(WebSearch.UrlFor(WebSearch.Engines[0], new string('가', 7000)));
+        Assert.Null(WebSearch.UrlFor(WebSearch.Engines[0], new string('가', 7300)));
+        Assert.NotNull(WebSearch.UrlFor(WebSearch.Engines[0], "half an emoji \ud83d"));
+    }
+
+    [Fact]
     public void Engine_ids_are_unique()
         => Assert.Equal(WebSearch.Engines.Count, WebSearch.Engines.Select(e => e.Id).Distinct().Count());
 

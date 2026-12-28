@@ -12,13 +12,17 @@ namespace IsleBar.App.SystemWatch;
 /// short heads-up goes up. A turn stopped with Esc (<c>turn_aborted</c>) and a refused command fire no hook either: the item is
 /// cleared, or goes back to "working" (<see cref="CodexAsks"/>).</item>
 /// <item>Claude Code fires no Stop hook when the user interrupts it (Esc) — the pill said "working" for hours (review 10-03). Its
-/// transcript gets "[Request interrupted by user]"; the session's item is then cleared.</item>
+/// transcript gets "[Request interrupted by user]"; the session's item is then cleared. Nor does it fire one when a permission is
+/// refused with a word to Claude: the item goes back to "working", or is cleared when the agent that asked was stopped and nothing
+/// else runs (<see cref="AgentQuestion.Review"/>). A permission that was given
+/// isn't even in the record before the command is through: Claude Code itself is asked (<see cref="ClaudeAnswers"/>).</item>
 /// </list>
 /// A session is followed while its item is "working" or "needs you". Only new bytes are read (records only grow); the first
 /// read takes the end of the record, and from it only lines written after the current turn began count — an old failure or
 /// interrupt further up used to come back on the next prompt (review 10-03). No slack: the turn's start, the state file and
 /// the record lines all come from this PC's clock, and an interrupt is followed by the next prompt within a tenth of a second.
-/// Before the item is changed the state file is checked again, so a hook that wrote meanwhile isn't overwritten.
+/// Before the item is changed its state is read again, so a hook that wrote meanwhile isn't overwritten — and what the record said
+/// is kept until the item shows it or another turn has begun (<see cref="TurnEnd"/>).
 /// </summary>
 internal sealed class AgentRecordWatcher : NoticeWatcher
 {
@@ -28,6 +32,7 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
 
     private readonly object _gate = new();
     private readonly Dictionary<string, Followed> _followed = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ClaudeAnswers _answers = new();
     private Timer? _timer;
 
     private sealed class Followed
@@ -37,6 +42,8 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
         public bool DropFirstLine;           // started mid-file: the first piece is the tail of a line
         public IReadOnlyList<UsageWindow>? Windows;
         public DateTimeOffset? WindowsAt;      // the reading's line time: one from before the current turn is not used
+        public TurnEnd? End;                   // the turn's end, read but not on the pill yet
+        public DateTimeOffset Looked;          // Claude: until when the records were searched for the answer to an open question
     }
 
     public AgentRecordWatcher(Func<Core.Localization.LanguageStrings> strings)
@@ -58,6 +65,8 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
             return;
         }
 
+        var questions = new List<OpenQuestion>();
+        var unread = new List<string>();   // items that are there but couldn't be read: held by another program for a moment
         try
         {
             var store = new ActivityStore(Interop.AppPaths.StateDirectory);
@@ -66,9 +75,22 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
             {
                 var id = Path.GetFileNameWithoutExtension(file);
                 var written = File.GetLastWriteTimeUtc(file);   // before reading it — a hook rewriting it after this is noticed below
-                if (!(id.StartsWith("codex_", StringComparison.OrdinalIgnoreCase) || id.StartsWith("claude_", StringComparison.OrdinalIgnoreCase))
-                    || store.ReadById(id) is not { } state
-                    || state.Agent is not (AgentKind.Codex or AgentKind.Claude)
+                if (!(id.StartsWith("codex_", StringComparison.OrdinalIgnoreCase) || id.StartsWith("claude_", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                if (store.ReadById(id) is not { } state)
+                {
+                    if (File.Exists(file))
+                    {
+                        unread.Add(id);
+                    }
+
+                    continue;
+                }
+
+                if (state.Agent is not (AgentKind.Codex or AgentKind.Claude)
                     || state.Kind is not (ActivityKind.AgentWorking or ActivityKind.AgentPermission))
                 {
                     continue;
@@ -82,7 +104,7 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
                     {
                         if (state.Asks is not null)
                         {
-                            Review(store, id, state, () => File.GetLastWriteTimeUtc(file) == written);
+                            Review(store, id, state, CodexAsks.Review(state, DateTimeOffset.UtcNow), () => File.GetLastWriteTimeUtc(file) == written);
                         }
 
                         continue;
@@ -90,17 +112,46 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
 
                     live.Add(record);
 
-                    // the turn's start: its own time, else when the state file was written (a permission state carries no t0)
-                    var since = state.T0 is { } t0 ? DateTimeOffset.FromUnixTimeMilliseconds((long)(t0 * 1000)) : new DateTimeOffset(written, TimeSpan.Zero);
-                    Follow(store, id, record, state.Agent, since, () => File.GetLastWriteTimeUtc(file) == written);
+                    var followed = Follow(record, state.Agent, DateTimeOffset.FromUnixTimeMilliseconds((long)(state.TurnStart * 1000)));
+                    Finish(store, id, file, followed);
                     if (state.Asks is not null)
                     {
-                        Review(store, id, state, () => File.GetLastWriteTimeUtc(file) == written);
+                        Review(store, id, state, CodexAsks.Review(state, DateTimeOffset.UtcNow), () => File.GetLastWriteTimeUtc(file) == written);
+                    }
+                    else if (state.Agent == AgentKind.Claude && state.Kind == ActivityKind.AgentPermission)
+                    {
+                        var looking = DateTimeOffset.UtcNow;
+                        if (AgentQuestion.Review(state, followed.Looked) is { } answered)
+                        {
+                            Review(store, id, state, answered, () => File.GetLastWriteTimeUtc(file) == written);
+                        }
+                        else
+                        {
+                            followed.Looked = looking;
+                        }
                     }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     // one unreadable record must not stop the others (review 10-03); tried again next scan
+                }
+                finally
+                {
+                    // read again: the record may just have answered it
+                    if (state.Agent == AgentKind.Claude && state.Kind == ActivityKind.AgentPermission)
+                    {
+                        if (store.ReadById(id) is not { } left)
+                        {
+                            if (File.Exists(file))
+                            {
+                                unread.Add(id);
+                            }
+                        }
+                        else if (ActivityStore.IsAlive(left, left.UpdatedAt, DateTimeOffset.UtcNow) && OpenQuestion.In(id, left) is { } question)
+                        {
+                            questions.Add(question);
+                        }
+                    }
                 }
             }
 
@@ -113,12 +164,61 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
         {
             Monitor.Exit(_gate);
         }
+
+        if (_answers.Look(questions, unread) is { } ask)
+        {
+            ThreadPool.QueueUserWorkItem(_ => Guard(ask));   // it starts a program and waits for it
+        }
     }
 
-    /// <summary>A Codex question that was answered, or left to the person by the automatic review, without a hook saying so.</summary>
-    private static void Review(ActivityStore store, string id, ActivityState state, Func<bool> unchanged)
+    /// <summary>
+    /// Puts a turn's end on the pill. What counts is whether the item is still about that turn, not whether a hook wrote since the
+    /// record was read. If the item can't be changed right now, the end is kept for the next look (review 12-25).
+    /// </summary>
+    private static void Finish(ActivityStore store, string id, string file, Followed followed)
     {
-        if (CodexAsks.Review(state, DateTimeOffset.UtcNow) is not { } next)
+        if (followed.End is not { } end)
+        {
+            return;
+        }
+
+        using (StateLock.Take(id))
+        {
+            if (store.ReadById(id) is { } current)
+            {
+                if (end.Ends(current))
+                {
+                    var next = end.After(current, DateTimeOffset.UtcNow);
+                    if (next is not null)
+                    {
+                        store.Write(id, next);   // a failed turn's notice replaces "working" — the next prompt turns it back into "working"
+                    }
+                    else if (!store.Remove(id) && File.Exists(file))
+                    {
+                        return;   // held by another program for a moment
+                    }
+
+                    Interop.TaskbarHost.Log($"{current.Agent}: turn {(end.Failure is null ? "interrupted" : "failed")}"
+                        + (next?.Kind == ActivityKind.AgentPermission ? ", a subagent's question stays" : string.Empty));
+                }
+            }
+            else if (File.Exists(file))
+            {
+                return;   // not readable at this moment
+            }
+        }
+
+        followed.End = null;
+    }
+
+    /// <summary>
+    /// A question that was answered without a hook saying so, or (Codex) left to the person by the automatic review.
+    /// <paramref name="next"/> is the state the records call for, null if they say nothing new, <see cref="AgentQuestion.Gone"/> to
+    /// clear the item.
+    /// </summary>
+    private static void Review(ActivityStore store, string id, ActivityState state, ActivityState? next, Func<bool> unchanged)
+    {
+        if (next is null)
         {
             return;
         }
@@ -130,13 +230,24 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
                 return;
             }
 
-            store.Write(id, next);
+            if (ReferenceEquals(next, AgentQuestion.Gone))
+            {
+                if (!store.Remove(id))
+                {
+                    return;   // held by another program for a moment: the next look finds the same
+                }
+            }
+            else
+            {
+                store.Write(id, next);
+            }
         }
 
-        Interop.TaskbarHost.Log($"codex: {state.RawKind} -> {next.RawKind}, {next.Asks?.Count ?? 0} open (from the record)");
+        Interop.TaskbarHost.Log($"{state.Agent}: {state.RawKind} -> {next.RawKind ?? "cleared"}, {next.Asks?.Count ?? 0} open (from the record)");
     }
 
-    private void Follow(ActivityStore store, string id, string record, string agent, DateTimeOffset since, Func<bool> unchanged)
+    /// <summary>Reads what is new in a session's record.</summary>
+    private Followed Follow(string record, string agent, DateTimeOffset since)
     {
         using var stream = new FileStream(record, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         var end = stream.Length;
@@ -156,7 +267,7 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
 
         if (end == followed.Offset)
         {
-            return;
+            return followed;
         }
 
         // read exactly up to the length seen now — bytes appended meanwhile are read next time, not skipped (review 10-03)
@@ -170,7 +281,7 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
         if (lastNewline < 0)
         {
             followed.Pending = bytes;
-            return;
+            return followed;
         }
 
         followed.Pending = bytes[(lastNewline + 1)..];
@@ -180,27 +291,8 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
         var now = DateTimeOffset.UtcNow;
         if (agent == AgentKind.Claude)
         {
-            // the last interrupt of this turn with no prompt after it: stopped by the user, nothing is running any more
-            var interrupted = false;
-            for (var i = first; i < lines.Length; i++)
-            {
-                if (AgentRecord.IsClaudeInterrupt(lines[i]))
-                {
-                    interrupted = AgentRecord.LineTime(lines[i]) is { } at && at > since;
-                }
-                else if (interrupted && AgentRecord.IsClaudePrompt(lines[i]))
-                {
-                    interrupted = false;   // a new prompt right after — the interrupt belonged to the turn before
-                }
-            }
-
-            if (interrupted && unchanged())
-            {
-                store.Remove(id);
-                Interop.TaskbarHost.Log("claude: turn interrupted");
-            }
-
-            return;
+            followed.End = AgentRecord.ClaudeStop(lines.Skip(first), since, followed.End?.At) is { } interrupted ? new TurnEnd(interrupted) : null;
+            return followed;
         }
 
         for (var i = first; i < lines.Length; i++)
@@ -208,23 +300,7 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
             var line = lines[i];
             if (CodexAsks.IsStopped(line) && AgentRecord.LineTime(line) is { } stopped && stopped > since)
             {
-                using (StateLock.Take(id))
-                {
-                    if (unchanged() && store.ReadById(id) is { } current)
-                    {
-                        if (CodexAsks.Stopped(current) is { } kept)
-                        {
-                            store.Write(id, kept);
-                        }
-                        else
-                        {
-                            store.Remove(id);
-                        }
-
-                        Interop.TaskbarHost.Log("codex: turn interrupted");
-                    }
-                }
-
+                followed.End = new TurnEnd(stopped);
                 continue;
             }
 
@@ -240,15 +316,16 @@ internal sealed class AgentRecordWatcher : NoticeWatcher
                     Board.Flash("codex-usage", AgentNotices.UsageHigh(AgentKind.Codex, high.Percent, high.ResetsAt, Text, now), HeadsUpFor, now);
                 }
             }
-            else if (AgentUsage.CodexFailureFrom(line) is { } failure && (AgentRecord.LineTime(line) is not { } at || at > since) && unchanged())
+            else if (AgentUsage.CodexFailureFrom(line) is { } failure && (AgentRecord.LineTime(line) ?? now) is var failed && failed > since)
             {
                 var notice = failure.UsageLimit
                     ? AgentNotices.UsageLimit(AgentKind.Codex, AgentUsage.ResetOfFullest(followed.WindowsAt is not { } read || read > since ? followed.Windows : null, now), Text, now)   // no usable reading: an hour
                     : AgentNotices.Stopped(AgentKind.Codex, failure.Reason, Text, now);
-                store.Write(id, notice);   // replaces "working" — the next prompt turns it back into "working"
-                Interop.TaskbarHost.Log($"codex: turn failed ({(failure.UsageLimit ? "usage limit" : failure.Reason.ToString())})");
-                return;
+                followed.End = new TurnEnd(failed, notice);
+                Interop.TaskbarHost.Log($"codex: the record says the turn failed ({(failure.UsageLimit ? "usage limit" : failure.Reason.ToString())})");
             }
         }
+
+        return followed;
     }
 }

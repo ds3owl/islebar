@@ -71,8 +71,9 @@ public static class SessionTitle
                         break;
                 }
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException)
             {
+                // the latter: half an emoji in the name. It took the whole hook down for as long as the line was near the end (review 12-25)
             }
         }
 

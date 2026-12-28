@@ -63,6 +63,13 @@ public static class ClaudeExecutable
             OperatingSystem.IsWindows() ? WindowsFileName : "claude");
 
     /// <summary>
+    /// Whether this <c>claude.exe</c> is Claude's desktop app: it registers the same name in the folder of Windows' app aliases, which
+    /// comes before the command in many people's PATH. It would open its window instead of a session.
+    /// </summary>
+    private static bool IsDesktopApp(string path)
+        => path.Replace('/', '\\').Contains(@"\Microsoft\WindowsApps\", StringComparison.OrdinalIgnoreCase);   // PATH may be written with either
+
+    /// <summary>
     /// Finds it via the agent profile. PATH first; otherwise the locations the profile gives are
     /// checked <b>in the order listed</b>. If nowhere, returns the first location as-is
     /// (if launching fails, the user is told then — same approach as the Python version).
@@ -98,6 +105,11 @@ public static class ClaudeExecutable
                 catch (ArgumentException)
                 {
                     break;   // entry containing characters not allowed in PATH
+                }
+
+                if (profile is ClaudeProfile && IsDesktopApp(candidate))
+                {
+                    continue;
                 }
 
                 if (exists(candidate))

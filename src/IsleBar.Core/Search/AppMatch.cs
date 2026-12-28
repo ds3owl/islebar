@@ -39,8 +39,8 @@ public static class AppMatch
         var file = FileName(id);
         // "Uninstall X" and its unins000.exe / uninstall.exe — but not apps that are uninstallers themselves ("Revo Uninstaller"),
         // which could never be found (review 12-22)
-        if (System.Text.RegularExpressions.Regex.IsMatch(file, @"^(unins\d*|uninst(all)?)\.(exe|lnk)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-            || System.Text.RegularExpressions.Regex.IsMatch(app.Name, @"\buninstall\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        if (System.Text.RegularExpressions.Regex.IsMatch(file, @"^(unins\d*|uninst(all)?)\.(exe|lnk)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)
+            || System.Text.RegularExpressions.Regex.IsMatch(app.Name, @"\buninstall\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant))
         {
             return false;
         }
@@ -105,8 +105,19 @@ public static class AppMatch
         return byName;
     }
 
-    /// <summary>The name alone: 0 whole, 2 start, 3 a word's start, 5 anywhere (two letters or more), -1 none.</summary>
+    /// <summary>
+    /// The name alone: 0 whole, 2 start, 3 a word's start, 5 anywhere (two letters or more), -1 none. The better of two ways to
+    /// compare: the Windows language's own rules, and plain letters — in Turkish "i" is not the small "I", so "intellij" didn't find
+    /// IntelliJ IDEA (review 12-25).
+    /// </summary>
     public static int NameScore(string name, string query)
+    {
+        var local = NameScore(name, query, StringComparison.CurrentCultureIgnoreCase);
+        var plain = NameScore(name, query, StringComparison.OrdinalIgnoreCase);
+        return local < 0 || (plain >= 0 && plain < local) ? plain : local;
+    }
+
+    private static int NameScore(string name, string query, StringComparison comparison)
     {
         var n = name.Trim();
         var q = query.Trim();
@@ -115,17 +126,17 @@ public static class AppMatch
             return -1;
         }
 
-        if (string.Equals(n, q, StringComparison.CurrentCultureIgnoreCase))
+        if (string.Equals(n, q, comparison))
         {
             return 0;
         }
 
-        if (n.StartsWith(q, StringComparison.CurrentCultureIgnoreCase))
+        if (n.StartsWith(q, comparison))
         {
             return 2;
         }
 
-        var at = n.IndexOf(q, StringComparison.CurrentCultureIgnoreCase);
+        var at = n.IndexOf(q, comparison);
         while (at > 0)
         {
             if (IsWordBreak(n[at - 1]))
@@ -133,10 +144,10 @@ public static class AppMatch
                 return 3;
             }
 
-            at = n.IndexOf(q, at + 1, StringComparison.CurrentCultureIgnoreCase);
+            at = n.IndexOf(q, at + 1, comparison);
         }
 
-        return q.Length > 1 && n.Contains(q, StringComparison.CurrentCultureIgnoreCase) ? 5 : -1;
+        return q.Length > 1 && n.Contains(q, comparison) ? 5 : -1;
     }
 
     /// <summary>

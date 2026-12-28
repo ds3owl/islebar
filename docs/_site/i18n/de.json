@@ -66,7 +66,7 @@
       "media": "music",
       "alt": "Aktuelle Wiedergabe mit Albumcover und Steuerung",
       "title": "Musik in den Farben des Albums.",
-      "body": "<p>Spotify, YouTube im Browser und die meisten Player erscheinen mit Albumcover, Pegelbalken und einer Fortschrittslinie in der Farbe des Albums. Mit der Maus darüber: ⏮ ⏯ ⏭.</p><p>Wird ein Agent mitten im Song fertig, leuchtet der grüne Rand auf, ohne die Musik zu verdecken.</p>"
+      "body": "<p>Spotify und die meisten anderen Musik-Apps erscheinen mit Albumcover, Pegelbalken und einer Fortschrittslinie in der Farbe des Albums. Mit der Maus darüber: ⏮ ⏯ ⏭.</p><p>Wird ein Agent mitten im Song fertig, leuchtet der grüne Rand auf, ohne die Musik zu verdecken.</p>"
     },
     {
       "media": "notices",

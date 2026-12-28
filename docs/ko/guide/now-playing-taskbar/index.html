@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기 – IsleBar</title>
-<meta name="description" content="지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱과 브라우저의 유튜브에서 됩니다. 무료.">
+<meta name="description" content="지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱에서 됩니다. 무료.">
 <link rel="canonical" href="https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/">
 <link rel="alternate" hreflang="en" href="https://ds3owl.github.io/islebar/guide/now-playing-taskbar/">
 <link rel="alternate" hreflang="ko" href="https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/">
@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:title" content="윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기 – IsleBar">
-<meta property="og:description" content="지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱과 브라우저의 유튜브에서 됩니다. 무료.">
+<meta property="og:description" content="지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱에서 됩니다. 무료.">
 <meta property="og:image" content="https://ds3owl.github.io/islebar/media/og.png">
 <meta property="og:url" content="https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/">
 <meta property="og:locale" content="ko_KR">
@@ -25,11 +25,11 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "윈도우 11 작업 표시줄에서 지금 재생 중인 노래 보기",
-  "description": "지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱과 브라우저의 유튜브에서 됩니다. 무료.",
+  "description": "지금 나오는 노래와 앨범 커버, 재생 버튼을 윈도우 11 작업 표시줄 검색창 자리에서 봅니다. 대부분의 음악 앱에서 됩니다. 무료.",
   "inLanguage": "ko",
   "url": "https://ds3owl.github.io/islebar/ko/guide/now-playing-taskbar/",
   "image": "https://ds3owl.github.io/islebar/media/og.png",
-  "dateModified": "2026-12-25",
+  "dateModified": "2026-12-28",
   "author": {
     "@type": "Person",
     "name": "ds3owl",
@@ -41,7 +41,7 @@
     "operatingSystem": "Windows 11",
     "applicationCategory": "UtilitiesApplication",
     "url": "https://ds3owl.github.io/islebar/ko/",
-    "softwareVersion": "0.3.3",
+    "softwareVersion": "0.3.4",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -165,7 +165,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:70px 0 4
     <p class="lede">Windows 11 작업 표시줄에 지금 재생 중인 노래를 띄우려면 무료 오픈소스(MIT) 앱 IsleBar를 설치하세요. 계정 없이 PC에서 돌아가고, 설정 › AI에서 <i>없음</i>을 고르면 AI 없이도 쓸 수 있습니다.</p>
     <p class="story">무슨 노래가 나오는지 보거나 넘기려면 보통 음악 앱이나 볼륨 창을 열어야 합니다. IsleBar는 늘 눈이 지나가는 작업 표시줄 검색창 자리에 보여 줍니다.</p>
   </header>
-<section><h2>이렇게 보입니다</h2><div class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../media/ko/music-dark.webp"><img src="../../../media/ko/music-light.webp" alt="앨범 커버와 앨범 색으로 물든 막대가 있는 재생 중 화면" loading="lazy" width="800" height="450"></picture></div><ul><li>노래 제목과 가수, 앨범 커버가 보입니다.</li><li>음악 막대와 얇은 재생 위치 줄이 앨범 색으로 물듭니다.</li><li>마우스를 올리면 ⏮ ⏯ ⏭ 버튼이 나옵니다.</li></ul></section><section><h2>설정 방법</h2><ol><li>IsleBar를 설치합니다. GitHub 설치 파일, Microsoft Store, <code>winget install ds3owl.IsleBar</code> 중 편한 것으로 받으면 됩니다.</li><li>음악을 틉니다. 따로 연결할 것은 없습니다.</li></ol><p>IsleBar는 윈도우의 미디어 컨트롤이 보여 주는 정보를 읽습니다. 그래서 대부분의 음악 앱과 브라우저의 유튜브 같은 플레이어에서 됩니다.</p></section><section><h2>같은 자리를 함께 씁니다</h2><p>시작한 타이머, 끝난 다운로드, 연결된 헤드폰은 잠깐 보였다가 다시 노래로 돌아옵니다. 노래가 나오는 중에 AI 작업이 끝나면 테두리만 초록으로 바뀌어서 노래는 그대로 보입니다. 음악만 쓸 때는 AI 도구가 없어도 됩니다. 설정 › AI에서 <i>없음</i>을 고르면 AI 관련 부분이 사라집니다.</p></section>
+<section><h2>이렇게 보입니다</h2><div class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../media/ko/music-dark.webp"><img src="../../../media/ko/music-light.webp" alt="앨범 커버와 앨범 색으로 물든 막대가 있는 재생 중 화면" loading="lazy" width="800" height="450"></picture></div><ul><li>노래 제목과 가수, 앨범 커버가 보입니다.</li><li>음악 막대와 얇은 재생 위치 줄이 앨범 색으로 물듭니다.</li><li>마우스를 올리면 ⏮ ⏯ ⏭ 버튼이 나옵니다.</li></ul></section><section><h2>설정 방법</h2><ol><li>IsleBar를 설치합니다. GitHub 설치 파일, Microsoft Store, <code>winget install ds3owl.IsleBar</code> 중 편한 것으로 받으면 됩니다.</li><li>음악을 틉니다. 따로 연결할 것은 없습니다.</li></ol><p>IsleBar는 윈도우의 미디어 컨트롤이 보여 주는 정보를 읽습니다. 그래서 대부분의 음악 앱에서 됩니다.</p></section><section><h2>같은 자리를 함께 씁니다</h2><p>시작한 타이머, 끝난 다운로드, 연결된 헤드폰은 잠깐 보였다가 다시 노래로 돌아옵니다. 노래가 나오는 중에 AI 작업이 끝나면 테두리만 초록으로 바뀌어서 노래는 그대로 보입니다. 음악만 쓸 때는 AI 도구가 없어도 됩니다. 설정 › AI에서 <i>없음</i>을 고르면 AI 관련 부분이 사라집니다.</p></section>
   <section>
     <h2>IsleBar 받기</h2>
     <div class="cta">

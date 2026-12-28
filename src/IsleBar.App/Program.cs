@@ -27,6 +27,9 @@ public static partial class Program
     /// <summary>When the bar before this one ended (Unix seconds), told to the next one: a timer that ran out in between hasn't rung.</summary>
     internal const string LeftAt = "ISLEBAR_LEFT_AT";
 
+    /// <summary>Set by IsleBar started while a supervisor is already there: one that waits after a crash then brings the bar up now.</summary>
+    private const string StartNowEvent = @"Local\islebar_supervisor_start_ds3owl";
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -54,10 +57,23 @@ public static partial class Program
 
     private static int Supervise()
     {
-        var mutex = new Mutex(initiallyOwned: true, @"Local\islebar_supervisor_ds3owl", out var mine);
+        Mutex mutex;
+        bool mine;
+        try
+        {
+            mutex = new Mutex(initiallyOwned: true, @"Local\islebar_supervisor_ds3owl", out mine);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // a supervisor with other rights holds it (Setup run from an administrator terminal starts such a bar): it is
+            // running. Read from the code, not reproduced: this start would have ended with an error (review 12-26).
+            return ExitCodes.ForWindows(ExitCodes.AlreadyRunning);
+        }
+
         if (!mine)
         {
-            return ExitCodes.AlreadyRunning;   // a supervising launcher already exists
+            AskToStartNow();
+            return ExitCodes.ForWindows(ExitCodes.AlreadyRunning);   // a supervising launcher already exists
         }
 
         // The supervisor's own start, end and death are logged too: when it stopped one night (11-03), nothing said why.
@@ -67,6 +83,7 @@ public static partial class Program
             Interop.TaskbarHost.Log($"supervisor: FATAL {e.ExceptionObject}");
         try
         {
+            using var startNow = new EventWaitHandle(false, EventResetMode.AutoReset, StartNowEvent);
             Interop.CrashReports.StartIfAllowed();
             var backoff = new IsleBar.Core.Supervisor.RelaunchBackoff();
             while (true)
@@ -99,8 +116,7 @@ public static partial class Program
                     // A bar left without its supervisor (the supervisor was ended in Task Manager, an installer…) still runs: the
                     // new child found it and quit. Watch that one instead of giving up — it used to stay unsupervised, so its next
                     // restart request (theme, DPI, Explorer) ended it for good (review 10-03).
-                    started = DateTime.UtcNow;
-                    code = adopted;
+                    (code, started) = adopted;
                 }
 
                 Interop.TaskbarHost.Log($"supervisor: bar exited with code {code} (ran {(DateTime.UtcNow - started).TotalSeconds:0}s)");
@@ -119,17 +135,26 @@ public static partial class Program
                 if (!ExitCodes.ShouldRelaunch(code))
                 {
                     Interop.TaskbarHost.Log($"supervisor: end (bar exit code {code})");
-                    return code;
+                    return ExitCodes.ForWindows(code);
                 }
 
                 var wait = backoff.After(code, DateTime.UtcNow - started);
                 if (backoff.InCrashLoop)
                 {
                     Interop.TaskbarHost.Log($"supervisor: the bar keeps dying at start — next try in {wait.TotalMinutes:0} min");
+                    // With "notifications only on the bar" the bar silenced Windows' own pop-ups, and only the bar puts them
+                    // back: while it cannot start, no app's message would show anywhere. The next bar that starts silences
+                    // them again. (Nothing happens when nothing was silenced, and in the Store build, whose supervisor does
+                    // not see the bar's files.)
+                    SystemWatch.ToastBanners.Restore();
                 }
 
                 Environment.SetEnvironmentVariable(LeftAt, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
-                Thread.Sleep(wait);
+                // Not a plain sleep: starting IsleBar by hand during the wait (up to ten minutes) did nothing at all (review 12-25)
+                if (startNow.WaitOne(wait) && wait > TimeSpan.Zero)
+                {
+                    Interop.TaskbarHost.Log("supervisor: IsleBar was started by hand — no more waiting");
+                }
             }
         }
         finally
@@ -139,11 +164,44 @@ public static partial class Program
         }
     }
 
+    /// <summary>Tells the supervisor already there that the person started IsleBar again (see <see cref="StartNowEvent"/>).</summary>
+    private static void AskToStartNow()
+    {
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(StartNowEvent, out var startNow))
+            {
+                using (startNow)
+                {
+                    startNow.Set();
+                }
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            // a supervisor of another build or with other rights: it goes on by itself
+        }
+    }
+
+    /// <summary>When a process started, for sorting; one whose start time can't be read (no access, or gone) comes first.</summary>
+    private static DateTime StartedOrOldest(System.Diagnostics.Process process)
+    {
+        try
+        {
+            return process.StartTime;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            return DateTime.MinValue;
+        }
+    }
+
     /// <summary>
-    /// Waits for a bar process this supervisor didn't start (one left behind by an earlier supervisor) and returns its exit code;
-    /// null when there is none. Same executable, another process id — the supervisor mutex guarantees no other supervisor lives.
+    /// Waits for a bar process this supervisor didn't start (one left behind by an earlier supervisor) and returns its exit code and
+    /// when it had started; null when there is none. Same executable, another process id — the supervisor mutex guarantees no other
+    /// supervisor lives.
     /// </summary>
-    private static int? AdoptRunningBar()
+    private static (int Code, DateTime Started)? AdoptRunningBar()
     {
         using var self = System.Diagnostics.Process.GetCurrentProcess();
         if (self.ProcessName.Equals("dotnet", StringComparison.OrdinalIgnoreCase))
@@ -151,7 +209,9 @@ public static partial class Program
             return null;   // a development run under dotnet.exe: other dotnet processes aren't bars
         }
 
-        foreach (var other in System.Diagnostics.Process.GetProcessesByName(self.ProcessName))
+        // Oldest first: the bar that was left behind is older than any other start of IsleBar that is just giving up, and such a start
+        // can take longer than the wait below on a busy PC. The order Windows lists processes in is not promised.
+        foreach (var other in System.Diagnostics.Process.GetProcessesByName(self.ProcessName).OrderBy(StartedOrOldest))
         {
             using (other)
             {
@@ -162,15 +222,60 @@ public static partial class Program
                     {
                         continue;   // only this install's bar — not a Store / dev build of the same name
                     }
-
-                    Interop.TaskbarHost.Log($"supervisor: watching the bar that was already running (pid {other.Id})");
-                    other.WaitForExit();
-                    return other.ExitCode;
                 }
                 catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
                 {
-                    // gone meanwhile, or not ours to watch
+                    continue;   // gone meanwhile, or not ours to watch
                 }
+
+                var watchedFrom = DateTime.UtcNow;
+                DateTime? started = null;
+                int? code = null;
+                var younger = false;
+                try
+                {
+                    // Hold its handle before it ends: without one .NET has no exit code for a process it didn't start, ExitCode threw,
+                    // and the bar just taken over never came back after its next restart (review 12-25).
+                    _ = other.SafeHandle;
+                    started = other.StartTime.ToUniversalTime();
+                }
+                catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+                {
+                    Interop.TaskbarHost.Log($"supervisor: no handle on the bar that was already running — its exit code will be unknown ({ex.Message})");
+                }
+
+                try
+                {
+                    // Younger than this supervisor: another start of IsleBar that is just giving up. The bar itself looks younger only if
+                    // the clock was set back after its start, and it doesn't end.
+                    younger = !IsleBar.Core.Supervisor.ExitCodes.CanBeLeftBehind(started, self.StartTime.ToUniversalTime());
+                    if (younger && other.WaitForExit(5000))
+                    {
+                        continue;
+                    }
+
+                    Interop.TaskbarHost.Log($"supervisor: watching the bar that was already running (pid {other.Id})");
+                    other.WaitForExit();   // needs less access than the handle above, so it can still work without it
+                    code = other.ExitCode;
+                }
+                catch (InvalidOperationException)
+                {
+                    // it ended, but why is unknown (no handle)
+                }
+                catch (System.ComponentModel.Win32Exception ex)
+                {
+                    Interop.TaskbarHost.Log($"supervisor: can't watch that bar ({ex.Message})");
+                    continue;
+                }
+
+                if (code == ExitCodes.AlreadyRunning || (younger && code == ExitCodes.UserQuit))
+                {
+                    // Not the bar either: one that found it running and quit, or a slow other start of IsleBar, which ends with 0 for
+                    // whoever started it. If it was the bar after all and the person quit, nothing else is found and this ends too.
+                    continue;
+                }
+
+                return (IsleBar.Core.Supervisor.ExitCodes.OfAdopted(code), started ?? watchedFrom);
             }
         }
 

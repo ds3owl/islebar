@@ -19,6 +19,7 @@ internal sealed class ToastWatcher(Func<LanguageStrings> strings) : NoticeWatche
 {
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(400);   // check often for low latency; the DB is only opened when its file actually changed
     private static readonly TimeSpan Show = TimeSpan.FromSeconds(6);   // 4 s was over before a long notice had scrolled to its text
+    private const int PageSize = 20;   // toasts read from the database at a time
     private readonly CancellationTokenSource _stop = new();
     private readonly Dictionary<string, string> _names = [];
     private long _lastId = -1;
@@ -109,6 +110,28 @@ internal sealed class ToastWatcher(Func<LanguageStrings> strings) : NoticeWatche
                     || (Interop.NativeMethods.SHQueryUserNotificationState(out var state) == 0
                         && state is Interop.NativeMethods.QUNS_PRESENTATION_MODE or Interop.NativeMethods.QUNS_QUIET_TIME
                             or Interop.NativeMethods.QUNS_BUSY or Interop.NativeMethods.QUNS_RUNNING_D3D_FULL_SCREEN);   // a full-screen game or video: the card popped over it (review 10-03)
+        // A full page: more are waiting, and nothing else brings them — they used to stay until another notification arrived, and those
+        // kept back by Do Not Disturb then showed after it (review 12-25). Read on, under the same quiet state.
+        while (true)
+        {
+            Post(rows, quiet);
+            if (rows.Count < PageSize || _stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (Read(_lastId) is not { } more)
+            {
+                _lastDbWrite = DateTime.MinValue;   // as above
+                return;
+            }
+
+            rows = more;
+        }
+    }
+
+    private void Post(List<Row> rows, bool quiet)
+    {
         foreach (var row in rows.OrderBy(r => r.Id))
         {
             _lastId = Math.Max(_lastId, row.Id);
@@ -162,7 +185,7 @@ internal sealed class ToastWatcher(Func<LanguageStrings> strings) : NoticeWatche
         {
             var sql = after == long.MaxValue
                 ? "select n.Id, h.PrimaryId, n.Payload from Notification n join NotificationHandler h on h.RecordId = n.HandlerId order by n.Id desc limit 1"
-                : "select n.Id, h.PrimaryId, n.Payload from Notification n join NotificationHandler h on h.RecordId = n.HandlerId where n.Type = 'toast' and n.Id > ?1 order by n.Id limit 20";
+                : $"select n.Id, h.PrimaryId, n.Payload from Notification n join NotificationHandler h on h.RecordId = n.HandlerId where n.Type = 'toast' and n.Id > ?1 order by n.Id limit {PageSize}";
             if (Sqlite.sqlite3_prepare16_v2(db, sql, -1, out var statement, IntPtr.Zero) != 0)
             {
                 return null;

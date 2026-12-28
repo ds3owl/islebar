@@ -116,6 +116,13 @@ public static class ToastText
     public static string Line(IReadOnlyList<string> texts, int max = 120)
     {
         var line = string.Join(" · ", texts);
-        return line.Length <= max ? line : line[..max].TrimEnd() + "…";
+        if (line.Length <= max)
+        {
+            return line;
+        }
+
+        // an emoji is two chars: cut before it rather than through it — half of one shows as a broken character (review 12-25)
+        var end = max > 0 && char.IsHighSurrogate(line[max - 1]) ? max - 1 : max;
+        return line[..end].TrimEnd() + "…";
     }
 }

@@ -1,5 +1,128 @@
 # Changelog
 
+## 0.3.4 (2026-12-28)
+
+### Fixed
+- *Claude needs you* goes out soon after you allow a command, usually within ten seconds, also when that command runs for
+  long. It used to stay until the command had finished. This needs Claude Code 2.1.162 or later.
+- *Claude needs you* goes out within a few seconds when you refuse a permission and tell Claude what to do instead, and in
+  most cases when you answer an MCP server's form, not only when its tool has finished.
+- *Claude needs you* no longer goes out when another agent of the same session finishes something while the question is
+  still open. In rare cases it still can, for example when two questions are open at once and you allow the first.
+- A subagent's question stays on the pill when the main conversation fails. The failure is shown, for its full time, once
+  the question is answered.
+- A failure notice comes back after a subagent's later question. The question used to replace it, and Codex then showed a
+  green *done*.
+- *Claude needs you* goes out when the agent that asked is stopped, and the pill no longer stays on *working* afterwards
+  when nothing else runs.
+- Stopping an agent with Esc no longer leaves the pill on *working* for hours when a subagent finishes a command or asks
+  something at that moment.
+- *Codex needs you* no longer stays on after you allow a command that keeps running, such as a dev server, while an older
+  script of the same agent is still open. It goes out with the agent's next step.
+- The pill no longer goes empty while Claude works on after one of its tool calls was aborted.
+- Codex no longer shows *working* after everything has ended when a subagent's last question was reviewed automatically.
+- A broken emoji in a session's title or prompt no longer stops that session's notices.
+- A weekly usage limit stays on the pill until it resets, when IsleBar knows the reset time. It used to disappear after a
+  day.
+- With a custom `CODEX_HOME`, looking at a finished conversation in the Codex app clears its green border.
+- Opening the ⌄ menu while you are writing no longer deletes what you wrote. If you close the menu by clicking another
+  window, your text is back when you open the box again within five minutes.
+- Esc closes the ⌄ menu when it was opened while you were writing, and after you picked a model in it. It stayed open
+  until something was clicked, and after a model was picked the next letters went into the model box. While a name you
+  typed stands in the model box, the first Esc takes the name back and the second closes the menu.
+- Pressing ↑ on a question with several lines brings back the whole question, not only its first line, and ↑ goes on to
+  older ones.
+- A long question you closed with Esc is kept when the bar restarts itself, for example after a display scale change. Press
+  Shift+Enter in the empty AI box to get it back.
+- A long question is no longer lost when another window comes to the front just as the long-question box opens.
+- Letters typed and text pasted right after Shift+Enter are no longer lost while the long-question box opens.
+- Screen readers now read the gear button in the ⌄ menu as "Settings".
+- The ⌄ menu, the recent list and the settings window no longer close by themselves shortly after a start, when the bar
+  restarted for a new model list. The restart waits until you are done.
+- The input box has the right size when you start typing just after the display scale changed. Its right side was cut off.
+- The long-question box keeps its right size and place when the display scale changes while it is open, and a message card
+  no longer covers it.
+- Enter no longer replaces the running timer after the question about it has gone from the box.
+- A paste that another program does not hand over no longer restarts the bar.
+- Text pasted from Word with a manual line break is no longer cut off at the break. It opens in the long-question box.
+- A web search with a text too long for an address no longer closes the bar. Enter then does nothing, and the text stays.
+- When Explorer restarted while you were typing, the input box could open the next time without receiving what you typed.
+  It now takes the keyboard.
+- Enter in file search opens the result that is highlighted. It could open a different one when the list was filled again,
+  open a file although an app matched, or open something while you were still typing. A very quick Enter now waits for the
+  app list.
+- Right-clicking or middle-clicking a search result no longer opens it, and the list stays open.
+- A mouse resting where the results appear no longer changes which result is selected.
+- On low screens the arrow keys could reach a search result that was cut off. Only rows that fit are shown now.
+- App search finds English names such as IntelliJ on a Turkish Windows.
+- File search no longer goes without apps for two minutes when Windows returned an empty app list.
+- With the taskbar at the top of the screen, results, the ⌄ menu and message cards open below the pill. They opened over the
+  input box or off the screen.
+- With the taskbar at the left or right of the screen, the input box opens at the bottom centre of the screen with its
+  windows above it. It opened in odd places.
+- With an auto-hide taskbar, Ctrl+Alt+C opens the input box fully on the screen with the results above it. It could open
+  below the edge of the screen. So could *Replace the running timer?* asked from the right-click menu, and a message card
+  could open where the taskbar comes out.
+- With an auto-hide taskbar, the input box stays in front when the taskbar slides out while you type.
+- With the small taskbar, a taskbar size setting in new Windows 11 builds, the pill takes the size of the search box. It
+  used to cover part of the Start button and of the first app button.
+- Switching to a main monitor with another scale while typing no longer leaves the input box on the old monitor, and an
+  open results list, ⌄ menu or long-question preview moves along.
+- With monitors of different scales, the first message card has the right size.
+- Clicking a window that covers a message card no longer opens the message's app.
+- Over Remote Desktop the pill keeps moving while the PC's own monitor is off.
+- *Hide the real search box* works again after its helper file was only partly copied.
+- A new song's cover and colour replace those of the song before it. In some music apps the old cover stayed under the new
+  title, and a song without a cover kept the colour of the album before it.
+- A song whose cover cannot be read keeps the note icon instead of showing an empty circle for a moment, and the note icon
+  no longer lands on top of another item's icon.
+- Playback in Firefox, such as videos, no longer shows up as music or pushes your music player off the pill. Browsers are
+  left out of the music display, and Firefox from its own installer was not recognised as one.
+- When more than 20 notifications arrive at once, the rest no longer wait for the next one, and a long notification no
+  longer ends in a broken character.
+- A notification with a long text no longer makes the recent list wider. The text is cut off with an ellipsis.
+- Windows' own notification pop-ups come back when *Show Windows notifications only on the bar* is turned off or IsleBar is
+  uninstalled, even if IsleBar's record of them was damaged. In that case apps you had silenced in Windows yourself show
+  theirs again too.
+- While IsleBar cannot start after repeated crashes, Windows' own notification pop-ups are back. With *Show Windows
+  notifications only on the bar* they stayed silenced, so no app's message showed anywhere.
+- Copy notices no longer stay off after their switch was turned off and on again quickly.
+- One damaged calendar entry no longer hides the entries after it. The calendar box no longer keeps text that is not a web
+  address as if it were saved, and it accepts `webcals://` addresses.
+- Something copied from WinAuth is masked on the pill, as from other password managers.
+- Something a password manager copied stays masked when that program closes. Its text could show on the pill and in the
+  recent list at that moment.
+- Settings are kept when another program holds the settings file while IsleBar starts. Changes made then were not saved, or
+  the defaults could replace everything. The bar restarts with your own settings once the file is free and you
+  are not using the bar.
+- A settings file with wrongly encoded text no longer stops IsleBar from starting. IsleBar starts with the default settings
+  and keeps the file as a copy next to it.
+- The Claude model list keeps updating if Claude Code changes how it stores its own list.
+- IsleBar again starts a Claude Code that was installed with npm and runs from a terminal. Its newer packages hold a
+  program instead of a script, and IsleBar said that node or the script was not found.
+- When npm left only a placeholder where Claude Code's program should be (npm 12 does not run the package's install step by
+  itself), IsleBar says so in its own notice. Windows no longer shows an error box about a 16-bit program.
+- Asking Claude from the bar no longer opens the Claude desktop app when that app comes first in PATH.
+- After IsleBar's background helper was ended and IsleBar started again, the pill comes back after an Explorer restart, a
+  scale change or a crash. It used to stay gone.
+- Starting IsleBar by hand while it waits after repeated crashes brings the pill up at once. It used to do nothing for up to
+  ten minutes.
+- IsleBar starts even when it may not create its log or state folder.
+- The pill comes back after `winget upgrade`, and appears at once after a first `winget install` from a normal terminal.
+  Both used to wait for the next sign-in.
+- When a one-click update cannot finish, the pill comes back instead of staying away, and from this version on it says so.
+- One-click and Store updates bring the agents' hooks up to date. Only running setup again used to do that.
+- Unticking crash reports, *start at sign-in* or *connect* when you run setup again now takes effect.
+- Installing or uninstalling the setup version no longer closes the Store version's pill.
+- Choosing an agent you installed after connecting now connects it too, and the connect switch shows whether the chosen
+  agent is connected. Disconnecting is remembered even when one agent's file could not be changed.
+- A full disk or power cut while connecting no longer leaves an agent's settings file empty or cut off.
+- Connecting and disconnecting Claude Code and Codex work when the Windows user name contains `&` or `$`, and a Codex notify
+  line of your own that also calls IsleBar is left alone.
+- With a typographic apostrophe in the Windows user folder (O’Neil), uninstalling stops the bar, and Claude Code's notices
+  arrive also without Git Bash.
+- With the option to open the recent list by resting the mouse on the pill, the list no longer stays under the ⌄ menu.
+
 ## 0.3.3 (2026-12-25)
 
 ### Fixed
@@ -50,7 +173,7 @@
   IsleBar's own lines, and uninstalling leaves the hooks of a Store copy alone.
 - Settings are no longer replaced by the defaults when the file is locked by another program at start.
 - A timer that ended while the PC slept rings on waking. A timer of 24 hours or more shows its end correctly.
-- Passwords copied in the other nine languages are masked too, a calendar entry with an impossible date no longer
+- A copied line such as `Passwort: …` is masked in the other nine languages too, a calendar entry with an impossible date no longer
   silences the rest, and a program's uninstaller can be found by its name.
 - A file opened from search starts in its own folder, like from Explorer.
 - A drop command that opens a normal program no longer keeps the pill on "sending".
@@ -192,8 +315,7 @@ From this release on, new features raise the middle number (0.3.0) and fix-only 
 - Clicking the pill or pressing Ctrl+Alt+C while the multi-line question box is open keeps you typing.
 - "3시" (a time of day in Korean) is no longer read as a 3-hour timer; "3시간" still is.
 - AltGr+C types its character (for example "ć" on Polish keyboards) instead of opening the bar.
-- While Do Not Disturb or presentation mode is on (also while sharing the screen), the copy notice no longer shows what was
-  copied.
+- While Do Not Disturb or presentation mode is on, the copy notice no longer shows what was copied.
 - The bar uses the taskbar's display scale, so it is sized right after the scale changes without signing out.
 - The bar no longer hangs when the app in front has stopped responding.
 - The music bars follow a new default speaker (headphones connected while playing), and the album colour no longer lags
@@ -369,7 +491,7 @@ From this release on, new features raise the middle number (0.3.0) and fix-only 
   "Resume" picker the question is no longer taken for a session id.
 - A folder you picked is no longer marked trusted for the agent automatically — only IsleBar's own folder is.
 - If the agent can't be started, your question stays (it used to be replaced by the error).
-- Copied API keys, tokens, long passwords, one-time codes, card numbers and `KEY=value` lines are hidden on the pill.
+- Copied API keys, tokens, long passwords, card numbers and `KEY=value` lines are hidden on the pill.
 - Windows notifications aren't shown on the bar during Do Not Disturb or while presenting.
 - Search set to an icon (or icon + label): the pill no longer covers the Start button — it moves to the free space on the left
   (after the Widgets button), and the real search icon stays. Hidden pill: typing with the hotkey and message cards appear

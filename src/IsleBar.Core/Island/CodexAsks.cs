@@ -74,6 +74,9 @@ public static class CodexAsks
     /// </summary>
     private static readonly TimeSpan HooksTake = TimeSpan.FromSeconds(10);
 
+    /// <summary>How the result of a script starts, whatever became of it: "Script running…", "completed", "failed", "terminated".</summary>
+    private const string ScriptResult = "Script ";
+
     private const string RunsOn = "Script running with cell ID ";
 
     private const int TailBytes = 512 * 1024;
@@ -112,7 +115,12 @@ public static class CodexAsks
                         return null;   // a subagent that works on after the session said "done"
                     }
 
-                    var working = current.Kind == ActivityKind.AgentWorking ? current.Copy() : Working(current, now);
+                    if (current.Kind == ActivityKind.AgentPermission)
+                    {
+                        return Without(current, open, now);   // done, not working, if the main turn has ended (review 12-25)
+                    }
+
+                    var working = current.Copy();
                     working.Asks = open;
                     return working;
                 }
@@ -121,6 +129,17 @@ public static class CodexAsks
                 // a subagent runs on after the main turn ended, failed or was stopped with Esc: its answer doesn't start that turn again
                 write.Ended = e.Agent is null || current is { Kind: ActivityKind.AgentWorking } or { Kind: ActivityKind.AgentPermission, Ended: not true }
                     ? null : true;
+                // The turn goes on, or has ended the way it had: a subagent's question written over the main one just after an Esc
+                // hid that Esc, and the answer then showed "working" for hours (review 12-25).
+                if (current?.Kind is ActivityKind.AgentWorking or ActivityKind.AgentPermission && write.Ended == current.Ended)
+                {
+                    (write.T0, write.Failed) = (current.TurnStart, current.Failed);
+                }
+                else if (write.Ended == true && AgentNotices.IsStanding(current, now))
+                {
+                    write.Failed = current;   // the turn has failed, and that isn't over: without it the answer turned the pill green
+                }
+
                 return write;
             }
 
@@ -133,6 +152,7 @@ public static class CodexAsks
 
                 if (current?.Asks is null)
                 {
+                    write.T0 = current?.TurnStart ?? write.T0;
                     return write;   // the question was written down by an older version
                 }
 
@@ -199,7 +219,6 @@ public static class CodexAsks
             && asks.Any(a => a.Auto && Seconds(now) - a.At > ReviewWait.TotalSeconds && answer(a) == CodexAnswer.Waiting))
         {
             var asking = Asking(current.Copy());
-            asking.T0 = null;
             asking.Asks = [.. asks.Where(a => answer(a) == CodexAnswer.Waiting).Select(a => new CodexAsk { Agent = a.Agent, Call = a.Call, At = a.At, Record = a.Record })];
             return asking;
         }
@@ -227,7 +246,24 @@ public static class CodexAsks
         return kept;
     }
 
-    /// <summary>The state with only these questions left. Without any for the person: working on, or done if the main turn has ended.</summary>
+    /// <summary>
+    /// The session's state after the main conversation's turn failed. An open question of a subagent stays, and the failure shows once
+    /// that is answered: it used to replace the question, which nobody then saw (review 12-25).
+    /// </summary>
+    public static ActivityState Failed(ActivityState current, ActivityState notice, Func<CodexAsk, CodexAnswer>? answer = null)
+    {
+        if (Stopped(current, answer) is not { } kept)
+        {
+            return notice;
+        }
+
+        kept.Failed = notice;
+        return kept;
+    }
+
+    /// <summary>
+    /// The state with only these questions left. Without any for the person: working on, or done (or failed) if the main turn has ended.
+    /// </summary>
     private static ActivityState Without(ActivityState current, IEnumerable<CodexAsk> open, DateTimeOffset now)
     {
         var left = OrNull(open);
@@ -235,6 +271,11 @@ public static class CodexAsks
         if (left?.Any(a => !a.Auto) == true)
         {
             next = current.Copy();
+        }
+        else if (current is { Ended: true, Failed: { } failed })
+        {
+            next = AgentNotices.ShownAfter(failed, now);
+            left = null;
         }
         else if (current.Ended == true)
         {
@@ -244,17 +285,12 @@ public static class CodexAsks
         }
         else
         {
-            next = Working(current, now);
+            // the turn's own start stays: from "now" on, an Esc of a moment ago no longer counted (review 12-25)
+            next = current.Copy();
+            (next.RawKind, next.State, next.T0) = (ActivityState.KindAgentWorking, "run", current.TurnStart);
         }
 
         next.Asks = left;
-        return next;
-    }
-
-    private static ActivityState Working(ActivityState current, DateTimeOffset now)
-    {
-        var next = current.Copy();
-        (next.RawKind, next.State, next.T0) = (ActivityState.KindAgentWorking, "run", Seconds(now));
         return next;
     }
 
@@ -281,7 +317,16 @@ public static class CodexAsks
             return null;
         }
 
-        var what = (input as JsonObject)?["command"] is JsonValue v && v.TryGetValue<string>(out var command) ? command : input?.ToJsonString();
+        string? what;
+        try
+        {
+            what = (input as JsonObject)?["command"] is JsonValue v && v.TryGetValue<string>(out var command) ? command : input?.ToJsonString();
+        }
+        catch (InvalidOperationException)
+        {
+            what = null;   // half an emoji in it — in the question as in the report
+        }
+
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tool + "\n" + what)))[..16];
     }
 
@@ -302,6 +347,7 @@ public static class CodexAsks
         var before = new HashSet<string>(StringComparer.Ordinal);    // calls made before the question: only their scripts can have asked it
         var scripts = new HashSet<string>(StringComparer.Ordinal);   // cell IDs of those that run on
         var waitsFor = new Dictionary<string, string>(StringComparer.Ordinal);   // a "wait" call -> the cell it looks at
+        var starts = new HashSet<string>(StringComparer.Ordinal);    // calls that start a script
         var known = false;
         try
         {
@@ -351,17 +397,23 @@ public static class CodexAsks
                     if (type.EndsWith("_call_output", StringComparison.Ordinal))
                     {
                         waiting.Remove(call);
-                        var cell = CellOf(payload["output"]);
+                        var said = ResultText(payload["output"]);
+                        var cell = CellOf(said);
+                        // A call Codex turns away at once (a mistake in its input) gets the complaint as its result, without being held
+                        // back while a question is on the screen: it says nothing about the question, nor about a script (review 12-25).
+                        var ran = said?.StartsWith(ScriptResult, StringComparison.Ordinal) == true;
                         if (cell is not null && (!after || before.Contains(call)))
                         {
                             scripts.Add(cell);
                         }
-                        else if (cell is null && waitsFor.TryGetValue(call, out var ended))
+                        else if (cell is null && ran && waitsFor.TryGetValue(call, out var ended))
                         {
                             scripts.Remove(ended);
                         }
 
-                        if ((cell is not null || waitsFor.ContainsKey(call)) && at > asked + HooksTake)
+                        // Any script's result, also of one that ended at once: an older script nobody looks at any more kept the
+                        // question open after a command that keeps running (a dev server) was allowed (review 12-25).
+                        if (ran && (cell is not null || waitsFor.ContainsKey(call) || starts.Contains(call)) && at > asked + HooksTake)
                         {
                             return CodexAnswer.Answered;
                         }
@@ -371,6 +423,10 @@ public static class CodexAsks
                         if (Text(payload["name"]) == "wait" && WaitedCell(payload["arguments"]) is { } looksAt)
                         {
                             waitsFor[call] = looksAt;
+                        }
+                        else if (type == "custom_tool_call" && Text(payload["name"]) == "exec")
+                        {
+                            starts.Add(call);
                         }
 
                         if (!after)
@@ -399,12 +455,13 @@ public static class CodexAsks
         => ask.Call is null || Text(item["type"]) != "CommandExecution" || item["command"] is not JsonArray { Count: > 0 } command
            || Text(command[^1]) is not { } script || CallOf("Bash", new JsonObject { ["command"] = script }) == ask.Call;
 
-    /// <summary>The cell of a script that runs on, from a call's result (a text, or a list of texts of which the first says so).</summary>
-    private static string? CellOf(JsonNode? output)
-    {
-        var text = output is JsonArray { Count: > 0 } parts ? Text((parts[0] as JsonObject)?["text"]) : Text(output);
-        return text?.StartsWith(RunsOn, StringComparison.Ordinal) == true ? text[RunsOn.Length..].Split('\n', 2)[0].Trim() : null;
-    }
+    /// <summary>What a call's result says first (it is a text, or a list of texts).</summary>
+    private static string? ResultText(JsonNode? output)
+        => output is JsonArray { Count: > 0 } parts ? Text((parts[0] as JsonObject)?["text"]) : Text(output);
+
+    /// <summary>The cell of a script that runs on, from its call's result.</summary>
+    private static string? CellOf(string? result)
+        => result?.StartsWith(RunsOn, StringComparison.Ordinal) == true ? result[RunsOn.Length..].Split('\n', 2)[0].Trim() : null;
 
     private static string? WaitedCell(JsonNode? arguments)
     {
@@ -508,5 +565,15 @@ public static class CodexAsks
         }
     }
 
-    private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+    private static string? Text(JsonNode? node)
+    {
+        try
+        {
+            return node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;   // half an emoji: not a text .NET can hold
+        }
+    }
 }

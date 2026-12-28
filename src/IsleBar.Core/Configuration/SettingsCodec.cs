@@ -140,7 +140,7 @@ public static class SettingsCodec
         s.BorderAlarm = Ui.BorderColors.Normalize(AsString(raw[KeyBorderAlarm]));
         s.BorderDrop = Ui.BorderColors.Normalize(AsString(raw[KeyBorderDrop]));
 
-        if (AsDouble(raw[KeyModelsChecked]) is { } checkedAt && checkedAt >= 0 && !double.IsNaN(checkedAt))
+        if (AsDouble(raw[KeyModelsChecked]) is { } checkedAt && checkedAt >= 0 && double.IsFinite(checkedAt))   // infinity can't be written back
         {
             s.ModelsChecked = checkedAt;
         }
@@ -474,6 +474,76 @@ public static class SettingsCodec
         raw.Remove("advanced");        // removed setting (10-01)
         raw.Remove("drop_transfer");   // removed setting (10-01, the attach/transfer toggle — behaviour now decided by whether drop_command is set)
         raw.Remove(KeyFlags);   // migrated, so remove it
+    }
+
+    /// <summary>
+    /// Puts on <paramref name="raw"/> only what changed on <paramref name="s"/> since <paramref name="before"/>. For defaults that stood
+    /// in for a file that couldn't be used: everything else in the file is the person's own and stays (review 12-25).
+    /// False when nothing changed.
+    /// </summary>
+    public static bool ApplyChanges(IsleBarSettings s, IsleBarSettings before, JsonObject raw)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(raw);
+
+        foreach (var agent in s.AgentValues.Keys)
+        {
+            before.ValuesFor(agent);   // an agent's options are created when first looked at: the defaults in them are not changes
+        }
+
+        var now = new JsonObject();
+        var then = new JsonObject();
+        Apply(s, now);
+        Apply(before, then);
+        if (JsonNode.DeepEquals(now, then))
+        {
+            return false;
+        }
+
+        // the lists that grow by themselves: what the file has and s never saw stays
+        var file = FromJson(raw);
+        foreach (var question in s.History)
+        {
+            file.History = QuestionHistory.Add(file.History, question);
+        }
+
+        foreach (var folder in s.RecentFolders.AsEnumerable().Reverse())
+        {
+            file.RecentFolders = RecentFolders.Add(file.RecentFolders, folder);
+        }
+
+        Apply(file, raw);
+        now.Remove(KeyHistory);
+        now.Remove(KeyRecentFolders);
+        if (!JsonNode.DeepEquals(raw[KeyCustomAgents], then[KeyCustomAgents]))
+        {
+            now.Remove(KeyCustomAgents);   // the file has agents s never saw, under the same ids as new ones: those are kept
+        }
+
+        Overlay(now, then, raw);
+        return true;
+    }
+
+    /// <summary>Copies to <paramref name="target"/> the values that differ between the two, inside nested objects one by one.</summary>
+    private static void Overlay(JsonObject now, JsonObject then, JsonObject target)
+    {
+        foreach (var (key, value) in now)
+        {
+            if (JsonNode.DeepEquals(value, then[key]))
+            {
+                continue;
+            }
+
+            if (value is JsonObject inner && then[key] is JsonObject innerThen && target[key] is JsonObject innerTarget)
+            {
+                Overlay(inner, innerThen, innerTarget);
+            }
+            else
+            {
+                target[key] = value?.DeepClone();
+            }
+        }
     }
 
     private static void SetValues(JsonObject target, LaunchOptions v)

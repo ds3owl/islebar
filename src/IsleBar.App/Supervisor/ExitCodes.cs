@@ -14,4 +14,6 @@ internal static class ExitCodes
     public const int AlreadyRunning = IsleBar.Core.Supervisor.ExitCodes.AlreadyRunning;
 
     public static bool ShouldRelaunch(int code) => IsleBar.Core.Supervisor.ExitCodes.ShouldRelaunch(code);
+
+    public static int ForWindows(int code) => IsleBar.Core.Supervisor.ExitCodes.ForWindows(code);
 }

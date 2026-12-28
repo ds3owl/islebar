@@ -21,6 +21,9 @@
     -->
     <Grid x:Name="Root" Background="Transparent" AllowDrop="True">
     <!-- The whole pill group (background and all content): when a new item appears, this group dips slightly and springs back. The outer Root is the taskbar color -->
+    <!-- On a low taskbar (Settings: taskbar size "Small") the window is lower than the pill: this group is then laid out at the pill's
+         own height and drawn smaller as a whole (FitContent in code). Nothing is set on it otherwise -->
+    <Grid x:Name="PillScale">
     <Grid x:Name="PillBody">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />   <!-- ⌄ quick launch options (far left, as in the Python version) -->
@@ -213,6 +216,7 @@
                 Visibility="Collapsed" />
 
         </StackPanel>
+    </Grid>
     </Grid>
     </Grid>
 </Window>

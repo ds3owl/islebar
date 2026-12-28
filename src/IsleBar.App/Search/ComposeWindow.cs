@@ -18,6 +18,7 @@ internal sealed class ComposeWindow : Window
     private readonly TextBox _box;
     private readonly Action<string> _submit;
     private readonly Action<string> _cancel;
+    private Func<string>? _take;   // null once the text has been taken over
     private bool _done;
 
     /// <param name="submit">Enter — the text to send.</param>
@@ -25,6 +26,7 @@ internal sealed class ComposeWindow : Window
     /// <param name="take">Text to take the moment the compose window is ready (the input box's latest text — typing continues while the window opens, so taking it clears the input box).</param>
     public ComposeWindow(Func<string> take, string placeholder, Action<string> submit, Action<string> cancel)
     {
+        _take = take;
         _submit = submit;
         _cancel = cancel;
         SystemBackdrop = new DesktopAcrylicBackdrop();
@@ -66,9 +68,29 @@ internal sealed class ComposeWindow : Window
         // Caret to the end first — characters typed while the window was opening got inserted at the front (09-30 PC: "ingsPlease … sett")
         _box.Loaded += (_, _) =>
         {
-            _box.Text = take();
+            if (_done || _take is null)
+            {
+                return;   // closed before it was ready: Finish has taken the text
+            }
+
+            // Only now does this window take the keyboard. It used to take it when it was shown, with nothing in it yet that could
+            // take a letter: what was typed until here was lost, "hello" right after Shift+Enter arrived as "lo" (on-screen check
+            // 12-26). Until now the letters go on into the input box, and TakeText brings them along. The keyboard first: when it
+            // leaves the input box, an IME finishes the syllable it was composing there.
+            Activate();
+            _box.Text = TakeText();
             _box.SelectionStart = _box.Text.Length;
             _box.Focus(FocusState.Programmatic);
+            // Another program came to the front meanwhile: this window would stay open without the keyboard. Not closed here:
+            // the panel's own Loaded (ShowSized) can still come after this one and uses the window, and a closed one has no
+            // AppWindow — the bar would end, and the question with it (review 12-26).
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_done && Interop.NativeMethods.GetForegroundWindow() != WinRT.Interop.WindowNative.GetWindowHandle(this))
+                {
+                    Finish(send: false);
+                }
+            });
         };
         Activated += (_, e) =>
         {
@@ -87,6 +109,28 @@ internal sealed class ComposeWindow : Window
 
     private int _anchorX;
     private int _bandTop;
+    private string _late = string.Empty;   // pasted before the box was ready (Add)
+
+    /// <summary>
+    /// Adds text that was pasted into the input box while this window was opening or had just taken over: behind what the box
+    /// holds. It was dropped without a word (review 12-26).
+    /// </summary>
+    public void Add(string text)
+    {
+        if (_done)
+        {
+            return;
+        }
+
+        if (_take is not null)
+        {
+            _late += text;   // TakeText puts it behind what the input box hands over
+            return;
+        }
+
+        _box.Text += text;
+        _box.SelectionStart = _box.Text.Length;
+    }
 
     /// <summary>Adds dropped paths at the end of the question and brings the window forward, caret at the end.</summary>
     public void Append(string text)
@@ -106,10 +150,30 @@ internal sealed class ComposeWindow : Window
     /// <param name="placed">Runs once the window is in place on screen (what it replaces can go then, under the same picture).</param>
     public void ShowAbove(int anchorX, int bandTop, Action? placed = null)
     {
+        SetAnchor(anchorX, bandTop);
+        PopupPlacement.ShowSized(this, (FrameworkElement)Content, WidthDip, anchorX, bandTop, placed, activate: false);
+    }
+
+    /// <summary>
+    /// The display scale or the main screen changed under the open box: size and place are in pixels, so both are worked out again.
+    /// It kept the ones it opened with, and the next letter cut its right half off (review 12-25).
+    /// </summary>
+    public void MoveAbove(int anchorX, int bandTop)
+    {
+        if (_done)
+        {
+            return;
+        }
+
+        SetAnchor(anchorX, bandTop);
+        Refit();
+    }
+
+    private void SetAnchor(int anchorX, int bandTop)
+    {
         (_anchorX, _bandTop) = (anchorX, bandTop);
         // Grow up to the top of the screen, then scroll inside — it used to stop at 10 lines, cutting a long prompt off (user 10-01)
         _box.MaxHeight = PopupPlacement.MaxHeightAbove(anchorX, bandTop) - 32;
-        PopupPlacement.ShowSized(this, (FrameworkElement)Content, WidthDip, anchorX, bandTop, placed);
     }
 
     /// <summary>As lines grow, the window grows upward too (up to the top of the screen, then scrolls inside).</summary>
@@ -168,6 +232,15 @@ internal sealed class ComposeWindow : Window
         }
     }
 
+    /// <summary>The input box's text. Asked for only once: taking it clears the input box, and later that may hold the next question.</summary>
+    private string TakeText()
+    {
+        var text = (_take?.Invoke() ?? string.Empty) + _late;
+        _take = null;
+        _late = string.Empty;
+        return text;
+    }
+
     private void Finish(bool send)
     {
         if (_done)
@@ -176,7 +249,9 @@ internal sealed class ComposeWindow : Window
         }
 
         _done = true;
-        var text = _box.Text.Replace("\r\n", "\n").Replace('\r', '\n');
+        // Closed before the box's Loaded (a click elsewhere, the bar shutting down): the box is still empty then, and the question
+        // — still in the input box, which is cleared next — was lost.
+        var text = (_take is null ? _box.Text : TakeText()).Replace("\r\n", "\n").Replace('\r', '\n');
         if (send && text.Trim().Length > 0)
         {
             _submit(text.Trim());

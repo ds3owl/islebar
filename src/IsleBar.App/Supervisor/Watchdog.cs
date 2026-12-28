@@ -45,7 +45,7 @@ internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action
         var attachedTo = host.Host;
         // The scale the bar was laid out with, not the taskbar's now: a scale change (or a taskbar that came up) while the bar
         // was starting became the baseline, and the pill kept the wrong size until the next change (review 12-25).
-        var startedDpi = (uint)Math.Round(DpiSetup.Scale * 96);
+        var startedDpi = DpiSetup.LaidOutDpi;
         var startedLight = _startedLight;
         while (!_stop.Token.WaitHandle.WaitOne(Interval))
         {
@@ -66,7 +66,8 @@ internal sealed class Watchdog(TaskbarHost host, Func<bool> isLightTheme, Action
                 startedLight: startedLight,
                 nowLight: isLightTheme(),
                 startedDpi: startedDpi,
-                nowDpi: TaskbarDpi());
+                nowDpi: TaskbarDpi(),
+                laidOutDpi: DpiSetup.LaidOutDpi);
 
             if (verdict.Healthy)
             {

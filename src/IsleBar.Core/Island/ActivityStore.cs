@@ -73,6 +73,13 @@ public sealed class ActivityStore
     private static readonly TimeSpan FileMaxAge = TimerMaxLife + TimeSpan.FromMinutes(10);
 
     /// <summary>
+    /// A notice whose end is still ahead is kept however old its file is: a weekly usage limit is written once and stays until it
+    /// resets, days later — it vanished after <see cref="FileMaxAge"/> (review 12-25). Not for timers, which are bounded by it.
+    /// </summary>
+    private static bool EndsLater(ActivityState state, DateTimeOffset now)
+        => state.Kind != ActivityKind.Timer && state.Due is { } due && now.ToUnixTimeMilliseconds() / 1000.0 <= due;
+
+    /// <summary>
     /// Whether to show this item now.
     /// Timers write their file only once at start, so they are judged by <b>end time</b>, not file age
     /// (judging by file age made a 25-minute timer vanish after 2 minutes — found on PC 09-29).
@@ -220,8 +227,10 @@ public sealed class ActivityStore
                 _seen.Add(file);
                 var updated = new DateTimeOffset(mtimeUtc, TimeSpan.Zero);
 
-                // filter out old ones before opening the file (most end here)
-                if (now - updated > FileMaxAge)
+                // filter out old ones before opening the file (most end here). In our own folder an old one can be a notice that
+                // still has days to go, so it is looked at; the rest are pruned there, while the other folder keeps its old files.
+                var old = now - updated > FileMaxAge;
+                if (old && source != WriteTarget)
                 {
                     continue;
                 }
@@ -240,7 +249,7 @@ public sealed class ActivityStore
                     }
                 }
 
-                if (state is null || !Alive(state, updated, now))
+                if (state is null || (old && !EndsLater(state, now)) || !Alive(state, updated, now))
                 {
                     continue;
                 }
@@ -394,7 +403,7 @@ public sealed class ActivityStore
                 var dead = state is null
                     ? now - updated > StaleAfter                  // broken files may be mid-write, so only old ones
                     : (!Alive(state, updated, now) && now - updated > TimerDoneLinger)
-                      || now - updated > FileMaxAge;              // a stopwatch or paused timer left a day: no longer shown, so not kept forever (review 10-03)
+                      || (now - updated > FileMaxAge && !EndsLater(state, now));   // a stopwatch or paused timer left a day: no longer shown, so not kept forever (review 10-03)
                 if (dead)
                 {
                     File.Delete(file);

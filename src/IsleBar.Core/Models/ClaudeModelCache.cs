@@ -58,16 +58,20 @@ public static class ClaudeModelCache
             return null;
         }
 
-        JsonObject? config;
         try
         {
-            config = (JsonNode.Parse(json) as JsonObject)?["catalog"]?["config"] as JsonObject;
+            return ListIn((JsonNode.Parse(json) as JsonObject)?["catalog"]?["config"] as JsonObject);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or ArgumentException)
         {
+            // not JSON, or not the shape we know: a text or a list where an object was, a key twice (review 12-25 — only the first was
+            // caught, and the docs were never asked)
             return null;
         }
+    }
 
+    private static IReadOnlyList<string>? ListIn(JsonObject? config)
+    {
         if (config?["models"] is not JsonArray models)
         {
             return null;

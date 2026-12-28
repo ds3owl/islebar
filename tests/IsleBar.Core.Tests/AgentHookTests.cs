@@ -34,6 +34,7 @@ public class AgentHookTests
     [Theory]
     [InlineData("permission_prompt", true)]
     [InlineData("elicitation_dialog", true)]
+    [InlineData("elicitation_response", false)]
     [InlineData("auth_success", false)]   // used to become a 6-hour orange (code review 10-01)
     [InlineData("idle_prompt", false)]
     public void Only_notifications_that_need_an_answer_turn_orange(string type, bool orange)

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Interop.UIAutomationClient;
 using IsleBar.App.Interop;
+using IsleBar.Core.Ui;
 using static IsleBar.App.Interop.NativeMethods;
 
 namespace IsleBar.App.Tracking;
@@ -13,7 +14,11 @@ namespace IsleBar.App.Tracking;
 /// relative to it. Read later on the UI thread instead, it disagreed while an auto-hide taskbar slid in or out, and the pill
 /// jumped or sat off its spot (review 11-03).</param>
 /// <param name="TrayTop">See <paramref name="TrayLeft"/>.</param>
-internal sealed record BarPlacement(PlacementMode Mode, int X, int Y, int? TrayLeft = null, int? TrayTop = null)
+/// <param name="Width">The width the pill takes there where that isn't its own: on a low taskbar (Settings: taskbar size "Small")
+/// the real search box's — see <see cref="PillSize"/>. X and Y are for that size.</param>
+/// <param name="Height">See <paramref name="Width"/>.</param>
+internal sealed record BarPlacement(PlacementMode Mode, int X, int Y, int? TrayLeft = null, int? TrayTop = null,
+    int? Width = null, int? Height = null)
 {
     public static readonly BarPlacement Hidden = new(PlacementMode.Hide, 0, 0);
 }
@@ -51,6 +56,8 @@ internal sealed class SearchBoxTracker : IDisposable
     private const string StartButtonAutomationId = "StartButton";
     private const string WidgetsButtonAutomationId = "WidgetsButton";
 
+    private const int SM_CXSCREEN = 0;   // the main screen's width; the taskbar's window is always on that screen, which starts at 0,0
+
     /// <summary>Wait before searching again when the search box wasn't found (searching often keeps Explorer busy).</summary>
     private static readonly TimeSpan NotFoundDelay = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan FastPoll = TimeSpan.FromMilliseconds(30);      // while the taskbar is reflowing, track closely
@@ -58,8 +65,10 @@ internal sealed class SearchBoxTracker : IDisposable
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
 
-    private readonly int _barWidth;
-    private readonly int _barHeight;
+    private volatile int _barWidth;
+    private volatile int _barHeight;
+    private readonly double _barWidthDip;   // the pill's width at 100 %, whatever scale it has now
+    private readonly double _barHeightDip;
     private readonly CancellationTokenSource _stop = new();
     private Thread? _thread;
     private PlacementMode? _loggedMode;
@@ -68,8 +77,13 @@ internal sealed class SearchBoxTracker : IDisposable
     {
         _barWidth = barWidth;
         _barHeight = barHeight;
+        _barWidthDip = barWidth / DpiSetup.Scale;
+        _barHeightDip = barHeight / DpiSetup.Scale;
         Current = BarPlacement.Hidden;
     }
+
+    /// <summary>The pill's own size is another from now on (another scale): the next look places it for that.</summary>
+    public void Resize(int barWidth, int barHeight) => (_barWidth, _barHeight) = (barWidth, barHeight);
 
     /// <summary>
     /// Latest position found by the background thread. The UI thread reads only this.
@@ -161,16 +175,31 @@ internal sealed class SearchBoxTracker : IDisposable
                     var rect = searchBox is null ? default : searchBox.CurrentBoundingRectangle;
                     var trayRect = default(RECT);
                     var trayKnown = GetWindowRect(tray, out trayRect);
+                    var dpi = GetDpiForWindow(tray);
+                    var scale = (dpi == 0 ? DpiSetup.LaidOutDpi : dpi) / 96.0;   // the taskbar's own
+                    // At the left or right of the screen the taskbar is a narrow column: the pill doesn't fit into it, and placed there
+                    // it was never seen
+                    var upright = trayKnown && TaskbarEdges.Of(
+                        new ScreenRect(trayRect.Left, trayRect.Top, trayRect.Right, trayRect.Bottom),
+                        new ScreenRect(0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN))) is TaskbarEdge.Left or TaskbarEdge.Right;
                     // "Search icon only" / "icon and label": the button is far narrower than the pill, and centring the pill on it
                     // covered the Start button and the icons beside it (review 10-03) — treat it like no search box
-                    if (rect.right - rect.left > 0 && rect.right - rect.left >= _barWidth * 0.6)
+                    if (!upright && BarSpot.IsFullBox(rect.right - rect.left, _barWidthDip, dpi == 0 ? DpiSetup.LaidOutDpi : dpi))
                     {
+                        // On a low taskbar (taskbar size "Small") the box is lower and narrower than the pill, which reached
+                        // over the Start button and the first app button at its own size (seen 12-27): it takes the box's.
+                        // On the usual taskbar there is nothing fitted, and the pill is placed as ever.
+                        var fitted = PillSize.OverBox(rect.right - rect.left, rect.bottom - rect.top,
+                            trayKnown ? trayRect.Bottom - trayRect.Top : 0, _barWidthDip * scale, _barHeightDip * scale);
+                        int width = fitted?.Width ?? _barWidth, height = fitted?.Height ?? _barHeight;
                         SetCurrent(new BarPlacement(
                             PlacementMode.OverRealSearchBox,
-                            rect.left + ((rect.right - rect.left - _barWidth) / 2),
-                            rect.top + ((rect.bottom - rect.top - _barHeight) / 2),
+                            rect.left + ((rect.right - rect.left - width) / 2),
+                            rect.top + ((rect.bottom - rect.top - height) / 2),
                             trayKnown ? trayRect.Left : null,
-                            trayKnown ? trayRect.Top : null));
+                            trayKnown ? trayRect.Top : null,
+                            fitted?.Width,
+                            fitted?.Height));
                     }
                     else
                     {
@@ -193,13 +222,18 @@ internal sealed class SearchBoxTracker : IDisposable
                         (bandTop, bandHeight) = trayKnown && trayRect.Bottom > trayRect.Top
                             ? (trayRect.Top, trayRect.Bottom - trayRect.Top)
                             : TaskbarBand();
-                        SetCurrent(startX > DpiSetup.Px(300) && left + _barWidth <= startX - DpiSetup.Px(8)
+                        // a low taskbar is as high as the pill itself: lowered there, to stand in it as the search box would
+                        var fitted = PillSize.InBand(bandHeight, _barWidthDip * scale, _barHeightDip * scale, scale);
+                        int width = fitted?.Width ?? _barWidth, height = fitted?.Height ?? _barHeight;
+                        SetCurrent(!upright && startX > DpiSetup.Px(300) && left + width <= startX - DpiSetup.Px(8)
                             ? new BarPlacement(
                                 PlacementMode.TaskbarLeftEdge,
                                 left,
-                                bandTop + ((bandHeight - _barHeight) / 2),
+                                bandTop + ((bandHeight - height) / 2),
                                 trayKnown ? trayRect.Left : null,
-                                trayKnown ? trayRect.Top : null)
+                                trayKnown ? trayRect.Top : null,
+                                fitted?.Width,
+                                fitted?.Height)
                             : BarPlacement.Hidden);
                         delay = NotFoundDelay;
                     }

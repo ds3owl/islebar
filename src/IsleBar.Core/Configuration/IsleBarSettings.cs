@@ -8,6 +8,18 @@ namespace IsleBar.Core.Configuration;
 /// </summary>
 public sealed class IsleBarSettings
 {
+    /// <summary>
+    /// These are only the defaults: the file was there but couldn't be read when they were loaded (locked by a backup or antivirus,
+    /// no access). A start during such a lock wiped every setting and the history without a trace (review 12-22).
+    /// </summary>
+    public bool HoldsDefaultsForUnreadableFile { get; internal set; }
+
+    /// <summary>
+    /// For defaults that stand in for a file that couldn't be read or was broken: what they were when last in step with the file.
+    /// <see cref="ConfigStore.Save"/> then writes only the differences to it. Null for settings that came from the file.
+    /// </summary>
+    internal IsleBarSettings? LastInFile { get; set; }
+
     /// <summary>"auto" or a language code from <see cref="Localization.LanguageCatalog"/>.</summary>
     public string Lang { get; set; } = "auto";
 
@@ -307,6 +319,8 @@ public sealed class IsleBarSettings
 
     public IsleBarSettings Clone() => new()
     {
+        HoldsDefaultsForUnreadableFile = HoldsDefaultsForUnreadableFile,
+        LastInFile = LastInFile,
         Lang = Lang,
         Agent = Agent,
         Values = Values.Clone(),

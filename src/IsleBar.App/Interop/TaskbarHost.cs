@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using IsleBar.Core.Ui;
 using static IsleBar.App.Interop.NativeMethods;
 
 namespace IsleBar.App.Interop;
@@ -46,6 +47,28 @@ internal sealed class TaskbarHost(IntPtr windowHandle)
     /// <summary>Finds the taskbar window. IntPtr.Zero if missing (Explorer is restarting).</summary>
     public static IntPtr FindTaskbar() => FindWindow("Shell_TrayWnd", null);
 
+    private static TaskbarEdge s_edge = TaskbarEdge.Bottom;
+
+    /// <summary>
+    /// The edge of the main screen the taskbar is at now. While Explorer restarts there is no taskbar to ask: the edge it had, so a
+    /// window that opened below the input box doesn't jump over it. UI thread only.
+    /// </summary>
+    public static TaskbarEdge Edge
+    {
+        get
+        {
+            if (GetWindowRect(FindTaskbar(), out var bar) && bar.Width > 0 && bar.Height > 0)
+            {
+                var screen = Microsoft.UI.Windowing.DisplayArea.Primary.OuterBounds;
+                s_edge = TaskbarEdges.Of(
+                    new ScreenRect(bar.Left, bar.Top, bar.Right, bar.Bottom),
+                    new ScreenRect(screen.X, screen.Y, screen.X + screen.Width, screen.Y + screen.Height));
+            }
+
+            return s_edge;
+        }
+    }
+
     /// <summary>
     /// Attaches to the taskbar. Returns true as-is if already attached.
     /// If Explorer restarts and the taskbar window changes, re-attaches to the new one.
@@ -55,6 +78,7 @@ internal sealed class TaskbarHost(IntPtr windowHandle)
         var tray = FindTaskbar();
         if (tray == IntPtr.Zero)
         {
+            Detached = false;   // not out for input any more, as below
             return false;
         }
 
@@ -89,6 +113,7 @@ internal sealed class TaskbarHost(IntPtr windowHandle)
             // Failure (usually DPI mode differs from Explorer) → restore so it works as a plain topmost window
             SetWindowLong(_wrap, GWL_STYLE, Signed32(_originalStyle));
             SetWindowLong(_wrap, GWL_EXSTYLE, Signed32(_originalExStyle));
+            Detached = false;   // left on, the next Detach did nothing: a box that never came to the front to type in (review 12-25)
             Log($"attach failed tray={tray:X} wrap={_wrap:X} err={error} dpi={DpiSetup.CurrentAwareness()}");
             return false;
         }
